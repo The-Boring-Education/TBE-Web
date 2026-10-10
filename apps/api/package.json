@@ -22,7 +22,8 @@
     "admin:add": "tsx scripts/manage-admin.ts add",
     "admin:list": "tsx scripts/manage-admin.ts list",
     "admin:deactivate": "tsx scripts/manage-admin.ts deactivate",
-    "generate:resources-manifest": "tsx scripts/generate-resources-search-manifest.ts"
+    "generate:resources-manifest": "tsx scripts/generate-resources-search-manifest.ts",
+    "validate:course-bundles": "tsx scripts/validate-course-bundles.ts"
   },
   "dependencies": {
     "@google-analytics/data": "^5.1.0",
