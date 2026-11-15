@@ -198,9 +198,9 @@ const InterviewPrepDashboardPage = (props: SheetPageProps) => {
         s.slug === slug ||
         s._id === sheetItem._id ||
         s.name?.toLowerCase() ===
-          (sheetItem.name || sheetItem.title)?.toLowerCase() ||
+        (sheetItem.name || sheetItem.title)?.toLowerCase() ||
         s.title?.toLowerCase() ===
-          (sheetItem.name || sheetItem.title)?.toLowerCase(),
+        (sheetItem.name || sheetItem.title)?.toLowerCase(),
     );
 
     const isEnrolled = Boolean(enrolled || sheetItem.isEnrolled);
@@ -405,7 +405,7 @@ const InterviewPrepDashboardPage = (props: SheetPageProps) => {
                 <div
                   key={s._id || s.slug}
                   onMouseEnter={() => prefetchSheetData(s.slug, user?.id)}
-                  className="bg-white dark:bg-[#17171B] border border-slate-200/80 dark:border-[#26262C] hover:border-slate-300 dark:hover:border-[#383842] rounded-2xl overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md transition-all group"
+                  className="bg-white dark:bg-[#17171B] border border-slate-200/80 dark:border-[#26262C] hover:border-slate-300 dark:hover:border-[#383842] rounded-xl overflow-hidden flex flex-col h-full justify-between shadow-sm hover:shadow-md transition-all group"
                 >
                   <div>
                     {/* High-contrast, sharp Interview Sheet Cover */}
@@ -466,13 +466,12 @@ const InterviewPrepDashboardPage = (props: SheetPageProps) => {
                       onClick={() =>
                         router.push(`/interview-sheets?topic=${s.slug}`)
                       }
-                      className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer ${
-                        info.isInProgress
+                      className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer ${info.isInProgress
                           ? "bg-[#FF4D4D] hover:bg-[#EE3126] text-white"
                           : info.isEnrolled
                             ? "bg-slate-900 hover:bg-slate-800 dark:bg-[#2A2A32] dark:hover:bg-[#34343E] text-white"
                             : "bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-950/60 text-[#FF4D4D] border border-red-200 dark:border-red-900/60"
-                      }`}
+                        }`}
                     >
                       {info.isInProgress
                         ? "Resume Sheet"
