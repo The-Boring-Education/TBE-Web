@@ -91,6 +91,7 @@ vi.mock("@tbe/query", () => ({
 }));
 
 vi.mock("@tbe/components", () => ({
+  InterviewSheetCover: () => <div data-testid="interview-sheet-cover" />,
   LoadingSpinner: () => <div data-testid="loading-spinner">Loading...</div>,
   prefetchSheetData: vi.fn(),
   SEO: () => null,
