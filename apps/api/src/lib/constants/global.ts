@@ -16,7 +16,7 @@ const imageMeta = {
   logo: {
     light: `${STATIC_FILE_PATH.svg}/logo.svg`,
     dark: `${STATIC_FILE_PATH.svg}/logo-dark.svg`,
-    alt: `${STATIC_FILE_PATH.svg}/the-boring-education-logo`,
+    alt: "The Boring Education",
   },
 };
 
@@ -95,6 +95,7 @@ const apiStatusCodes = {
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
+  CONFLICT: 409,
   INTERNAL_SERVER_ERROR: 500,
   METHOD_NOT_ALLOWED: 405,
 };

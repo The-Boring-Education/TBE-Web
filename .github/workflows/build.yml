@@ -140,7 +140,8 @@ jobs:
     name: 📊 Build Summary
     runs-on: ubuntu-latest
     needs: [build-packages, build-apps]
-    if: always()
+    # Skip on draft PRs (all build jobs are skipped there) instead of failing
+    if: always() && github.event.pull_request.draft == false
 
     steps:
       - name: 📊 Check Build Results

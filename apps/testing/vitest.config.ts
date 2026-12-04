@@ -160,9 +160,23 @@ export default defineConfig({
       ),
       // API app path aliases for testing API routes
       "@api": path.resolve(__dirname, "../api/src"),
+      "@admin": path.resolve(__dirname, "../admin/src"),
+      "@/components/ui/button": path.resolve(
+        __dirname,
+        "../admin/src/components/ui/button.tsx",
+      ),
+      "@/lib/axios": path.resolve(__dirname, "../admin/src/lib/axios.ts"),
       "@dsayatra/dsa-gamification-award": path.resolve(
         __dirname,
         "../dsayatra/src/utils/dsaGamificationAward.ts",
+      ),
+      "@/components/CoreSubjectMDXRenderer": path.resolve(
+        __dirname,
+        "../oncampus/src/components/CoreSubjectMDXRenderer.tsx",
+      ),
+      "@/config/coreSubjectsData": path.resolve(
+        __dirname,
+        "../oncampus/src/config/coreSubjectsData.ts",
       ),
     },
   },

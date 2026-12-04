@@ -32,7 +32,7 @@ The Admin UI supports three environments with automatic configuration and **sepa
 - **Gradient Background**: Beautiful blue-to-indigo gradient with modern styling
 - **Separate Sections**: Platform API and AI Agents have distinct, independent configuration areas
 - **Visual Indicators**: Color-coded status indicators and badges
-- **Environment Selector**: Dropdown with emojis for Local 🚀, Dev 🔧, and Prod 🚀
+- **Environment routing**: Automatically selects Local for local runs, Dev for Vercel previews, and Prod for production deployments
 
 ### 🔗 **Platform API Section** (Green Theme)
 
@@ -60,7 +60,25 @@ The Admin UI supports three environments with automatic configuration and **sepa
   - Platform API: `https://www.theboringeducation.com/api/v1`
   - Agents API: `https://tbe-agents-prod.vercel.app/api/v1`
 
-**Note**: Update the Agents API URLs in `src/hooks/useEnvironment.ts` with your actual deployment URLs.
+The environment is selected at build time and cannot be changed from the admin UI. Local API URLs can be overridden with `VITE_BASE_API_URL` and `VITE_AGENTS_API_BASE`.
+
+## Content ordering
+
+Admins can reorder Shiksha chapters in a course's chapter drawer, interview
+questions in a sheet's detail/editor view, and project sections in the content
+drawer. Drag a grip handle onto another item or use the move-up/down buttons.
+Changes save automatically; controls are disabled while saving.
+
+Ordering uses `PATCH /api/v1/admin/content-order` with an admin JWT and
+`{ contentType, parentId, previousIds, orderedIds }`. Supported content types are
+`course-chapters`, `interview-questions`, and `project-sections`. The new order
+must be a permutation of all existing child IDs. A stale list returns `409` and
+the editor refreshes before the next attempt.
+
+Only array order changes: child IDs, chapter keys, content, and learner progress
+are preserved. Learners see the saved order, including existing project
+enrollments. Catalog ordering and unpublished AI generation sessions are not
+affected.
 
 ## Quiz Generation UI
 

@@ -8,7 +8,9 @@ import type {
   DatabaseQueryResponseType,
   DeleteSectionRequestPayloadProps,
   EnrollProjectInDBRequestProps,
+  ProjectChapter,
   ProjectPickedPageProps,
+  ProjectSection,
   UpateSectionRequestPayloadProps,
   UpdateChapterDBRequestProps,
   UpdateProjectRequestPayloadProps,
@@ -244,7 +246,7 @@ const addSectionToProjectInDB = async (
       return { error: "Project not found" };
     }
 
-    project.sections.push(sectionData.toObject());
+    project.sections.push(sectionData as ProjectSection);
 
     await project.save();
 
@@ -369,7 +371,7 @@ const addChapterToSectionInDB = async (
       return { error: "Section not found" };
     }
 
-    section.chapters.push(chapterData.toObject());
+    section.chapters.push(chapterData as ProjectChapter);
 
     await project.save();
 
@@ -717,29 +719,35 @@ const getAProjectForUserFromDB = async (userId: string, projectId: string) => {
       };
     }
 
-    const mappedSections = userProject.sections.map((userSection) => {
-      const correspondingProjectSection = project.sections.find(
-        (section) => section.sectionId === userSection.sectionId,
-      );
-
-      const chapters = correspondingProjectSection?.chapters.map((chapter) => {
-        const isCompleted = userSection.chapters.some(
-          (userChapter) =>
-            userChapter.chapterId === chapter.chapterId &&
-            userChapter.isCompleted,
+    const mappedSections = project.sections
+      .filter((section) =>
+        userProject.sections.some(
+          (progress) => progress.sectionId === section.sectionId,
+        ),
+      )
+      .map((section) => {
+        const userSection = userProject.sections.find(
+          (progress) => progress.sectionId === section.sectionId,
         );
 
+        const chapters = section.chapters.map((chapter) => {
+          const isCompleted = userSection?.chapters.some(
+            (userChapter) =>
+              userChapter.chapterId === chapter.chapterId &&
+              userChapter.isCompleted,
+          );
+
+          return {
+            ...chapter.toObject(),
+            isCompleted: !!isCompleted,
+          };
+        });
+
         return {
-          ...chapter.toObject(),
-          isCompleted: !!isCompleted,
+          ...section.toObject(),
+          chapters,
         };
       });
-
-      return {
-        ...correspondingProjectSection?.toObject(),
-        chapters,
-      };
-    });
 
     return {
       data: {

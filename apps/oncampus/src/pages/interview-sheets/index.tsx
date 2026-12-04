@@ -1,4 +1,5 @@
 import {
+  InterviewSheetCover,
   LoadingSpinner,
   prefetchSheetData,
   SEO,
@@ -197,9 +198,9 @@ const InterviewPrepDashboardPage = (props: SheetPageProps) => {
         s.slug === slug ||
         s._id === sheetItem._id ||
         s.name?.toLowerCase() ===
-          (sheetItem.name || sheetItem.title)?.toLowerCase() ||
+        (sheetItem.name || sheetItem.title)?.toLowerCase() ||
         s.title?.toLowerCase() ===
-          (sheetItem.name || sheetItem.title)?.toLowerCase(),
+        (sheetItem.name || sheetItem.title)?.toLowerCase(),
     );
 
     const isEnrolled = Boolean(enrolled || sheetItem.isEnrolled);
@@ -232,19 +233,25 @@ const InterviewPrepDashboardPage = (props: SheetPageProps) => {
 
   // If a topic is selected, render the reusable SheetLearningSpace matching Platform
   if (router.query.topic) {
+    const topicSlug = String(router.query.topic);
+    const matchedSheet =
+      props.sheet ||
+      sheetsData.find((s: any) => s.slug === topicSlug) ||
+      enrolledSheets.find((s: any) => s.slug === topicSlug);
+
     return (
       <Fragment>
         <Head>
           <title>
-            {props.sheet?.name
-              ? `${props.sheet.name} | OnCampus Sheets`
+            {matchedSheet?.name
+              ? `${matchedSheet.name} | OnCampus Sheets`
               : "Interview Sheet | OnCampus"}
           </title>
         </Head>
         <div className="w-full min-w-0 max-w-full font-sans space-y-2.5 pb-4">
           <SheetLearningSpace
-            sheetSlug={String(router.query.topic)}
-            initialSheet={props.sheet}
+            sheetSlug={topicSlug}
+            initialSheet={matchedSheet}
             user={user}
             onBack={() => router.push("/interview-sheets")}
             onNavigateToDashboard={() => router.push("/dashboard")}
@@ -393,67 +400,35 @@ const InterviewPrepDashboardPage = (props: SheetPageProps) => {
             {filteredSheets.map((s: any) => {
               const info = getSheetEnrollmentInfo(s);
               const isLocked = s.isPremium && !purchaseStatuses[s._id];
-              const coverImage =
-                s.coverImageURL ||
-                s.coverImageUrl ||
-                s.cover_image_url ||
-                s.image ||
-                s.thumbnail;
 
               return (
                 <div
                   key={s._id || s.slug}
                   onMouseEnter={() => prefetchSheetData(s.slug, user?.id)}
-                  className="bg-white dark:bg-[#17171B] border border-slate-200/80 dark:border-[#26262C] hover:border-slate-300 dark:hover:border-[#383842] rounded-2xl overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md transition-all group"
+                  className="bg-white dark:bg-[#17171B] border border-slate-200/80 dark:border-[#26262C] hover:border-slate-300 dark:hover:border-[#383842] rounded-xl overflow-hidden flex flex-col h-full justify-between shadow-sm hover:shadow-md transition-all group"
                 >
                   <div>
-                    {/* Image or Banner */}
-                    {coverImage ? (
-                      <div className="relative w-full aspect-[16/9] overflow-hidden bg-slate-100 dark:bg-[#222228]">
-                        <img
-                          src={coverImage}
-                          alt={s.name || s.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-black/60 text-white backdrop-blur-xs">
-                          {s.roadmap || "SHEET"}
-                        </div>
-                        {info.isInProgress ? (
-                          <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-[#FF4D4D] text-white shadow-xs">
+                    {/* High-contrast, sharp Interview Sheet Cover */}
+                    <InterviewSheetCover
+                      sheet={s}
+                      badgeRoadmap={s.roadmap || "SHEET"}
+                      statusBadge={
+                        info.isInProgress ? (
+                          <div className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-[#FF4D4D] text-white shadow-xs">
                             In Progress
                           </div>
                         ) : info.isEnrolled ? (
-                          <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-600 text-white shadow-xs">
+                          <div className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-600 text-white shadow-xs">
                             Enrolled
                           </div>
                         ) : isLocked ? (
-                          <div className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-black/70 backdrop-blur-sm text-white/90">
+                          <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-black/70 backdrop-blur-sm text-white/90">
                             <Lock className="w-2.5 h-2.5" />
                             <span>Premium</span>
                           </div>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <div className="p-4 bg-gradient-to-r from-rose-50 to-red-50 dark:from-red-950/40 dark:to-rose-950/20 border-b border-rose-100 dark:border-red-950/60 flex items-center justify-between">
-                        <span className="text-[10px] font-extrabold tracking-wider uppercase text-[#FF4D4D]">
-                          {s.roadmap || "INTERVIEW SHEET"}
-                        </span>
-                        {info.isInProgress ? (
-                          <span className="text-[10px] font-black uppercase text-[#FF4D4D] bg-white dark:bg-[#24242C] px-2 py-0.5 rounded-full shadow-2xs">
-                            In Progress
-                          </span>
-                        ) : info.isEnrolled ? (
-                          <span className="text-[10px] font-black uppercase text-emerald-600 bg-white dark:bg-[#24242C] px-2 py-0.5 rounded-full shadow-2xs">
-                            Enrolled
-                          </span>
-                        ) : isLocked ? (
-                          <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-amber-500 bg-black/40 px-2 py-0.5 rounded-full">
-                            <Lock className="w-2.5 h-2.5" />
-                            <span>Premium</span>
-                          </span>
-                        ) : null}
-                      </div>
-                    )}
+                        ) : null
+                      }
+                    />
 
                     <div className="p-4 space-y-2">
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#FF4D4D] transition-colors leading-snug">
@@ -491,13 +466,12 @@ const InterviewPrepDashboardPage = (props: SheetPageProps) => {
                       onClick={() =>
                         router.push(`/interview-sheets?topic=${s.slug}`)
                       }
-                      className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer ${
-                        info.isInProgress
+                      className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer ${info.isInProgress
                           ? "bg-[#FF4D4D] hover:bg-[#EE3126] text-white"
                           : info.isEnrolled
                             ? "bg-slate-900 hover:bg-slate-800 dark:bg-[#2A2A32] dark:hover:bg-[#34343E] text-white"
                             : "bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-950/60 text-[#FF4D4D] border border-red-200 dark:border-red-900/60"
-                      }`}
+                        }`}
                     >
                       {info.isInProgress
                         ? "Resume Sheet"
@@ -523,7 +497,7 @@ export const getServerSideProps = async (context: any) => {
     const pagePropsResult = await getSheetPageProps(context);
 
     if ("redirect" in pagePropsResult) {
-      return pagePropsResult;
+      return { props: { topic } };
     }
 
     const props = pagePropsResult.props as any;
