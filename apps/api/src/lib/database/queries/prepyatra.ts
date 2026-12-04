@@ -13,7 +13,6 @@ import {
   Mentorship,
   PrepLog,
   Recruiter,
-  Subscription,
   User,
 } from "../models";
 
@@ -156,81 +155,6 @@ const deletePrepLogInDB = async (prepLogId: string) => {
     return { data: deletedLog };
   } catch (error: any) {
     return { error: error.message };
-  }
-};
-
-const getActiveSubscriptionByUserFromDB = async (
-  userId: string,
-  subscriptionType: string,
-): Promise<DatabaseQueryResponseType> => {
-  try {
-    const subscription = await Subscription.findOne({
-      userId: new mongoose.Types.ObjectId(userId),
-      type: subscriptionType,
-      isActive: true,
-      expiryDate: { $gt: new Date() },
-    });
-    return { data: subscription };
-  } catch (error) {
-    return { error: "Failed to fetch active subscription from DB" };
-  }
-};
-
-const createSubscriptionInDB = async ({
-  userId,
-  type,
-  productType,
-  amount,
-  duration,
-  expiryDate,
-  features,
-}: {
-  userId: string;
-  type: string;
-  productType?: string;
-  amount: number;
-  duration: number;
-  expiryDate: Date;
-  features: string[];
-}): Promise<DatabaseQueryResponseType> => {
-  try {
-    const subscription = await Subscription.create({
-      userId: new mongoose.Types.ObjectId(userId),
-      type,
-      ...(productType && { productType }),
-      amount,
-      duration,
-      expiryDate,
-      features,
-      startDate: new Date(),
-      isActive: true,
-    });
-    return { data: subscription };
-  } catch (error) {
-    return { error: "Failed to create subscription in DB" };
-  }
-};
-
-const updateUserSubscriptionStatusInDB = async ({
-  userId,
-  subscriptionStatus,
-  subscriptionExpiry,
-}: {
-  userId: string;
-  subscriptionStatus: string;
-  subscriptionExpiry: Date;
-}): Promise<DatabaseQueryResponseType> => {
-  try {
-    const updatedUser = await User.updateOne(
-      { userId: new mongoose.Types.ObjectId(userId) },
-      {
-        subscriptionStatus,
-        subscriptionExpiry,
-      },
-    );
-    return { data: updatedUser };
-  } catch (error) {
-    return { error: "Failed to update user subscription status in DB" };
   }
 };
 
@@ -951,11 +875,9 @@ export {
   addRecruiterToDB,
   createChallengeInDB,
   createChallengeLogInDB,
-  createSubscriptionInDB,
   deleteChallengeInDB,
   deletePrepLogInDB,
   deleteRecruiterInDB,
-  getActiveSubscriptionByUserFromDB,
   getAllMenteesFromDB,
   getAllUsersWithLogsFromDB,
   getChallengeLogsByIdFromDB,
@@ -974,5 +896,4 @@ export {
   updatePYUserByIdInDB,
   updateRecruiterInDB,
   updateUserPrepLogStreak,
-  updateUserSubscriptionStatusInDB,
 };

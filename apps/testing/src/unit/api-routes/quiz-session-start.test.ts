@@ -41,7 +41,14 @@ vi.mock("mongoose", () => ({
   },
 }));
 
+vi.mock("../../../../api/src/lib/services/admin-cache", () => ({
+  isAdminEmail: async () => false,
+}));
+
 import handler from "../../../../api/src/pages/api/v1/quiz/session/start";
+import { bearerFor } from "../../test-utils/auth-token";
+
+const USER = "u1";
 
 describe("Quiz Session Start API Route", () => {
   beforeEach(() => {
@@ -49,9 +56,22 @@ describe("Quiz Session Start API Route", () => {
     mockSessionSave.mockResolvedValue(undefined);
   });
 
+  it("cannot start a session on behalf of another user", async () => {
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "POST",
+      headers: { authorization: bearerFor(USER) },
+      body: { userId: "u2", quizId: "q1" },
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(403);
+  });
+
   it("rejects non-POST methods", async () => {
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "GET",
+      headers: { authorization: bearerFor(USER) },
     });
 
     await handler(req, res);
@@ -62,6 +82,7 @@ describe("Quiz Session Start API Route", () => {
   it("returns 400 when userId or quizId is missing", async () => {
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       body: { quizId: "quiz-1" },
     });
 
@@ -76,6 +97,7 @@ describe("Quiz Session Start API Route", () => {
   it("returns 400 for invalid difficulty", async () => {
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       body: { userId: "u1", quizId: "q1", difficulty: "invalid" },
     });
 
@@ -89,6 +111,7 @@ describe("Quiz Session Start API Route", () => {
   it("returns 400 when questionCount is out of range", async () => {
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       body: { userId: "u1", quizId: "q1", questionCount: 0 },
     });
 
@@ -104,6 +127,7 @@ describe("Quiz Session Start API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       body: { userId: "u1", quizId: "q1" },
     });
 
@@ -128,6 +152,7 @@ describe("Quiz Session Start API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       body: { userId: "u1", quizId: "q1" },
     });
 
@@ -146,6 +171,7 @@ describe("Quiz Session Start API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       body: { userId: "u1", quizId: "q1" },
     });
 
@@ -173,6 +199,7 @@ describe("Quiz Session Start API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       body: { userId: "u1", quizId: "q1", difficulty: "hard" },
     });
 
@@ -202,6 +229,7 @@ describe("Quiz Session Start API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       body: { userId: "u1", quizId: "q1" },
     });
 
@@ -240,6 +268,7 @@ describe("Quiz Session Start API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       body: { userId: "u1", quizId: "q1", difficulty: "medium" },
     });
 
@@ -268,6 +297,7 @@ describe("Quiz Session Start API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       body: { userId: "u1", quizId: "q1", questionCount: 5 },
     });
 
@@ -284,6 +314,7 @@ describe("Quiz Session Start API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       body: { userId: "u1", quizId: "q1" },
     });
 

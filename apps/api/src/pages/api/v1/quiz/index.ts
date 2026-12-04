@@ -233,4 +233,7 @@ async function handleCreateQuiz(req: NextApiRequest, res: NextApiResponse) {
   return res.status(201).json(sendAPIResponse({ status: true, data }));
 }
 
-export default withApiHandler(handler, { admin: { methods: ["POST"] } });
+// Boring Agents pushes generated quizzes here with x-admin-secret.
+export default withApiHandler(handler, {
+  admin: { methods: ["POST"], allowSecret: true },
+});

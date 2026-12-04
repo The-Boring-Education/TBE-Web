@@ -28,38 +28,9 @@ vi.mock("../../../../api/src/lib/utils/logger", () => ({
   logger: mockLogger,
 }));
 
-vi.mock("../../../../api/src/lib/constants", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../../../api/src/lib/constants")
-  >();
-  return {
-    ...actual,
-    envConfig: {
-      ...actual.envConfig,
-      PLATFORM_URL: "https://www.theboringeducation.com",
-    },
-  };
-});
+import { cashfreeGateway } from "../../../../api/src/lib/services/payment/cashfree";
 
-import { createCashfreeOrder } from "../../../../api/src/lib/utils/functions";
-
-const orderPayload = {
-  order_id: "order_test_1",
-  order_amount: 1399,
-  order_currency: "INR",
-  customer_details: {
-    customer_id: "user_abc",
-    customer_name: "Test User",
-    customer_email: "test@example.com",
-    customer_phone: "0000000000",
-  },
-  order_meta: {
-    return_url:
-      "https://www.theboringeducation.com/payment/status?order_id=order_test_1",
-  },
-};
-
-describe("createCashfreeOrder logging", () => {
+describe("Cashfree checkout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal(
@@ -77,47 +48,36 @@ describe("createCashfreeOrder logging", () => {
     );
   });
 
-  it("logs request diagnostics and the sanitized gateway rejection", async () => {
-    const result = await createCashfreeOrder(orderPayload);
+  it("surfaces the gateway's reason and logs diagnostics without credentials", async () => {
+    const result = await cashfreeGateway.createCheckout({
+      orderId: "order_test_1",
+      amount: 1399,
+      customer: { id: "user_abc", name: "Test User", email: "t@example.com" },
+      returnUrl: "https://www.theboringeducation.com/payment/status",
+    });
 
-    expect(result.ok).toBe(false);
-    expect(result.gatewayMessage).toContain("transactions are not enabled");
-    expect(result.gatewayCode).toBe("request_failed");
-
-    expect(mockLogger.info).toHaveBeenCalledWith(
-      "Cashfree create order request",
-      expect.objectContaining({
-        mode: "production",
-        pgBaseUrl: "https://api.cashfree.com/pg",
-        ordersUrl: "https://api.cashfree.com/pg/orders",
-        clientIdConfigured: true,
-        secretConfigured: true,
-        clientIdSuffix: "…7890",
-        orderId: "order_test_1",
-        orderAmount: 1399,
-        returnUrlProtocol: "https",
-      }),
-    );
-
-    const requestMeta = mockLogger.info.mock.calls.find(
-      (call) => call[0] === "Cashfree create order request",
-    )?.[1] as Record<string, unknown>;
-    expect(JSON.stringify(requestMeta)).not.toContain("super_secret");
-    expect(JSON.stringify(requestMeta)).not.toContain("live_app_1234567890");
-
+    expect(result).toEqual({
+      ok: false,
+      message:
+        "Failed to create order with payment gateway: transactions are not enabled for your payment gateway account",
+    });
     expect(mockLogger.warn).toHaveBeenCalledWith(
       "Cashfree create order rejected",
       expect.objectContaining({
+        mode: "production",
+        clientIdSuffix: "…7890",
+        orderId: "order_test_1",
         httpStatus: 400,
-        gatewayMessage:
-          "transactions are not enabled for your payment gateway account",
         gatewayCode: "request_failed",
-        gatewayType: "invalid_request_error",
-        gatewayBody: expect.objectContaining({
-          message:
-            "transactions are not enabled for your payment gateway account",
-        }),
       }),
     );
+
+    const logged = JSON.stringify([
+      ...mockLogger.info.mock.calls,
+      ...mockLogger.warn.mock.calls,
+      ...mockLogger.error.mock.calls,
+    ]);
+    expect(logged).not.toContain("super_secret");
+    expect(logged).not.toContain("live_app_1234567890");
   });
 });

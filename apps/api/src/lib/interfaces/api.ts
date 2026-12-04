@@ -154,7 +154,11 @@ export type FeedbackType =
   | "PREP_CHALLENGE"
   | "CERTIFICATE";
 
-export type { PaymentStatusType, ProductType } from "@/lib/constants/database";
+export type {
+  PaymentFulfillmentStatusType,
+  PaymentStatusType,
+  ProductType,
+} from "@/lib/constants/database";
 
 export type InterestEventType =
   "SUBSCRIPTION_INTEREST" | "FEATURE_REQUEST" | "BETA_ACCESS";
@@ -233,13 +237,6 @@ export interface PutDsaYatraProgressMergeProps {
 export interface UpdateCompanyTypePayload {
   questionIds: string[];
   companyTypes: CompanyType[];
-}
-
-export interface CreateSubscriptionPayload {
-  userId: string;
-  type: SubscriptionType;
-  amount: number;
-  duration: number;
 }
 
 export type LeaderboardType = "DAILY" | "WEEKLY" | "MONTHLY";

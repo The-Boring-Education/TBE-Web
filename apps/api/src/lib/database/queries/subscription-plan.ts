@@ -76,6 +76,23 @@ export const getSubscriptionPlanPriceFromDB = async (
   }
 };
 
+/**
+ * Plan terms for fulfilling a paid order. Inactive plans are included: the buyer
+ * paid while the plan was on sale, so deactivating it later must not void the order.
+ */
+export const getSubscriptionPlanTermsFromDB = async (
+  productType: ProductType,
+  planKey: string,
+): Promise<{ durationMonths: number } | null> => {
+  const doc = await SubscriptionPlan.findOne({
+    productType,
+    planKey: normalizePlanKey(planKey),
+  })
+    .select({ durationMonths: 1 })
+    .lean();
+  return doc ? { durationMonths: doc.durationMonths ?? 0 } : null;
+};
+
 export const listSubscriptionPlansFromDB =
   async (): Promise<DatabaseQueryResponseType> => {
     try {

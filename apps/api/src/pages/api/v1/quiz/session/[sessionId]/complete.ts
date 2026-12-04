@@ -1,9 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
 import type { QuizSessionQuestion } from "@/lib/database";
-import { completeQuizSessionInDB } from "@/lib/database";
+import { completeQuizSessionInDB, QuizSession } from "@/lib/database";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
+import { isOwnerOrAdmin, withUserAuth } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -25,6 +26,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   try {
+    const owner = await QuizSession.findById(sessionId).lean();
+    if (!owner || !(await isOwnerOrAdmin(req, String(owner.userId)))) {
+      return res
+        .status(404)
+        .json(sendAPIResponse({ status: false, message: "Session not found" }));
+    }
+
     const { data: session, error } = await completeQuizSessionInDB(sessionId);
 
     if (error || !session) {
@@ -142,4 +150,4 @@ function calculateDifficultyPerformance(
   };
 }
 
-export default withApiHandler(handler);
+export default withApiHandler(withUserAuth(handler));

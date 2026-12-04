@@ -1,11 +1,25 @@
+import { isSubscriptionProduct } from "@tbe/constants";
+
+import type { PaymentStatusType, ProductType } from "@/lib/constants/database";
 import type {
   AddPaymentToDBRequestPayloadProps,
   DatabaseQueryResponseType,
-  UpdatePaymentStatusPayloadProps,
+  PaymentModel,
 } from "@/lib/interfaces";
 import { logger } from "@/lib/utils/logger";
 
 import { Payment, Subscription } from "../models";
+
+const logDbError = (
+  operation: string,
+  error: unknown,
+  meta: Record<string, unknown> = {},
+) =>
+  logger.error(`DB: ${operation} failed`, {
+    ...meta,
+    error: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : undefined,
+  });
 
 const addPaymentToDB = async ({
   userId,
@@ -14,29 +28,26 @@ const addPaymentToDB = async ({
   amount,
   orderId,
   paymentLink,
+  gateway,
   appliedCoupon,
   couponCode,
 }: AddPaymentToDBRequestPayloadProps): Promise<DatabaseQueryResponseType> => {
   try {
-    const payment = new Payment({
+    const payment = await Payment.create({
       user: userId,
       productId,
       productType,
       amount,
       orderId,
-      paymentLink,
       status: "PENDING",
+      ...(paymentLink && { paymentLink }),
+      ...(gateway && { gateway }),
       ...(appliedCoupon && { appliedCoupon }),
       ...(couponCode && { couponCode }),
     });
-
-    await payment.save();
     return { data: payment };
   } catch (error) {
-    logger.error("DB: addPaymentToDB failed", {
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-    });
+    logDbError("addPaymentToDB", error, { orderId });
     return { error: "Failed to save payment to DB", details: error };
   }
 };
@@ -51,49 +62,128 @@ const getPaymentByOrderIdFromDB = async (
     }
     return { data: payment };
   } catch (error) {
-    logger.error("DB: getPaymentByOrderIdFromDB failed", {
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-    });
+    logDbError("getPaymentByOrderIdFromDB", error, { orderId });
     return { error: "Failed to find payment", details: error };
   }
 };
 
-const updatePaymentStatusToDB = async ({
+/**
+ * Gateway outcomes arrive late, twice and out of order. SUCCESS is terminal,
+ * and a failed attempt may still be followed by a successful one on the same order.
+ */
+const ALLOWED_PREVIOUS_STATUS: Record<
+  "SUCCESS" | "FAILED",
+  PaymentStatusType[]
+> = {
+  SUCCESS: ["PENDING", "FAILED"],
+  FAILED: ["PENDING"],
+};
+
+/**
+ * Atomically moves a payment to `to` when the transition is allowed.
+ * `transitioned` is true for exactly one caller per transition, which makes it
+ * safe to hang one-off side effects (coupon usage) on it.
+ */
+const transitionPaymentStatusInDB = async ({
   orderId,
-  paymentId,
-  status,
-}: UpdatePaymentStatusPayloadProps): Promise<DatabaseQueryResponseType> => {
+  to,
+  gatewayPaymentId,
+}: {
+  orderId: string;
+  to: "SUCCESS" | "FAILED";
+  gatewayPaymentId?: string;
+}): Promise<{
+  data?: { payment: PaymentModel; transitioned: boolean };
+  error?: string;
+}> => {
   try {
     const updated = await Payment.findOneAndUpdate(
-      { orderId },
+      { orderId, status: { $in: ALLOWED_PREVIOUS_STATUS[to] } },
       {
-        status,
-        ...(paymentId && { paymentId }),
+        $set: {
+          status: to,
+          ...(gatewayPaymentId && { paymentId: gatewayPaymentId }),
+          ...(to === "SUCCESS" && { fulfillmentStatus: "PENDING" }),
+        },
       },
       { new: true },
     );
-
-    if (!updated) {
-      return { error: "Payment not found" };
+    if (updated) {
+      return { data: { payment: updated, transitioned: true } };
     }
 
-    return { data: updated };
+    const current = await Payment.findOne({ orderId });
+    if (!current) {
+      return { error: "Payment not found" };
+    }
+    return { data: { payment: current, transitioned: false } };
   } catch (error) {
-    logger.error("DB: updatePaymentStatusToDB failed", {
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-    });
-    return {
-      error: "Failed to update payment status",
-      details: error,
-    };
+    logDbError("transitionPaymentStatusInDB", error, { orderId, to });
+    return { error: "Failed to update payment status" };
   }
 };
 
 /**
- * Returns `{ data: { purchased: true } }` when paid (subscription or SUCCESS payment).
- * Unpaid users — no record, PENDING, FAILED — get `{ data: { purchased: false } }` only.
+ * Claims the right to fulfil a successful payment. Returns null when it is
+ * already fulfilled, predates fulfillment tracking, or another process holds an
+ * unexpired claim.
+ */
+const claimPaymentFulfillmentInDB = async (
+  orderId: string,
+  lockMs: number,
+): Promise<PaymentModel | null> => {
+  const now = new Date();
+  return Payment.findOneAndUpdate(
+    {
+      orderId,
+      status: "SUCCESS",
+      fulfillmentStatus: { $in: ["PENDING", "FAILED"] },
+      $or: [
+        { fulfillmentLockedUntil: null },
+        { fulfillmentLockedUntil: { $lte: now } },
+      ],
+    },
+    { $set: { fulfillmentLockedUntil: new Date(now.getTime() + lockMs) } },
+    { new: true },
+  );
+};
+
+const finishPaymentFulfillmentInDB = async (
+  orderId: string,
+  result: { ok: true } | { ok: false; error: string },
+): Promise<void> => {
+  await Payment.updateOne(
+    { orderId },
+    result.ok
+      ? {
+          $set: { fulfillmentStatus: "DONE", fulfilledAt: new Date() },
+          $unset: { fulfillmentLockedUntil: 1, fulfillmentError: 1 },
+        }
+      : {
+          $set: {
+            fulfillmentStatus: "FAILED",
+            fulfillmentError: result.error.slice(0, 500),
+          },
+          $unset: { fulfillmentLockedUntil: 1 },
+        },
+  );
+};
+
+/** Legacy PrepYatra subscriptions were stored before `productType` existed. */
+const subscriptionProductFilter = (productType: ProductType | string) => ({
+  $or: [
+    { productType },
+    ...(productType === "PREPYATRA"
+      ? [{ productType: { $exists: false } }]
+      : []),
+  ],
+});
+
+/**
+ * Returns `{ data: { purchased: true } }` when the user has paid access.
+ * Subscription products need an active, unexpired subscription; one-time
+ * products need a SUCCESS payment for that item. Unpaid users — no record,
+ * PENDING, FAILED, expired — get `{ data: { purchased: false } }`.
  * Use `isPaymentStatusQueryFailure` from `@/lib/utils` before treating `error` as fatal.
  */
 const checkPaymentStatusFromDB = async (
@@ -102,62 +192,33 @@ const checkPaymentStatusFromDB = async (
   productType?: string,
 ): Promise<DatabaseQueryResponseType> => {
   try {
-    // PREPYATRA, DSA_YATRA, and ONCAMPUS all use createSubscription → stored in Subscription.
-    // Other product types (INTERVIEW_SHEET, SHIKSHA, etc.) always fall through to Payment.
-    if (
-      productType === "PREPYATRA" ||
-      productType === "DSA_YATRA" ||
-      productType === "ONCAMPUS"
-    ) {
-      const activeSubscription = await Subscription.findOne({
+    if (productType && isSubscriptionProduct(productType)) {
+      const active = await Subscription.exists({
         userId,
         isActive: true,
-        // Match either the exact productType or legacy rows (no productType stored)
-        // that were created before product-scoping was added (originally all were PrepYatra).
-        $or: [
-          { productType },
-          ...(productType === "PREPYATRA"
-            ? [{ productType: { $exists: false } }]
-            : []),
-        ],
+        expiryDate: { $gt: new Date() },
+        ...subscriptionProductFilter(productType),
       });
-
-      if (activeSubscription) {
-        return {
-          data: {
-            purchased: true,
-            accessType: "SUBSCRIPTION",
-          },
-        };
-      }
-    }
-
-    const payment = await Payment.findOne({
-      user: userId,
-      productId,
-      ...(productType && { productType }),
-    });
-
-    if (!payment) {
-      return { data: { purchased: false } };
-    }
-
-    if (payment.status === "SUCCESS") {
       return {
-        data: {
-          purchased: true,
-          accessType: "DIRECT_PAYMENT",
-        },
+        data: active
+          ? { purchased: true, accessType: "SUBSCRIPTION" }
+          : { purchased: false },
       };
     }
 
-    // PENDING / FAILED / etc. — free tier until payment succeeds
-    return { data: { purchased: false } };
-  } catch (error) {
-    logger.error("DB: checkPaymentStatusFromDB failed", {
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
+    const paid = await Payment.exists({
+      user: userId,
+      productId,
+      ...(productType && { productType }),
+      status: "SUCCESS",
     });
+    return {
+      data: paid
+        ? { purchased: true, accessType: "DIRECT_PAYMENT" }
+        : { purchased: false },
+    };
+  } catch (error) {
+    logDbError("checkPaymentStatusFromDB", error, { productId, productType });
     return {
       error: "Failed to check payment status",
       details: error,
@@ -165,9 +226,56 @@ const checkPaymentStatusFromDB = async (
   }
 };
 
+/** Latest expiry among the user's active subscriptions for a product, for stacking renewals. */
+const getLatestSubscriptionExpiryFromDB = async (
+  userId: string,
+  productType: string,
+): Promise<Date | null> => {
+  const latest = await Subscription.findOne({
+    userId,
+    isActive: true,
+    expiryDate: { $gt: new Date() },
+    ...subscriptionProductFilter(productType),
+  })
+    .sort({ expiryDate: -1 })
+    .select({ expiryDate: 1 })
+    .lean();
+  return latest?.expiryDate ? new Date(latest.expiryDate) : null;
+};
+
+/** Idempotent per order: a repeated call for the same order never adds a second period. */
+const createSubscriptionForOrderInDB = async (subscription: {
+  orderId: string;
+  userId: string;
+  productType: string;
+  planKey: string;
+  type: string;
+  amount: number;
+  duration: number;
+  startDate: Date;
+  expiryDate: Date;
+  features: string[];
+}): Promise<void> => {
+  try {
+    await Subscription.updateOne(
+      { orderId: subscription.orderId },
+      { $setOnInsert: { ...subscription, isActive: true } },
+      { upsert: true },
+    );
+  } catch (error) {
+    // A concurrent upsert for the same order won the unique index race.
+    if ((error as { code?: number })?.code === 11000) return;
+    throw error;
+  }
+};
+
 export {
   addPaymentToDB,
   checkPaymentStatusFromDB,
+  claimPaymentFulfillmentInDB,
+  createSubscriptionForOrderInDB,
+  finishPaymentFulfillmentInDB,
+  getLatestSubscriptionExpiryFromDB,
   getPaymentByOrderIdFromDB,
-  updatePaymentStatusToDB,
+  transitionPaymentStatusInDB,
 };

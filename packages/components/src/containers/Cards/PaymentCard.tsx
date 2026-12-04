@@ -7,22 +7,18 @@ import {
   XMarkIcon,
 } from "@heroicons/react/20/solid";
 import { Button, FlexContainer, Text } from "@tbe/components";
-import { routes } from "@tbe/constants";
-import { getProductConfig } from "@tbe/constants";
-import { useCashfreePayment, useUser } from "@tbe/hooks";
+import {
+  buildCheckoutUrl,
+  getProductConfig,
+  toPlatformUrl,
+} from "@tbe/constants";
+import { useUser } from "@tbe/hooks";
 import type { PaymentCardProps } from "@tbe/interface";
 import React, { useState } from "react";
 
 const PaymentCard = ({ course, onClose, productType }: PaymentCardProps) => {
   const { user } = useUser();
-  const {
-    isCashfreeLoaded,
-    error: sdkError,
-    launchPayment,
-  } = useCashfreePayment();
-
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   // Get product configuration based on product type
   const productConfig = getProductConfig(productType);
@@ -30,77 +26,21 @@ const PaymentCard = ({ course, onClose, productType }: PaymentCardProps) => {
   const ProductIcon = productConfig.icon;
   const reasonsToBuy = productConfig.reasonsToBuy;
 
-  const createPaymentOrder = async (): Promise<{
-    paymentSessionId: string;
-    orderId: string;
-    paymentLink?: string;
-  }> => {
-    const response = await fetch(
-      `${routes.api.base}${routes.api.createOrder}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: user?.id,
-          productId: course._id,
+  /** Every product pays through the hosted Platform checkout, which prices the order on the server. */
+  const handlePayment = () => {
+    setIsRedirecting(true);
+    const coupon = (course as unknown as { appliedCoupon?: { code?: string } })
+      .appliedCoupon?.code;
+    window.location.assign(
+      toPlatformUrl(
+        buildCheckoutUrl({
           productType,
-          customerName: user?.name,
-          customerEmail: user?.email,
-          ...((course as any).appliedCoupon && {
-            couponCode: (course as any).appliedCoupon.code,
-          }),
+          productId: course._id,
+          ...(coupon && { coupon }),
+          next: window.location.href,
         }),
-      },
+      ),
     );
-
-    const data = await response.json();
-
-    if (!data.status || !data.data?.paymentSessionId || !data.data?.orderId) {
-      throw new Error(data.message || "Failed to create order");
-    }
-
-    return {
-      paymentSessionId: data.data.paymentSessionId as string,
-      orderId: data.data.orderId as string,
-      paymentLink:
-        typeof data.data.paymentLink === "string"
-          ? data.data.paymentLink
-          : undefined,
-    };
-  };
-
-  const handlePayment = async () => {
-    if (!isCashfreeLoaded) {
-      setError("Payment gateway is not ready. Please try again.");
-      return;
-    }
-
-    setIsProcessing(true);
-    setError(null);
-
-    try {
-      const { paymentSessionId, orderId, paymentLink } =
-        await createPaymentOrder();
-      const returnUrl = `${window.location.origin}${routes.paymentStatus}?order_id=${encodeURIComponent(orderId)}&next=${encodeURIComponent(routes.user.dashboard)}`;
-      await launchPayment(
-        paymentSessionId,
-        (_successData) => {
-          window.location.assign(returnUrl);
-        },
-        (_failureData) => {
-          setError("Payment failed. Please try again.");
-          setIsProcessing(false);
-        },
-        () => {
-          setIsProcessing(false);
-        },
-        returnUrl,
-        paymentLink,
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
-      setIsProcessing(false);
-    }
   };
 
   return (
@@ -325,31 +265,15 @@ const PaymentCard = ({ course, onClose, productType }: PaymentCardProps) => {
             )}
           </div>
 
-          {/* Error message */}
-          {(error || sdkError) && (
-            <div className="bg-red-50 border border-red-200 text-red-600 p-3 rounded">
-              {error || sdkError}
-            </div>
-          )}
-
           {/* Payment Button */}
           <Button
-            text={isProcessing ? "Processing..." : "Proceed to Payment"}
+            text={isRedirecting ? "Opening checkout..." : "Proceed to Payment"}
             variant="PRIMARY"
-            className={`w-full text-sm py-3 ${
-              isProcessing || !isCashfreeLoaded ? "opacity-50" : ""
-            }`}
+            className="w-full text-sm py-3"
             onClick={handlePayment}
-            active={!isProcessing && isCashfreeLoaded}
-            isLoading={isProcessing}
+            active={!isRedirecting}
+            isLoading={isRedirecting}
           />
-
-          {/* Loading message */}
-          {!isCashfreeLoaded && (
-            <Text level="p" className="text-sm text-gray-500 text-center">
-              Loading payment gateway...
-            </Text>
-          )}
           <div className="flex items-center justify-center gap-2 mt-3 text-gray-500">
             <ShieldCheckIcon className="w-4 h-4" />
             <Text level="p" className="text-xs sm:text-sm">
