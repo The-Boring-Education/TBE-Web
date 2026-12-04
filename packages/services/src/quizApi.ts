@@ -264,28 +264,4 @@ export const quizApi = {
       );
     }
   },
-
-  submitAttempt: async (
-    id: string,
-    data: {
-      userId: string;
-      answers: number[];
-      timeTaken: number;
-    },
-  ) => {
-    try {
-      const result = await sendRequest({
-        method: "POST",
-        url: `${API_ENDPOINTS.QUIZ_QUESTIONS(id)}/attempt`,
-        body: data,
-      });
-      if (!result.success)
-        throw new Error(result.message || "Failed to submit attempt");
-      return result;
-    } catch (error) {
-      throw new Error(
-        error instanceof Error ? error.message : "Failed to submit attempt",
-      );
-    }
-  },
 };

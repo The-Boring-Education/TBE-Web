@@ -1,8 +1,12 @@
 import { LockClosedIcon, ShieldCheckIcon } from '@heroicons/react/20/solid';
 import { getAccessToken } from '@tbe/auth';
 import { Button, Text } from '@tbe/components';
-import type { ProductType } from '@tbe/constants';
-import { getProductConfig, routes } from '@tbe/constants';
+import {
+  getProductConfig,
+  isCheckoutProduct,
+  isSubscriptionProduct,
+  routes,
+} from '@tbe/constants';
 import { useCashfreePayment, useUser } from '@tbe/hooks';
 import { sendRequest } from '@tbe/utils';
 import Head from 'next/head';
@@ -20,20 +24,6 @@ import { CheckoutDiscountSection } from '../checkout/CheckoutDiscountSection';
 import { CheckoutOrderSummary } from '../checkout/CheckoutOrderSummary';
 import { formatInr } from '../checkout/formatters';
 import { useCheckoutPricing } from '../checkout/useCheckoutPricing';
-
-const SUPPORTED: ProductType[] = [
-  'INTERVIEW_SHEET',
-  'SHIKSHA',
-  'PREPYATRA',
-  'DSA_YATRA',
-  'ONCAMPUS',
-];
-
-const SUBSCRIPTION_PRODUCT_TYPES: ProductType[] = [
-  'PREPYATRA',
-  'DSA_YATRA',
-  'ONCAMPUS',
-];
 
 const PageSkeleton = ({ isDark }: { isDark: boolean }) => (
   <div
@@ -66,9 +56,7 @@ const CheckoutPage = () => {
 
   const [couponDraft, setCouponDraft] = useState('');
 
-  const isSupported = Boolean(
-    productType && SUPPORTED.includes(productType as ProductType) && productId,
-  );
+  const isSupported = Boolean(isCheckoutProduct(productType) && productId);
 
   const isDark = useMemo(() => {
     return productType === 'ONCAMPUS' || productType === 'DSA_YATRA';
@@ -183,7 +171,13 @@ const CheckoutPage = () => {
         },
       });
 
-      if (!res.status || !res.data?.paymentSessionId || !res.data?.orderId) {
+      const orderId = res.data?.orderId;
+      const isFreeOrder = res.data?.free === true;
+      if (
+        !res.status ||
+        typeof orderId !== 'string' ||
+        (!isFreeOrder && !res.data?.paymentSessionId)
+      ) {
         throw new Error(
           typeof res.message === 'string'
             ? res.message
@@ -191,20 +185,24 @@ const CheckoutPage = () => {
         );
       }
 
-      const { paymentSessionId, orderId } = res.data;
+      const defaultNext = isSubscriptionProduct(productType)
+        ? '/dashboard'
+        : routes.user.dashboard;
+      // The status page validates `next` (relative path or a TBE host) before linking to it.
+      const next = nextPath || defaultNext;
+      const paymentStatusAbsoluteUrl = `${window.location.origin}${routes.paymentStatus}?order_id=${encodeURIComponent(orderId)}&next=${encodeURIComponent(next)}`;
+
+      // A 100% coupon settles on the server; there is nothing to pay.
+      if (isFreeOrder) {
+        void router.replace(paymentStatusAbsoluteUrl);
+        return;
+      }
+
+      const paymentSessionId = res.data.paymentSessionId as string;
       const paymentLink =
         typeof res.data.paymentLink === 'string'
           ? res.data.paymentLink
           : undefined;
-
-      const defaultNext =
-        productType &&
-        SUBSCRIPTION_PRODUCT_TYPES.includes(productType as ProductType)
-          ? '/dashboard'
-          : routes.user.dashboard;
-      const next =
-        nextPath && nextPath.startsWith('/') ? nextPath : defaultNext;
-      const paymentStatusAbsoluteUrl = `${window.location.origin}${routes.paymentStatus}?order_id=${encodeURIComponent(orderId)}&next=${encodeURIComponent(next)}`;
 
       await launchPayment(
         paymentSessionId,
@@ -253,6 +251,7 @@ const CheckoutPage = () => {
     if (isPaying) return 'Opening secure payment…';
     if (!isCashfreeLoaded) return 'Preparing checkout…';
     if (isQuoting || !quote) return 'Loading price…';
+    if (quote.finalAmount === 0) return 'Unlock for free';
     return `Pay ${formatInr(quote.finalAmount)}`;
   })();
 

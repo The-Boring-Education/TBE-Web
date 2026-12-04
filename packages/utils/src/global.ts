@@ -15,6 +15,7 @@ import type {
 import {
   fetchAPIData,
   formatDate,
+  getAccessTokenFromRequest,
   getSelectedProjectChapterMeta,
   getSelectedSheetQuestionMeta,
   getYoufocusSkillName,
@@ -371,8 +372,10 @@ const getSheetPageProps = async (context: any) => {
     try {
       const user = await isUserAuthenticated(req);
 
+      // The API unlocks paid answers only for a verified token, so forward the viewer's.
       const { status, data } = await fetchAPIData(
         routes.api.sheetByIdWithUser(sheetSlug as string, user?.id),
+        getAccessTokenFromRequest(req),
       );
 
       if (!status) {

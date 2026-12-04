@@ -27,9 +27,12 @@ import type {
   DSADifficultyType,
   DSADomainType,
 } from "@/lib/interfaces";
+import { applyInterviewSheetPaywall } from "@/lib/services/payment";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
+import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
+import { getOptionalUserId } from "@/middleware/userAuth";
 
 type RoadmapType = "DSA" | "APTITUDE";
 
@@ -154,12 +157,14 @@ const handleGet = async (req: NextApiRequest, res: NextApiResponse) => {
 // ─── Sheets Mode (default, no roadmap) ───────────────────────────────────────
 
 async function handleSheetsMode(req: NextApiRequest, res: NextApiResponse) {
-  const { slug, userId } = req.query;
+  const { slug } = req.query;
 
   if (slug) {
+    // Progress and paid access belong to the signed-in viewer, never to a userId in the URL.
+    const viewerId = getOptionalUserId(req);
     const { data: sheet, error } = await getInterviewSheetBySlugFromDB(
       slug as string,
-      userId as string,
+      viewerId ?? undefined,
     );
 
     if (error || !sheet) {
@@ -170,9 +175,16 @@ async function handleSheetsMode(req: NextApiRequest, res: NextApiResponse) {
         );
     }
 
-    return res
-      .status(apiStatusCodes.OKAY)
-      .json(sendAPIResponse({ status: true, data: sheet }));
+    return res.status(apiStatusCodes.OKAY).json(
+      sendAPIResponse({
+        status: true,
+        data: await applyInterviewSheetPaywall(
+          sheet,
+          viewerId,
+          await isAdminRequest(req),
+        ),
+      }),
+    );
   }
 
   const { data: allSheets, error } = await getAllInterviewSheetsFromDB();
@@ -199,7 +211,7 @@ async function handleSheetsMode(req: NextApiRequest, res: NextApiResponse) {
 //   (default)              → all questions grouped by topic
 
 async function handleDSAMode(req: NextApiRequest, res: NextApiResponse) {
-  const { metadata, domain, difficulty, companyType, userId } = req.query;
+  const { metadata, domain, difficulty, companyType } = req.query;
 
   if (metadata === "true") {
     const { data, error } = await getDSASheetMetadataFromDB();
@@ -236,7 +248,7 @@ async function handleDSAMode(req: NextApiRequest, res: NextApiResponse) {
     validDomain,
     validDifficulty,
     validCompanyType,
-    userId as string,
+    getOptionalUserId(req) ?? undefined,
   );
 
   if (error || !data) {
@@ -262,16 +274,8 @@ async function handleDSAMode(req: NextApiRequest, res: NextApiResponse) {
 //   (default)              → topics with question counts
 
 async function handleAptitudeMode(req: NextApiRequest, res: NextApiResponse) {
-  const {
-    metadata,
-    topic,
-    category,
-    subCategory,
-    difficulty,
-    page,
-    limit,
-    userId,
-  } = req.query;
+  const { metadata, topic, category, subCategory, difficulty, page, limit } =
+    req.query;
 
   if (metadata === "true") {
     const { data, error } = await getAptitudeMetadataFromDB();
@@ -289,17 +293,14 @@ async function handleAptitudeMode(req: NextApiRequest, res: NextApiResponse) {
       .json(sendAPIResponse({ status: true, data }));
   }
 
-  const isPaidUser =
-    typeof userId === "string"
-      ? (await checkPaymentStatusFromDB(userId, "oncampus", "ONCAMPUS")).data
-          ?.purchased === true
-      : false;
+  const viewerId = getOptionalUserId(req);
+  const isPaidUser = viewerId
+    ? (await checkPaymentStatusFromDB(viewerId, "oncampus", "ONCAMPUS")).data
+        ?.purchased === true
+    : false;
 
   if (topic) {
-    const mergeProgressForUserId =
-      typeof userId === "string" && userId.trim().length > 0
-        ? userId.trim()
-        : undefined;
+    const mergeProgressForUserId = viewerId ?? undefined;
 
     const { data, error } = await getAptitudeQuestionsByTopicFromDB(
       topic as string,
@@ -357,4 +358,7 @@ async function handleAptitudeMode(req: NextApiRequest, res: NextApiResponse) {
     .json(sendAPIResponse({ status: true, data }));
 }
 
-export default withApiHandler(handler);
+// Creating sheets is an admin/content-pipeline action (Boring Agents pushes with x-admin-secret).
+export default withApiHandler(handler, {
+  admin: { methods: ["POST"], allowSecret: true },
+});

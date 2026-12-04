@@ -2,7 +2,6 @@ import {
   envConfig,
   JOB_SKILL_NORMALIZER,
   LINKS,
-  paymentConfig,
   POINTS_RULES,
   routes,
   SKILL_BLACKLIST,
@@ -14,7 +13,6 @@ import {
 import type {
   BaseInterviewSheetResponseProps,
   BaseShikshaCourseResponseProps,
-  BuildOrderPayloadProps,
   FormatDateType,
   PlaylistModel,
   ProjectDocumentModel,
@@ -23,14 +21,16 @@ import type {
   UserPlaylistResponseProps,
   UserPointsActionType,
   Video,
-  WebhookEvent,
 } from "@tbe/interface";
 import type { QuestionDifficulty } from "@tbe/interface";
 import { type ClassValue, clsx } from "clsx";
-import crypto from "crypto";
 import { twMerge } from "tailwind-merge";
 
-const fetchAPIData = async (url: string) => {
+/**
+ * Server-side API fetch for getServerSideProps. Pass `accessToken` (from the
+ * request cookie) when the response depends on who is asking, e.g. paid content.
+ */
+const fetchAPIData = async (url: string, accessToken?: string | null) => {
   const baseUrl =
     envConfig.API_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
@@ -39,7 +39,9 @@ const fetchAPIData = async (url: string) => {
   const normalizedBase = baseUrl.replace(/\/+$/, "");
   const normalizedUrl = url.replace(/^\/+/, "");
   try {
-    const response = await fetch(`${normalizedBase}/${normalizedUrl}`);
+    const response = await fetch(`${normalizedBase}/${normalizedUrl}`, {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    });
     return await response.json();
   } catch (err) {
     return { status: false, data: null, error: err };
@@ -179,14 +181,19 @@ const getSelectedSheetQuestionMeta = (
   return selectedQuestion?.question ?? "";
 };
 
-const isUserAuthenticated = async (req: any): Promise<User | null> => {
-  const cookie = req.headers?.cookie || req.headers?.get?.("cookie") || "";
-
+/** Raw `tbe_access_token` from an SSR request's cookies (unverified; forward it to the API, which verifies). */
+const getAccessTokenFromRequest = (req: any): string | null => {
+  const cookie = req?.headers?.cookie || req?.headers?.get?.("cookie") || "";
   const tokenMatch = cookie.match(/(?:^|; )tbe_access_token=([^;]+)/);
-  if (!tokenMatch?.[1]) return null;
+  return tokenMatch?.[1] ?? null;
+};
+
+const isUserAuthenticated = async (req: any): Promise<User | null> => {
+  const token = getAccessTokenFromRequest(req);
+  if (!token) return null;
 
   try {
-    const parts = tokenMatch[1].split(".");
+    const parts = token.split(".");
     if (parts.length !== 3 || !parts[1]) return null;
 
     const payload = JSON.parse(
@@ -683,94 +690,6 @@ const cleanJobSkillsData = (skills: string[]): string[] =>
       return normalized ? normalized.value : s;
     });
 
-const generatePaymentOrderId = (): string =>
-  `order_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
-
-const buildOrderPayload = ({
-  orderId,
-  amount,
-  userId,
-  customerName,
-  customerEmail,
-}: BuildOrderPayloadProps) => ({
-  order_id: orderId,
-  order_amount: amount,
-  order_currency: "INR",
-  customer_details: {
-    customer_id: userId,
-    customer_name: customerName,
-    customer_email: customerEmail,
-    customer_phone: "0000000000",
-  },
-  order_meta: {
-    return_url: `${envConfig.PLATFORM_URL}/payment/status?order_id=${orderId}`,
-  },
-});
-
-const createCashfreeOrder = async (
-  orderPayload: ReturnType<typeof buildOrderPayload>,
-): Promise<{ data: any; ok: boolean }> => {
-  const clientId = paymentConfig.CASHFREE_CLIENT_ID;
-  const secretKey = paymentConfig.CASHFREE_SECRET_KEY;
-
-  if (!clientId || !secretKey) {
-    throw new Error("Cashfree credentials not configured");
-  }
-
-  const response = await fetch(
-    `${paymentConfig.getCashfreePgBaseUrl()}/orders`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-client-id": clientId,
-        "x-client-secret": secretKey,
-        "x-api-version": "2022-09-01",
-      },
-      body: JSON.stringify(orderPayload),
-    },
-  );
-
-  const data = await response.json();
-
-  return { data, ok: response.ok };
-};
-
-const verifyWebhookSignature = (
-  payloadString: string,
-  signature: string | undefined,
-  webhookSecret: string,
-): { isValid: boolean; error?: string } => {
-  if (!signature) {
-    return { isValid: false, error: "Missing webhook signature" };
-  }
-
-  const generatedSignature = crypto
-    .createHmac("sha256", webhookSecret)
-    .update(payloadString)
-    .digest("base64");
-
-  return { isValid: signature === generatedSignature };
-};
-
-const validateWebhookEvent = (
-  event: any,
-): { isValid: boolean; error?: string; data?: WebhookEvent } => {
-  const { order_id, payment_status } = event;
-
-  if (!order_id || typeof payment_status !== "string") {
-    return {
-      isValid: false,
-      error: "Missing order_id or invalid payment status in webhook payload",
-    };
-  }
-
-  return {
-    isValid: true,
-    data: event as WebhookEvent,
-  };
-};
-
 const checkUserCourseEnrollment = async (
   courseId: string,
   userId?: string,
@@ -953,7 +872,6 @@ const getDifficultyColor = (difficultyLevel: QuestionDifficulty) => {
 };
 
 export {
-  buildOrderPayload,
   calculateProgressPercentage,
   calculateUserPointsForAction,
   checkUserCourseEnrollment,
@@ -961,7 +879,6 @@ export {
   cn,
   constrainNumberToRange,
   convertSecondsToMinutes,
-  createCashfreeOrder,
   extractPlaylistId,
   extractSkillsFromText,
   fetchAPIData,
@@ -970,10 +887,10 @@ export {
   formatDate,
   formatTime,
   formatTimeSpent,
-  generatePaymentOrderId,
   generatePublicCertificateLink,
   generateShareTemplate,
   generateSitemap,
+  getAccessTokenFromRequest,
   getDifficultyColor,
   getDiscountPercentage,
   getLocalStorageItem,
@@ -997,9 +914,6 @@ export {
   normalizeAPIPayload,
   removeLocalStorageItem,
   setLocalStorageItem,
-  validateWebhookEvent,
-  verifyWebhookSignature,
-  type WebhookEvent,
   withProtocol,
 };
 

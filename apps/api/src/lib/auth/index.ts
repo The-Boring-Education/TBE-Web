@@ -16,3 +16,4 @@ export {
   signRefreshToken,
   verifyToken,
 } from "./jwt";
+export { extractBearerToken, verifyAccessToken } from "./token";

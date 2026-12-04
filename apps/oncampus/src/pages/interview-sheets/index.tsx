@@ -1,3 +1,4 @@
+import { getAccessToken } from "@tbe/auth";
 import {
   InterviewSheetCover,
   LoadingSpinner,
@@ -11,6 +12,7 @@ import type { PrimaryCardWithCTAProps, SheetPageProps } from "@tbe/interface";
 import { CACHE_TIMES, queryKeys, useQuery } from "@tbe/query";
 import {
   cn,
+  getAccessTokenFromRequest,
   getSheetPageProps,
   isUserAuthenticated,
   mapInterviewSheetResponseToCard,
@@ -81,11 +83,13 @@ const InterviewPrepDashboardPage = (props: SheetPageProps) => {
         for (const sheet of sheetsData) {
           if (sheet.isPremium) {
             try {
-              const res = await fetch(
-                `${routes.api.base}${routes.api.checkStatus}?userId=${user.id}&productId=${sheet._id}`,
-              );
-              const result = await res.json();
-              statuses[sheet._id] = result.status && result.data?.purchased;
+              const token = getAccessToken();
+              const result = await sendRequest({
+                url: `${routes.api.checkStatus}?productId=${sheet._id}`,
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+              });
+              statuses[sheet._id] =
+                result.status === true && result.data?.purchased === true;
             } catch {
               statuses[sheet._id] = false;
             }
@@ -198,9 +202,9 @@ const InterviewPrepDashboardPage = (props: SheetPageProps) => {
         s.slug === slug ||
         s._id === sheetItem._id ||
         s.name?.toLowerCase() ===
-        (sheetItem.name || sheetItem.title)?.toLowerCase() ||
+          (sheetItem.name || sheetItem.title)?.toLowerCase() ||
         s.title?.toLowerCase() ===
-        (sheetItem.name || sheetItem.title)?.toLowerCase(),
+          (sheetItem.name || sheetItem.title)?.toLowerCase(),
     );
 
     const isEnrolled = Boolean(enrolled || sheetItem.isEnrolled);
@@ -466,12 +470,13 @@ const InterviewPrepDashboardPage = (props: SheetPageProps) => {
                       onClick={() =>
                         router.push(`/interview-sheets?topic=${s.slug}`)
                       }
-                      className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer ${info.isInProgress
+                      className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+                        info.isInProgress
                           ? "bg-[#FF4D4D] hover:bg-[#EE3126] text-white"
                           : info.isEnrolled
                             ? "bg-slate-900 hover:bg-slate-800 dark:bg-[#2A2A32] dark:hover:bg-[#34343E] text-white"
                             : "bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-950/60 text-[#FF4D4D] border border-red-200 dark:border-red-900/60"
-                        }`}
+                      }`}
                     >
                       {info.isInProgress
                         ? "Resume Sheet"
@@ -508,8 +513,12 @@ export const getServerSideProps = async (context: any) => {
       let isPaidUser = false;
       if (user?.id) {
         try {
+          const token = getAccessTokenFromRequest(context.req);
           const checkRes = await fetch(
-            `${envConfig.API_URL}${routes.api.checkStatus}?userId=${user.id}&productId=oncampus&productType=ONCAMPUS`,
+            `${envConfig.API_URL}${routes.api.checkStatus}?productId=oncampus&productType=ONCAMPUS`,
+            {
+              headers: token ? { Authorization: `Bearer ${token}` } : {},
+            },
           );
           const checkData = await checkRes.json();
           isPaidUser =
