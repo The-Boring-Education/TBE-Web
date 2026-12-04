@@ -75,6 +75,7 @@ export const reorderContentInDB = async (
               },
             },
             updatedAt: "$$NOW",
+            __v: { $add: [{ $ifNull: ["$__v", 0] }, 1] },
           },
         },
       ],

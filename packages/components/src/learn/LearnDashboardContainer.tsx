@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FiArrowRight,
   FiArrowUpRight,
@@ -1483,6 +1483,8 @@ export const LearnDashboardContainer: React.FC<
     }
   };
 
+  const lastSyncedPathRef = useRef<string | null>(null);
+
   // Sync with router URL paths: /learn, /learn/shiksha, /learn/shiksha/:slug, /learn/interview-prep/:slug, /learn/quizzes/:id, etc.
   useEffect(() => {
     if (!router?.isReady) return;
@@ -1494,6 +1496,28 @@ export const LearnDashboardContainer: React.FC<
       .filter(Boolean);
 
     const [firstSegment, secondSegment] = pathParts;
+
+    const pathChanged = lastSyncedPathRef.current !== pathWithoutQuery;
+    lastSyncedPathRef.current = pathWithoutQuery;
+
+    // Catalog data loaded on the same URL: refresh titles only, so in-page
+    // tab state (e.g. Explore Catalog) isn't reset back to the URL's tab.
+    if (!pathChanged) {
+      setActiveLearningItem((item) => {
+        if (!item) return item;
+        const found =
+          item.type === "course"
+            ? coursesList.find((c) => c.slug === item.slug)
+            : sheetsList.find((s) => s.slug === item.slug);
+        const title = found?.name || found?.title;
+        return title && title !== item.title ? { ...item, title } : item;
+      });
+      if (firstSegment === "quizzes" && secondSegment) {
+        const found = quizCategories.find((q) => q._id === secondSegment);
+        if (found?.categoryName) setActiveQuizName(found.categoryName);
+      }
+      return;
+    }
 
     if (firstSegment === "shiksha") {
       setActiveTab("shiksha");

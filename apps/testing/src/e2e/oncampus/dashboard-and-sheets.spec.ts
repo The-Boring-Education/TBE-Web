@@ -181,8 +181,8 @@ test.describe("OnCampus — Full Platform E2E Flow", () => {
     await expect(page.getByText("30%")).toBeVisible();
 
     // Check Quiz performance stats
-    await expect(page.getByText("12")).toBeVisible();
-    await expect(page.getByText("78%")).toBeVisible();
+    await expect(page.getByText("12", { exact: true })).toBeVisible();
+    await expect(page.getByText("78%", { exact: true })).toBeVisible();
   });
 
   test("Resume button on dashboard navigates to interview sheet workspace", async ({

@@ -163,25 +163,46 @@ test.describe("Platform — Learn Space & Dashboard E2E", () => {
     await expect(page).toHaveURL(/\/learn\/?$/);
   });
 
-  test("Catalog button fails or resets when clicked (Identified Bug)", async ({
+  test("Explore Catalog button opens and keeps the catalog open", async ({
     authedPage: page,
   }) => {
+    // Hold the catalog response so it resolves after the click; loading it
+    // must not reset the active tab back to the dashboard.
+    let releaseCatalog: () => void = () => {};
+    const catalogGate = new Promise<void>((resolve) => {
+      releaseCatalog = resolve;
+    });
+    await page.route("**/api/proxy/shiksha**", async (route) => {
+      if (route.request().method() === "GET") await catalogGate;
+      return route.fallback();
+    });
+
     await page.goto("/learn", { waitUntil: "domcontentloaded" });
 
-    // Find and click the 'Explore Catalog' button on the bulb card or 'Catalog' on sidebar
     const exploreCatalogBtn = page.getByRole("button", {
       name: /explore catalog/i,
     });
-    if (await exploreCatalogBtn.isVisible()) {
-      await exploreCatalogBtn.click();
-      // Because router.asPath remains /learn, the sync effect forces activeTab back to dashboard
-      // Catalog heading "Explore Courses, Sheets & Resources" does NOT persist
-      const catalogHeading = page.getByText(
-        /explore courses, sheets & resources/i,
-      );
-      const isCatalogOpen = await catalogHeading.isVisible().catch(() => false);
-      expect(isCatalogOpen).toBe(false);
-    }
+    await expect(exploreCatalogBtn).toBeVisible({ timeout: 15_000 });
+    await exploreCatalogBtn.click();
+
+    const catalogHeading = page.getByText(
+      /explore courses, sheets & resources/i,
+    );
+    await expect(catalogHeading).toBeVisible();
+
+    const catalogResponse = page.waitForResponse("**/api/proxy/shiksha**");
+    releaseCatalog();
+    await (await catalogResponse).finished();
+    // Let React commit the loaded data and re-run the URL sync effect
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+
+    await expect(catalogHeading).toBeVisible();
+    await expect(exploreCatalogBtn).toBeHidden();
   });
 
   test("Resume Sheet button on dashboard fails to keep sheet learning space open (Identified Bug)", async ({
