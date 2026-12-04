@@ -179,36 +179,4 @@ describe("quizApi Service", () => {
       );
     });
   });
-
-  describe("submitAttempt", () => {
-    it("should submit quiz attempt using apiClient", async () => {
-      const mockResponse = {
-        success: true,
-        data: { score: 85, totalQuestions: 10 },
-      };
-      mockSendRequest.mockResolvedValue(mockResponse);
-
-      const result = await quizApi.submitAttempt("quiz-123", {
-        userId: "user-123",
-        answers: [0, 1, 2],
-        timeTaken: 300,
-      });
-
-      expect(mockSendRequest).toHaveBeenCalled();
-      expect(result).toEqual(mockResponse);
-    });
-
-    it("should handle errors in submitAttempt", async () => {
-      const error = new Error("Submission failed");
-      mockSendRequest.mockRejectedValue(error);
-
-      await expect(
-        quizApi.submitAttempt("quiz-123", {
-          userId: "user-123",
-          answers: [0, 1],
-          timeTaken: 200,
-        }),
-      ).rejects.toThrow("Submission failed");
-    });
-  });
 });

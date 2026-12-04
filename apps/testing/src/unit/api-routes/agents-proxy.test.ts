@@ -81,6 +81,21 @@ describe("Agents proxy /api/v1/agents-proxy/[...path]", () => {
     expect(res._getStatusCode()).toBe(200);
   });
 
+  it("sends the Agents service key, which the browser never sees", async () => {
+    vi.stubEnv("AGENTS_API_KEY", "agents-key");
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      query: { path: ["quiz", "sessions"] },
+    });
+
+    await handler(req, res);
+
+    expect(mockAxios.mock.calls[0][0].headers["x-agents-api-key"]).toBe(
+      "agents-key",
+    );
+    vi.unstubAllEnvs();
+  });
+
   it("maps x-agents-env=prod to the production Agents base", async () => {
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",

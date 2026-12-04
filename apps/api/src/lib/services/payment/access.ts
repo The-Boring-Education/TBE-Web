@@ -1,0 +1,67 @@
+import { checkPaymentStatusFromDB } from "@/lib/database";
+
+/** Share of a premium sheet that stays readable without paying (the OnCampus preview). */
+export const PREMIUM_SHEET_FREE_PREVIEW_RATIO = 0.3;
+
+/** A premium interview sheet unlocks with its own purchase or an OnCampus subscription. */
+export const hasInterviewSheetAccess = async (
+  userId: string | null | undefined,
+  sheetId: string,
+): Promise<boolean> => {
+  if (!userId) return false;
+  const [sheetPurchase, onCampus] = await Promise.all([
+    checkPaymentStatusFromDB(userId, sheetId, "INTERVIEW_SHEET"),
+    checkPaymentStatusFromDB(userId, "oncampus", "ONCAMPUS"),
+  ]);
+  return (
+    sheetPurchase.data?.purchased === true || onCampus.data?.purchased === true
+  );
+};
+
+type SheetQuestion = Record<string, unknown> & {
+  content?: Record<string, unknown>;
+};
+
+/** Keeps the free preview and blanks every answer after it. */
+export const lockPremiumSheetQuestions = <Q extends SheetQuestion>(
+  questions: Q[],
+): Array<Q & { isLocked: boolean }> => {
+  const freeCount = Math.ceil(
+    questions.length * PREMIUM_SHEET_FREE_PREVIEW_RATIO,
+  );
+  return questions.map((question, index) =>
+    index < freeCount
+      ? { ...question, isLocked: false }
+      : {
+          ...question,
+          isLocked: true,
+          answer: "",
+          resources: {},
+          content: { ...question.content, markdownContent: "" },
+        },
+  );
+};
+
+/**
+ * Server-side paywall for interview sheets. Every endpoint that returns sheet
+ * questions must pass them through here; the apps' own locking is only UI.
+ */
+export const applyInterviewSheetPaywall = async <
+  S extends { _id?: unknown; isPremium?: boolean; questions?: SheetQuestion[] },
+>(
+  sheet: S,
+  viewerId: string | null,
+  isAdmin = false,
+): Promise<S & { hasAccess: boolean }> => {
+  if (!sheet.isPremium || isAdmin) {
+    return { ...sheet, hasAccess: true };
+  }
+  const hasAccess = await hasInterviewSheetAccess(viewerId, String(sheet._id));
+  return hasAccess
+    ? { ...sheet, hasAccess }
+    : {
+        ...sheet,
+        hasAccess,
+        questions: lockPremiumSheetQuestions(sheet.questions ?? []),
+      };
+};

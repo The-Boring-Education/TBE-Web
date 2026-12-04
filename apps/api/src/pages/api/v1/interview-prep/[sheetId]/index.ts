@@ -4,20 +4,24 @@ import { apiStatusCodes } from "@/lib/constants";
 import {
   deleteInterviewSheetFromDB,
   getASheetForUserFromDB,
+  getInterviewSheetByIDFromDB,
   updateInterviewSheetInDB,
 } from "@/lib/database";
 import type { AddInterviewSheetRequestPayloadProps } from "@/lib/interfaces";
+import { applyInterviewSheetPaywall } from "@/lib/services/payment";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
+import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
+import { getOptionalUserId } from "@/middleware/userAuth";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const { method, query } = req;
-  const { sheetId, userId } = query as { sheetId: string; userId: string };
+  const { sheetId } = query as { sheetId: string };
 
   switch (method) {
     case "GET":
-      return handleGetSheetById(req, res, userId, sheetId);
+      return handleGetSheetById(req, res, sheetId);
     case "PATCH":
       return handleUpdateSheet(req, res, sheetId);
     case "DELETE":
@@ -32,16 +36,27 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   }
 };
 
+const loadSheet = async (
+  viewerId: string | null,
+  sheetId: string,
+): Promise<{ data?: Record<string, unknown>; error?: unknown }> => {
+  if (viewerId) return getASheetForUserFromDB(viewerId, sheetId);
+  const { data, error } = await getInterviewSheetByIDFromDB(sheetId);
+  return data
+    ? { data: { ...data.toObject(), isEnrolled: false } }
+    : { error: error ?? "Sheet not found" };
+};
+
 const handleGetSheetById = async (
   req: NextApiRequest,
   res: NextApiResponse,
-  userId: string,
   sheetId: string,
 ) => {
   try {
-    const { data, error } = await getASheetForUserFromDB(userId, sheetId);
+    const viewerId = getOptionalUserId(req);
+    const { data, error } = await loadSheet(viewerId, sheetId);
 
-    if (error) {
+    if (error || !data) {
       return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(
         sendAPIResponse({
           status: false,
@@ -53,7 +68,11 @@ const handleGetSheetById = async (
     return res.status(apiStatusCodes.OKAY).json(
       sendAPIResponse({
         status: true,
-        data,
+        data: await applyInterviewSheetPaywall(
+          data,
+          viewerId,
+          await isAdminRequest(req),
+        ),
         message: "Questions retrieved successfully",
       }),
     );

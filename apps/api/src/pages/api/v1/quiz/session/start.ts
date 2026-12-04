@@ -4,6 +4,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { Quiz, QuizSession } from "@/lib/database";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
+import { withUserAuth } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
 
 interface StartSessionBody {
@@ -169,4 +170,4 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 }
 
-export default withApiHandler(handler);
+export default withApiHandler(withUserAuth(handler, { ownerRequired: true }));

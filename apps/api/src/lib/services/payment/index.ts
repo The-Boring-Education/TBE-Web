@@ -1,14 +1,30 @@
-// Export enrollment service
-export { processPostPaymentEnrollment } from "./enrollmentService";
-
-// Export enrollment handlers
+/**
+ * Payments module. Routes call only these functions; Cashfree sits behind the
+ * `PaymentGateway` seam and product rules come from `PRODUCT_CATALOG`
+ * (@tbe/constants). See docs/payments.md.
+ */
 export {
-  ENROLLMENT_HANDLERS,
-  executeEnrollmentHandler,
-} from "./enrollmentHandlers";
-
-// Export product configuration
+  applyInterviewSheetPaywall,
+  hasInterviewSheetAccess,
+  lockPremiumSheetQuestions,
+} from "./access";
+export { cashfreeGateway } from "./cashfree";
+export { fulfillPayment, LIFETIME_EXPIRY } from "./fulfillment";
+export type {
+  GatewayOutcome,
+  GatewayPaymentEvent,
+  PaymentGateway,
+} from "./gateway";
+export type {
+  SettleResult,
+  StartCheckoutInput,
+  StartCheckoutResult,
+} from "./orders";
+export {
+  FREE_ORDER_GATEWAY,
+  generateOrderId,
+  refreshOrder,
+  settleOrder,
+  startCheckout,
+} from "./orders";
 export { resolveAuthoritativeOrderAmount } from "./resolveOrderAmount";
-export { getSubscriptionPlanPrice } from "./subscriptionPlanCatalog";
-export { getProductConfig, PRODUCT_REGISTRY } from "@/lib/constants/products";
-export { getSubscriptionPlanPriceFromDB } from "@/lib/database/queries/subscription-plan";

@@ -1,3 +1,4 @@
+import { getAccessToken } from '@tbe/auth';
 import { FlexContainer, LinkButton, SEO, ShikshaCard } from '@tbe/components';
 import { PAGE_REFRESH_TIMEOUT, routes } from '@tbe/constants';
 import { useUser } from '@tbe/hooks';
@@ -52,10 +53,11 @@ const Home = ({ seoMeta }: PageProps) => {
     Promise.all(
       premiumCourses.map(async (c: any) => {
         try {
-          const res = await fetch(
-            `${routes.api.base}${routes.api.checkStatus}?userId=${user.id}&productId=${c._id}`,
-          );
-          const result = await res.json();
+          const token = getAccessToken();
+          const result = await sendRequest({
+            url: `${routes.api.checkStatus}?productId=${c._id}`,
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          });
           return {
             id: c._id,
             purchased: Boolean(result?.status && result?.data?.purchased),

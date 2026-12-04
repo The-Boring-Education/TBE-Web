@@ -1,12 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
-import { verifyToken } from "@/lib/auth/jwt";
 import { apiStatusCodes } from "@/lib/constants";
 import type { ProductType } from "@/lib/constants/database";
 import { isValidProductType } from "@/lib/constants/products";
 import { resolveAuthoritativeOrderAmount } from "@/lib/services/payment";
 import { sendAPIResponse } from "@/lib/utils";
 import { withApiHandler } from "@/middleware/requestLogger";
+import { getOptionalUserId } from "@/middleware/userAuth";
 
 const parseQuoteInput = (
   req: NextApiRequest,
@@ -46,21 +46,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       );
     }
 
-    // Extract Bearer token from Authorization header (sent by platform via proxy)
-    const authHeader = req.headers.authorization;
-    const token = authHeader?.startsWith("Bearer ")
-      ? authHeader.slice(7)
-      : null;
-
-    let sessionUserId: string | undefined;
-    if (token) {
-      try {
-        const payload = verifyToken<{ sub?: string }>(token);
-        sessionUserId = payload?.sub;
-      } catch {
-        // Token invalid or expired — skip auth validation
-      }
-    }
+    const sessionUserId = getOptionalUserId(req) ?? undefined;
 
     const { productType, productId, couponCode, userId } = parseQuoteInput(req);
 

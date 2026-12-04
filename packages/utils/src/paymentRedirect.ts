@@ -1,10 +1,4 @@
-import { APP_CONFIGS, envConfig } from "@tbe/constants";
-
-const SUBSCRIPTION_PRODUCT_TYPES = new Set([
-  "DSA_YATRA",
-  "PREPYATRA",
-  "ONCAMPUS",
-]);
+import { APP_CONFIGS, envConfig, isSubscriptionProduct } from "@tbe/constants";
 
 /** Local dev ports from each app’s `package.json` (`next dev -p`). */
 const DEV_APP_ORIGIN: Record<string, string> = {
@@ -26,7 +20,10 @@ const isAllowedAbsoluteContinueUrl = (raw: string): boolean => {
     const u = new URL(raw);
     if (u.protocol !== "http:" && u.protocol !== "https:") return false;
     if (u.hostname === "localhost") return true;
-    return u.hostname.endsWith("theboringeducation.com");
+    return (
+      u.hostname === "theboringeducation.com" ||
+      u.hostname.endsWith(".theboringeducation.com")
+    );
   } catch {
     return false;
   }
@@ -97,15 +94,11 @@ export const resolvePaymentSuccessContinueHref = ({
   let path = sanitizeRelativeNextPath(nextQuery, "/dashboard");
 
   // Checkout used to default missing `next` to the platform path `/user/dashboard`; product apps use `/dashboard`.
-  if (
-    productType &&
-    SUBSCRIPTION_PRODUCT_TYPES.has(productType) &&
-    path === "/user/dashboard"
-  ) {
+  if (isSubscriptionProduct(productType) && path === "/user/dashboard") {
     path = "/dashboard";
   }
 
-  if (productType && SUBSCRIPTION_PRODUCT_TYPES.has(productType)) {
+  if (productType && isSubscriptionProduct(productType)) {
     const origin = stripTrailingSlash(getSubscriptionAppOrigin(productType));
     return `${origin}${path}`;
   }

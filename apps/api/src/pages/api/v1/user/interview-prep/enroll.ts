@@ -9,6 +9,7 @@ import {
 } from "@/lib/database";
 import type { SheetEnrollmentRequestProps } from "@/lib/interfaces";
 import { sendInterviewPrepEnrollmentEmail } from "@/lib/services";
+import { hasInterviewSheetAccess } from "@/lib/services/payment";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
 import { withUserAuth } from "@/middleware/admin";
@@ -68,6 +69,20 @@ const handleSheetEnrollment = async (
           message: "Already enrolled in sheet",
         }),
       );
+
+    // Enrollment unlocks a sheet in the apps, so premium sheets need a purchase first.
+    const { data: sheet } = await getInterviewSheetByIDFromDB(sheetId);
+    if (
+      (sheet as { isPremium?: boolean } | undefined)?.isPremium &&
+      !(await hasInterviewSheetAccess(userId, sheetId))
+    ) {
+      return res.status(apiStatusCodes.FORBIDDEN).json(
+        sendAPIResponse({
+          status: false,
+          message: "Purchase this sheet to enroll",
+        }),
+      );
+    }
 
     const { data, error } = await enrollInASheet({ userId, sheetId });
 

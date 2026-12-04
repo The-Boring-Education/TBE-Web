@@ -262,7 +262,6 @@ export { default as OnCampusLandingHero } from "./containers/Page/common/OnCampu
 export { default as PageHeroMetaContainer } from "./containers/Page/common/PageHeroMetaContainer";
 export { default as PlatformLandingHero } from "./containers/Page/common/PlatformLandingHero";
 export { default as PopoverContainer } from "./containers/Page/common/PopoverContainer";
-export { default as RevenueTransparency } from "./containers/Page/common/RevenueTransparency";
 export { default as SectionHeaderContainer } from "./containers/Page/common/SectionHeaderContainer";
 export { default as CourseHeroContainer } from "./containers/Page/Course/CourseHeroContainer";
 export { default as SheetHeroContainer } from "./containers/Page/Interview-sheet/SheetHeroContainer";

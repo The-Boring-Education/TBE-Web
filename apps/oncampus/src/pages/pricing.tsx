@@ -3,7 +3,7 @@ import {
   PricingFaqAccordion,
   SubscriptionPricingPlanCard,
 } from "@tbe/components";
-import { getProductConfig, routes } from "@tbe/constants";
+import { buildCheckoutUrl, getProductConfig, routes } from "@tbe/constants";
 import { useUser } from "@tbe/hooks";
 import type { SubscriptionPlanCatalogRow } from "@tbe/types";
 import {
@@ -104,7 +104,11 @@ const OnCampusPricingPage = () => {
         return;
       }
       const returnToDashboard = `${window.location.origin}${routes.oncampus.dashboard}`;
-      window.location.href = `${platformBase}${routes.checkout}?productType=${ONCAMPUS_PRODUCT_TYPE}&productId=${planKey}&next=${encodeURIComponent(returnToDashboard)}`;
+      window.location.href = `${platformBase}${buildCheckoutUrl({
+        productType: ONCAMPUS_PRODUCT_TYPE,
+        productId: planKey,
+        next: returnToDashboard,
+      })}`;
     },
     [user],
   );

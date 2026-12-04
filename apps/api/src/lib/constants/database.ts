@@ -102,6 +102,14 @@ export const PAYMENT_STATUS = [
 ] as const;
 export type PaymentStatusType = (typeof PAYMENT_STATUS)[number];
 
+export const PAYMENT_FULFILLMENT_STATUS = [
+  "PENDING",
+  "DONE",
+  "FAILED",
+] as const;
+export type PaymentFulfillmentStatusType =
+  (typeof PAYMENT_FULFILLMENT_STATUS)[number];
+
 export const APPLICATION_STATUS = [
   "Screening",
   "Interviewing",
