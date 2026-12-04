@@ -61,6 +61,7 @@ import { PersonalizationQuiz } from "./PersonalizationQuiz";
 import { prefetchQuizData, QuizCatalogSpace } from "./QuizCatalogSpace";
 import { QuizPlaySpace } from "./QuizPlaySpace";
 import { prefetchSheetData, SheetLearningSpace } from "./SheetLearningSpace";
+import { LEARN_TYPOGRAPHY } from "./typography";
 
 export interface LearnDashboardContainerProps {
   user: any;
@@ -1179,19 +1180,19 @@ const DashboardDiscoveryCard: React.FC<DashboardDiscoveryCardProps> = ({
       }`}
     >
       {/* Top Header Strip */}
-      <div className="h-9 px-3.5 sm:px-4 bg-slate-50/70 dark:bg-[#1D1D22] border-b border-slate-100 dark:border-[#26262C] flex items-center justify-between gap-2">
+      <div className="h-9 px-3 sm:px-3.5 bg-slate-50/70 dark:bg-[#1D1D22] border-b border-slate-100 dark:border-[#26262C] flex items-center justify-between gap-1.5">
         {isInProgress ? (
-          <span className="px-2 py-0.5 text-[10px] font-extrabold tracking-wider uppercase bg-[#FF3B30] text-white rounded-md shadow-2xs">
+          <span className="px-2 py-0.5 text-[10px] font-extrabold tracking-wider uppercase bg-[#FF3B30] text-white rounded-md shadow-2xs whitespace-nowrap shrink-0">
             IN PROGRESS
           </span>
         ) : (
           <span
-            className={`px-2 py-0.5 text-[10px] font-extrabold tracking-wider uppercase rounded-md border ${badgeStyle}`}
+            className={`px-2 py-0.5 text-[10px] font-extrabold tracking-wider uppercase rounded-md border whitespace-nowrap shrink-0 ${badgeStyle}`}
           >
             {item.category}
           </span>
         )}
-        <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider shrink-0">
+        <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap truncate">
           {platformLabel}
         </span>
       </div>
@@ -1200,28 +1201,30 @@ const DashboardDiscoveryCard: React.FC<DashboardDiscoveryCardProps> = ({
       <div className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between">
         <div>
           {/* Row 1: Logo on left, Format pill on right - perfectly level across all cards */}
-          <div className="flex items-center justify-between h-12">
+          <div className="flex items-center justify-between h-12 gap-2">
             <div
               className={`w-12 h-12 rounded-xl border flex items-center justify-center p-2 shrink-0 shadow-2xs group-hover/card:scale-105 transition-transform ${iconData.containerStyle}`}
             >
               {iconData.element}
             </div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#222228] border border-slate-100 dark:border-[#2C2C34] text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-              <FormatIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#222228] border border-slate-100 dark:border-[#2C2C34] text-[11px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0">
+              <FormatIcon className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
               <span>{formatInfo.label}</span>
             </div>
           </div>
 
           {/* Row 2: Heading - perfectly on the SAME line across all cards */}
-          <div className="h-11 sm:h-12 flex items-start mt-2.5 sm:mt-3">
-            <h3 className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-white leading-snug group-hover/card:text-[#FF3B30] transition-colors line-clamp-2">
+          <div className="min-h-[3rem] flex items-start mt-2.5 sm:mt-3">
+            <h3
+              className={`${LEARN_TYPOGRAPHY.compactCardTitle} group-hover/card:text-[#FF3B30] transition-colors line-clamp-2`}
+            >
               {item.title}
             </h3>
           </div>
 
           {/* Row 3: Description - perfectly on the SAME line across all cards */}
-          <div className="h-9 mt-1.5">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed font-normal line-clamp-2">
+          <div className="min-h-[3rem] mt-1.5">
+            <p className={`${LEARN_TYPOGRAPHY.cardDescription} line-clamp-2`}>
               {item.desc}
             </p>
           </div>
@@ -1230,7 +1233,7 @@ const DashboardDiscoveryCard: React.FC<DashboardDiscoveryCardProps> = ({
         {/* Bottom block: Status + Button */}
         <div className="space-y-2.5 mt-auto pt-2">
           {/* Row 4: Status / Progress pill */}
-          <div className="h-6 flex items-center">
+          <div className="min-h-[1.75rem] flex items-center">
             {isInProgress ? (
               <div className="w-full space-y-1">
                 <div className="w-full bg-slate-100 dark:bg-[#26262C] rounded-full h-1.5 overflow-hidden">
@@ -1239,7 +1242,9 @@ const DashboardDiscoveryCard: React.FC<DashboardDiscoveryCardProps> = ({
                     style={{ width: `${progressPercentage}%` }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400 leading-none">
+                <div
+                  className={`flex items-center justify-between ${LEARN_TYPOGRAPHY.microMeta} leading-none`}
+                >
                   <span className="text-[#FF3B30]">
                     {progressPercentage}%{" "}
                     {item.type === "sheet" ? "Solved" : "Completed"}
@@ -1252,7 +1257,7 @@ const DashboardDiscoveryCard: React.FC<DashboardDiscoveryCardProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-slate-50 dark:bg-[#222228] border border-slate-100 dark:border-[#2C2C34] rounded-md text-[10px] font-medium text-slate-500 dark:text-slate-400">
+              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-slate-50 dark:bg-[#222228] border border-slate-100 dark:border-[#2C2C34] rounded-md text-xs font-medium text-slate-600 dark:text-slate-300">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                 <span>
                   {item.type === "sheet"
@@ -1269,7 +1274,9 @@ const DashboardDiscoveryCard: React.FC<DashboardDiscoveryCardProps> = ({
 
           {/* Row 5: CTA Button */}
           <div className="pt-2 border-t border-slate-100 dark:border-[#26262C]">
-            <div className="w-full py-2 px-3 bg-slate-50 dark:bg-[#222228] group-hover/card:bg-[#FF3B30] text-slate-700 dark:text-slate-200 group-hover/card:text-white border border-slate-200/80 dark:border-[#2C2C34] group-hover/card:border-[#FF3B30] font-bold text-xs rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 shadow-2xs group-hover/card:shadow-xs">
+            <div
+              className={`w-full py-2 px-3 bg-slate-50 dark:bg-[#222228] group-hover/card:bg-[#FF3B30] text-slate-700 dark:text-slate-200 group-hover/card:text-white border border-slate-200/80 dark:border-[#2C2C34] group-hover/card:border-[#FF3B30] ${LEARN_TYPOGRAPHY.control} rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 shadow-2xs group-hover/card:shadow-xs`}
+            >
               <span>{buttonText}</span>
               <FiArrowRight className="w-3.5 h-3.5 group-hover/card:translate-x-0.5 transition-transform" />
             </div>
@@ -1873,7 +1880,7 @@ export const LearnDashboardContainer: React.FC<
           className={`${
             isSidebarCollapsed
               ? "w-11 sm:w-[54px] px-0.5 sm:px-1"
-              : "w-[180px] sm:w-[215px] px-1 sm:px-2"
+              : "w-[200px] sm:w-[240px] px-1 sm:px-2"
           } bg-white dark:bg-[#131316] rounded-2xl border border-slate-200/90 dark:border-[#24242A] shadow-2xs h-full flex flex-col justify-between py-1.5 sm:py-2 shrink-0 transition-[width,padding] duration-300 ease-in-out select-none z-30 relative`}
         >
           <div className="space-y-1 flex-1 overflow-y-auto overflow-x-hidden scrollbar-none sm:[&::-webkit-scrollbar]:w-1 sm:[&::-webkit-scrollbar-thumb]:bg-slate-200 dark:sm:[&::-webkit-scrollbar-thumb]:bg-[#26262D] sm:[&::-webkit-scrollbar-thumb]:rounded-full">
@@ -1927,10 +1934,10 @@ export const LearnDashboardContainer: React.FC<
                   title={isSidebarCollapsed ? "Dashboard" : undefined}
                   className={`w-full relative flex items-center ${
                     isSidebarCollapsed ? "justify-center px-0" : "px-2 gap-2"
-                  } py-1 rounded-lg text-xs transition-colors duration-200 cursor-pointer overflow-hidden ${
+                  } py-1.5 rounded-lg ${LEARN_TYPOGRAPHY.navItem} transition-colors duration-200 cursor-pointer overflow-hidden ${
                     activeTab === "dashboard"
-                      ? "bg-red-50/70 dark:bg-red-950/40 text-[#FF4D4D] font-medium shadow-2xs"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-normal"
+                      ? "bg-red-50/70 dark:bg-red-950/40 text-[#FF4D4D] font-semibold shadow-2xs"
+                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-medium"
                   }`}
                 >
                   {activeTab === "dashboard" && (
@@ -1958,7 +1965,7 @@ export const LearnDashboardContainer: React.FC<
               {/* LEARNING Section */}
               <div className="space-y-0.5 pt-0.5">
                 <div
-                  className={`px-2 text-[9px] font-extrabold text-slate-400 dark:text-slate-500 tracking-wider uppercase whitespace-nowrap overflow-hidden transition-all duration-200 ${
+                  className={`px-2 ${LEARN_TYPOGRAPHY.sidebarGroupLabel} whitespace-nowrap overflow-hidden transition-all duration-200 ${
                     isSidebarCollapsed
                       ? "opacity-0 h-0 my-0"
                       : "opacity-100 py-0.5"
@@ -1972,10 +1979,10 @@ export const LearnDashboardContainer: React.FC<
                     title={isSidebarCollapsed ? "Catalog" : undefined}
                     className={`w-full relative flex items-center ${
                       isSidebarCollapsed ? "justify-center px-0" : "px-2 gap-2"
-                    } py-1 rounded-lg text-xs transition-colors duration-200 cursor-pointer overflow-hidden ${
+                    } py-1.5 rounded-lg ${LEARN_TYPOGRAPHY.navItem} transition-colors duration-200 cursor-pointer overflow-hidden ${
                       activeTab === "explore"
-                        ? "bg-red-50/70 dark:bg-red-950/40 text-[#FF4D4D] font-medium shadow-2xs"
-                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-normal"
+                        ? "bg-red-50/70 dark:bg-red-950/40 text-[#FF4D4D] font-semibold shadow-2xs"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-medium"
                     }`}
                   >
                     {activeTab === "explore" && (
@@ -2005,10 +2012,10 @@ export const LearnDashboardContainer: React.FC<
                     title={isSidebarCollapsed ? "Shiksha" : undefined}
                     className={`w-full relative flex items-center ${
                       isSidebarCollapsed ? "justify-center px-0" : "px-2 gap-2"
-                    } py-1 rounded-lg text-xs transition-colors duration-200 cursor-pointer overflow-hidden ${
+                    } py-1.5 rounded-lg ${LEARN_TYPOGRAPHY.navItem} transition-colors duration-200 cursor-pointer overflow-hidden ${
                       activeTab === "shiksha"
-                        ? "bg-red-50/70 dark:bg-red-950/40 text-[#FF4D4D] font-medium shadow-2xs"
-                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-normal"
+                        ? "bg-red-50/70 dark:bg-red-950/40 text-[#FF4D4D] font-semibold shadow-2xs"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-medium"
                     }`}
                   >
                     {activeTab === "shiksha" && (
@@ -2038,10 +2045,10 @@ export const LearnDashboardContainer: React.FC<
                     title={isSidebarCollapsed ? "Interview Prep" : undefined}
                     className={`w-full relative flex items-center ${
                       isSidebarCollapsed ? "justify-center px-0" : "px-2 gap-2"
-                    } py-1 rounded-lg text-xs transition-colors duration-200 cursor-pointer overflow-hidden ${
+                    } py-1.5 rounded-lg ${LEARN_TYPOGRAPHY.navItem} transition-colors duration-200 cursor-pointer overflow-hidden ${
                       activeTab === "interview-prep"
-                        ? "bg-red-50/70 dark:bg-red-950/40 text-[#FF4D4D] font-medium shadow-2xs"
-                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-normal"
+                        ? "bg-red-50/70 dark:bg-red-950/40 text-[#FF4D4D] font-semibold shadow-2xs"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-medium"
                     }`}
                   >
                     {activeTab === "interview-prep" && (
@@ -2070,10 +2077,10 @@ export const LearnDashboardContainer: React.FC<
                     title={isSidebarCollapsed ? "Ecosystem" : undefined}
                     className={`w-full relative flex items-center ${
                       isSidebarCollapsed ? "justify-center px-0" : "px-2 gap-2"
-                    } py-1 rounded-lg text-xs transition-colors duration-200 cursor-pointer overflow-hidden ${
+                    } py-1.5 rounded-lg ${LEARN_TYPOGRAPHY.navItem} transition-colors duration-200 cursor-pointer overflow-hidden ${
                       activeTab === "ecosystem"
-                        ? "bg-red-50/70 dark:bg-red-950/40 text-[#FF4D4D] font-medium shadow-2xs"
-                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-normal"
+                        ? "bg-red-50/70 dark:bg-red-950/40 text-[#FF4D4D] font-semibold shadow-2xs"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-medium"
                     }`}
                   >
                     {activeTab === "ecosystem" && (
@@ -2105,7 +2112,7 @@ export const LearnDashboardContainer: React.FC<
               {/* PRACTICE Section */}
               <div className="space-y-0.5 pt-0.5">
                 <div
-                  className={`px-2 text-[9px] font-extrabold text-slate-400 dark:text-slate-500 tracking-wider uppercase whitespace-nowrap overflow-hidden transition-all duration-200 ${
+                  className={`px-2 ${LEARN_TYPOGRAPHY.sidebarGroupLabel} whitespace-nowrap overflow-hidden transition-all duration-200 ${
                     isSidebarCollapsed
                       ? "opacity-0 h-0 my-0"
                       : "opacity-100 py-0.5"
@@ -2121,10 +2128,10 @@ export const LearnDashboardContainer: React.FC<
                     title={isSidebarCollapsed ? "Quizzes" : undefined}
                     className={`w-full flex items-center relative ${
                       isSidebarCollapsed ? "justify-center px-0" : "px-2 gap-2"
-                    } py-1 rounded-lg text-xs transition-colors overflow-hidden cursor-pointer ${
+                    } py-1.5 rounded-lg ${LEARN_TYPOGRAPHY.navItem} transition-colors overflow-hidden cursor-pointer ${
                       activeTab === "quizzes"
-                        ? "bg-red-50 dark:bg-red-950/40 text-[#FF4D4D] font-medium"
-                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-normal"
+                        ? "bg-red-50 dark:bg-red-950/40 text-[#FF4D4D] font-semibold"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-medium"
                     }`}
                   >
                     {activeTab === "quizzes" && (
@@ -2147,7 +2154,7 @@ export const LearnDashboardContainer: React.FC<
                       Quizzes
                     </span>
                     {!isSidebarCollapsed && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-red-100 dark:bg-red-950/60 text-[#FF3B30]">
+                      <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400">
                         New
                       </span>
                     )}
@@ -2160,7 +2167,7 @@ export const LearnDashboardContainer: React.FC<
                     title={isSidebarCollapsed ? "DSA Practice" : undefined}
                     className={`w-full flex items-center ${
                       isSidebarCollapsed ? "justify-center px-0" : "px-2 gap-2"
-                    } py-1 rounded-lg text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-normal transition-colors overflow-hidden`}
+                    } py-1.5 rounded-lg ${LEARN_TYPOGRAPHY.navItem} text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-medium transition-colors overflow-hidden`}
                   >
                     <div className="w-4 h-4 flex items-center justify-center shrink-0">
                       <FiCode className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
@@ -2181,7 +2188,7 @@ export const LearnDashboardContainer: React.FC<
                     title={isSidebarCollapsed ? "Aptitude Practice" : undefined}
                     className={`w-full flex items-center ${
                       isSidebarCollapsed ? "justify-center px-0" : "px-2 gap-2"
-                    } py-1 rounded-lg text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-normal transition-colors overflow-hidden`}
+                    } py-1.5 rounded-lg ${LEARN_TYPOGRAPHY.navItem} text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-medium transition-colors overflow-hidden`}
                   >
                     <div className="w-4 h-4 flex items-center justify-center shrink-0">
                       <FiBarChart2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
@@ -2203,7 +2210,7 @@ export const LearnDashboardContainer: React.FC<
               {/* COMMUNITY Section */}
               <div className="space-y-0.5 pt-0.5">
                 <div
-                  className={`px-2 text-[9px] font-extrabold text-slate-400 dark:text-slate-500 tracking-wider uppercase whitespace-nowrap overflow-hidden transition-all duration-200 ${
+                  className={`px-2 ${LEARN_TYPOGRAPHY.sidebarGroupLabel} whitespace-nowrap overflow-hidden transition-all duration-200 ${
                     isSidebarCollapsed
                       ? "opacity-0 h-0 my-0"
                       : "opacity-100 py-0.5"
@@ -2219,7 +2226,7 @@ export const LearnDashboardContainer: React.FC<
                     title={isSidebarCollapsed ? "Resources" : undefined}
                     className={`w-full flex items-center ${
                       isSidebarCollapsed ? "justify-center px-0" : "px-2 gap-2"
-                    } py-1 rounded-lg text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-normal transition-colors overflow-hidden`}
+                    } py-1.5 rounded-lg ${LEARN_TYPOGRAPHY.navItem} text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-medium transition-colors overflow-hidden`}
                   >
                     <div className="w-4 h-4 flex items-center justify-center shrink-0">
                       <FiFileText className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
@@ -2245,18 +2252,18 @@ export const LearnDashboardContainer: React.FC<
               <div className="absolute left-full bottom-0 ml-2 w-44 p-1.5 bg-white dark:bg-[#18181D] rounded-xl border border-slate-200/90 dark:border-[#2C2C36] shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-200 ease-out z-50">
                 <div className="flex items-center justify-between gap-1.5 pb-1.5 mb-1 border-b border-slate-100 dark:border-[#24242A]">
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-bold text-slate-900 dark:text-white truncate">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
                       {displayName}
                     </div>
                     {displayEmail && (
-                      <div className="text-[9px] text-slate-400 dark:text-slate-500 truncate">
+                      <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate">
                         {displayEmail}
                       </div>
                     )}
                   </div>
                   <div className="flex items-center gap-0.5 px-1 py-0.5 rounded-md bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0">
                     <FiZap className="w-2.5 h-2.5 text-amber-500 fill-amber-500/30 shrink-0" />
-                    <span className="text-[10px] font-black">
+                    <span className="text-[11px] font-black">
                       {userPoints} XP
                     </span>
                   </div>
@@ -2313,11 +2320,11 @@ export const LearnDashboardContainer: React.FC<
               {/* Hover Dropdown Menu (Appears above the user bar) */}
               <div className="absolute bottom-full left-0 right-0 mb-1.5 p-1 bg-white dark:bg-[#18181D] rounded-xl border border-slate-200/90 dark:border-[#2C2C36] shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-200 ease-out -translate-y-1 group-hover:translate-y-0 z-50">
                 <div className="px-2 py-1 mb-1 border-b border-slate-100 dark:border-[#24242A]">
-                  <div className="text-[11px] font-bold text-slate-900 dark:text-white truncate">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
                     {displayName}
                   </div>
                   {displayEmail && (
-                    <div className="text-[9px] text-slate-400 dark:text-slate-500 truncate">
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate">
                       {displayEmail}
                     </div>
                   )}
@@ -2364,10 +2371,10 @@ export const LearnDashboardContainer: React.FC<
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-bold text-slate-900 dark:text-white truncate leading-tight">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white truncate leading-tight">
                       {displayName}
                     </div>
-                    <div className="text-[9px] text-slate-400 dark:text-slate-500 truncate leading-tight">
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate leading-tight">
                       {displayEmail ? "Learner" : "Signed in"}
                     </div>
                   </div>
@@ -2379,7 +2386,7 @@ export const LearnDashboardContainer: React.FC<
                   className="flex items-center gap-0.5 px-1 py-0.5 rounded-md bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0"
                 >
                   <FiZap className="w-2.5 h-2.5 text-amber-500 fill-amber-500/30 shrink-0" />
-                  <span className="text-[10px] font-black">{userPoints}</span>
+                  <span className="text-[11px] font-black">{userPoints}</span>
                 </div>
               </div>
             </div>
@@ -2408,7 +2415,9 @@ export const LearnDashboardContainer: React.FC<
               /* Shiksha Courses Space Catalog */
               <div className="space-y-2.5 sm:space-y-3">
                 {/* Breadcrumb */}
-                <nav className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 flex-wrap px-0.5">
+                <nav
+                  className={`flex items-center gap-1.5 ${LEARN_TYPOGRAPHY.meta} flex-wrap px-0.5`}
+                >
                   <button
                     type="button"
                     onClick={() => navigateToTab("dashboard")}
@@ -2416,7 +2425,7 @@ export const LearnDashboardContainer: React.FC<
                   >
                     Learn
                   </button>
-                  <span className="text-slate-300 dark:text-slate-600">›</span>
+                  <span className="text-slate-400 dark:text-slate-500">›</span>
                   <span className="font-bold text-[#FF4D4D]">
                     Shiksha Courses
                   </span>
@@ -2426,24 +2435,26 @@ export const LearnDashboardContainer: React.FC<
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 bg-white dark:bg-[#17171B] p-3 sm:p-3.5 rounded-2xl border border-slate-200/80 dark:border-[#26262C] shadow-2xs">
                   <div className="space-y-0.5 sm:space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-red-50 dark:bg-red-950/40 text-[#FF3B30] border border-red-200/80 dark:border-red-900/60">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200/80 dark:border-red-900/60">
                         Shiksha Space
                       </span>
-                      <span className="text-xs font-bold text-slate-400 dark:text-slate-500">
+                      <span className={LEARN_TYPOGRAPHY.meta}>
                         {coursesList.length} Courses Available
                       </span>
                     </div>
-                    <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                    <h1 className={LEARN_TYPOGRAPHY.spaceHeading}>
                       Learn With Shiksha
                     </h1>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium max-w-xl">
+                    <p
+                      className={`${LEARN_TYPOGRAPHY.cardDescription} max-w-xl`}
+                    >
                       Structured developer courses designed to take you from
                       foundational logic to production-ready engineering.
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-[#222228] border border-slate-200 dark:border-[#2C2C34] text-xs font-bold text-slate-700 dark:text-slate-200">
+                    <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-[#222228] border border-slate-200 dark:border-[#2C2C34] text-[13px] font-bold text-slate-700 dark:text-slate-200">
                       {enrolledCourses.length} Enrolled
                     </span>
                   </div>
@@ -2460,7 +2471,7 @@ export const LearnDashboardContainer: React.FC<
                         key={tab.id}
                         type="button"
                         onClick={() => setShikshaCategory(tab.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-xl ${LEARN_TYPOGRAPHY.control} transition-all shrink-0 cursor-pointer ${
                           shikshaCategory === tab.id
                             ? "bg-[#FF3B30] text-white shadow-xs"
                             : "bg-slate-50 dark:bg-[#222228] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#2A2A32] hover:text-slate-900 dark:hover:text-white"
@@ -2472,20 +2483,20 @@ export const LearnDashboardContainer: React.FC<
                   </div>
 
                   <div className="relative w-full sm:w-64 shrink-0">
-                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-3.5 h-3.5 pointer-events-none" />
+                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 w-3.5 h-3.5 pointer-events-none" />
                     <input
                       type="text"
                       placeholder="Search course title..."
                       value={shikshaSearchQuery}
                       onChange={(e) => setShikshaSearchQuery(e.target.value)}
-                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-[#222228] border border-slate-200 dark:border-[#2C2C34] rounded-xl text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-[#1F1F25] focus:border-[#FF3B30] transition-all"
+                      className={`w-full pl-[32px] pr-3 py-1.5 bg-slate-50 dark:bg-[#222228] border border-slate-200 dark:border-[#2C2C34] rounded-xl ${LEARN_TYPOGRAPHY.input} focus:outline-none focus:bg-white dark:focus:bg-[#1F1F25] focus:border-[#FF3B30] transition-all`}
                     />
                   </div>
                 </div>
 
                 {/* Courses Grid */}
                 {loadingCatalogData ? (
-                  <div className="py-16 text-center text-xs font-bold text-slate-400">
+                  <div className="py-16 text-center text-sm font-medium text-slate-600 dark:text-slate-400">
                     Loading Shiksha courses...
                   </div>
                 ) : filteredShikshaCourses.length === 0 ? (
@@ -2494,7 +2505,7 @@ export const LearnDashboardContainer: React.FC<
                     <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200">
                       No courses found
                     </h3>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-sm text-slate-600 dark:text-slate-400">
                       Try adjusting your search query or filter.
                     </p>
                   </div>
@@ -2527,13 +2538,17 @@ export const LearnDashboardContainer: React.FC<
                                   <FiPlayCircle className="w-5 h-5 text-[#FF3B30]" />
                                 )}
                               </div>
-                              <h3 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white group-hover:text-[#FF3B30] transition-colors leading-snug line-clamp-1">
+                              <h3
+                                className={`${LEARN_TYPOGRAPHY.compactCardTitle} group-hover:text-[#FF3B30] transition-colors line-clamp-1`}
+                              >
                                 {c.name}
                               </h3>
                             </div>
 
                             {/* Description */}
-                            <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed mt-1.5 mb-2 font-normal">
+                            <p
+                              className={`${LEARN_TYPOGRAPHY.cardDescription} line-clamp-2 mt-1.5 mb-2`}
+                            >
                               {c.description ||
                                 "Comprehensive hands-on coding course covering essential concepts and real-world projects."}
                             </p>
@@ -2541,8 +2556,10 @@ export const LearnDashboardContainer: React.FC<
 
                           {/* Footer: Actual Chapter Count + Explore Button */}
                           <div className="flex items-center justify-between gap-1.5 mt-2 pt-2 border-t border-slate-100 dark:border-[#222228]">
-                            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                              <FiBookOpen className="w-3 h-3 text-[#FF3B30] shrink-0" />
+                            <div
+                              className={`flex items-center gap-1.5 ${LEARN_TYPOGRAPHY.meta}`}
+                            >
+                              <FiBookOpen className="w-3.5 h-3.5 text-[#FF3B30] shrink-0" />
                               <span>
                                 {totalChapters}{" "}
                                 {totalChapters === 1 ? "Chapter" : "Chapters"}
@@ -2552,7 +2569,7 @@ export const LearnDashboardContainer: React.FC<
                             <button
                               type="button"
                               onClick={() => navigateToCourse(c.slug, c.name)}
-                              className="px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer bg-[#FF3B30] hover:bg-[#EE3126] text-white group/btn"
+                              className={`px-2.5 py-1 rounded-md ${LEARN_TYPOGRAPHY.control} transition-all shadow-2xs flex items-center gap-1 cursor-pointer bg-[#FF3B30] hover:bg-[#EE3126] text-white group/btn`}
                             >
                               <span>
                                 {info.isInProgress ? "Resume" : "Start"}
@@ -2587,7 +2604,9 @@ export const LearnDashboardContainer: React.FC<
               /* Interview Prep Space Catalog */
               <div className="space-y-2.5 sm:space-y-3">
                 {/* Breadcrumb */}
-                <nav className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 flex-wrap px-0.5">
+                <nav
+                  className={`flex items-center gap-1.5 ${LEARN_TYPOGRAPHY.meta} flex-wrap px-0.5`}
+                >
                   <button
                     type="button"
                     onClick={() => navigateToTab("dashboard")}
@@ -2595,7 +2614,7 @@ export const LearnDashboardContainer: React.FC<
                   >
                     Learn
                   </button>
-                  <span className="text-slate-300 dark:text-slate-600">›</span>
+                  <span className="text-slate-400 dark:text-slate-500">›</span>
                   <span className="font-bold text-[#FF4D4D]">
                     Interview Sheets
                   </span>
@@ -2605,24 +2624,26 @@ export const LearnDashboardContainer: React.FC<
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 bg-white dark:bg-[#17171B] p-3 sm:p-3.5 rounded-2xl border border-slate-200/80 dark:border-[#26262C] shadow-2xs">
                   <div className="space-y-0.5 sm:space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-red-50 dark:bg-red-950/40 text-[#FF4D4D] border border-red-200/80 dark:border-red-900/60">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200/80 dark:border-red-900/60">
                         Interview Prep Space
                       </span>
-                      <span className="text-xs font-bold text-slate-400 dark:text-slate-500">
+                      <span className={LEARN_TYPOGRAPHY.meta}>
                         {sheetsList.length} Sheets Available
                       </span>
                     </div>
-                    <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                    <h1 className={LEARN_TYPOGRAPHY.spaceHeading}>
                       Crack Tech Interviews
                     </h1>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium max-w-xl">
+                    <p
+                      className={`${LEARN_TYPOGRAPHY.cardDescription} max-w-xl`}
+                    >
                       Curated topic-wise sheets with top interview questions,
                       code snippets and in-depth answers.
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-[#222228] border border-slate-200 dark:border-[#2C2C34] text-xs font-bold text-slate-700 dark:text-slate-200">
+                    <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-[#222228] border border-slate-200 dark:border-[#2C2C34] text-[13px] font-bold text-slate-700 dark:text-slate-200">
                       {enrolledSheets.length} Enrolled
                     </span>
                   </div>
@@ -2642,7 +2663,7 @@ export const LearnDashboardContainer: React.FC<
                         key={tab.id}
                         type="button"
                         onClick={() => setSheetCategory(tab.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-xl ${LEARN_TYPOGRAPHY.control} transition-all shrink-0 cursor-pointer ${
                           sheetCategory === tab.id
                             ? "bg-[#FF4D4D] text-white shadow-xs"
                             : "bg-slate-50 dark:bg-[#222228] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#2A2A32] hover:text-slate-900 dark:hover:text-white"
@@ -2654,20 +2675,20 @@ export const LearnDashboardContainer: React.FC<
                   </div>
 
                   <div className="relative w-full sm:w-64 shrink-0">
-                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-3.5 h-3.5 pointer-events-none" />
+                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 w-3.5 h-3.5 pointer-events-none" />
                     <input
                       type="text"
                       placeholder="Search sheet title..."
                       value={sheetSearchQuery}
                       onChange={(e) => setSheetSearchQuery(e.target.value)}
-                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-[#222228] border border-slate-200 dark:border-[#2C2C34] rounded-xl text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-[#1F1F25] focus:border-[#FF4D4D] transition-all"
+                      className={`w-full pl-[32px] pr-3 py-1.5 bg-slate-50 dark:bg-[#222228] border border-slate-200 dark:border-[#2C2C34] rounded-xl ${LEARN_TYPOGRAPHY.input} focus:outline-none focus:bg-white dark:focus:bg-[#1F1F25] focus:border-[#FF4D4D] transition-all`}
                     />
                   </div>
                 </div>
 
                 {/* Sheets Grid */}
                 {loadingCatalogData ? (
-                  <div className="py-16 text-center text-xs font-bold text-slate-400">
+                  <div className="py-16 text-center text-sm font-medium text-slate-600 dark:text-slate-400">
                     Loading Interview sheets...
                   </div>
                 ) : filteredInterviewSheets.length === 0 ? (
@@ -2676,7 +2697,7 @@ export const LearnDashboardContainer: React.FC<
                     <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200">
                       No sheets found
                     </h3>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-sm text-slate-600 dark:text-slate-400">
                       Try adjusting your search query or filter.
                     </p>
                   </div>
@@ -2699,11 +2720,11 @@ export const LearnDashboardContainer: React.FC<
                               badgeRoadmap={s.roadmap || "SHEET"}
                               statusBadge={
                                 info.isInProgress ? (
-                                  <div className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-[#FF4D4D] text-white shadow-xs">
+                                  <div className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-[#FF4D4D] text-white shadow-xs">
                                     In Progress
                                   </div>
                                 ) : info.isEnrolled ? (
-                                  <div className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-600 text-white shadow-xs">
+                                  <div className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-emerald-600 text-white shadow-xs">
                                     Enrolled
                                   </div>
                                 ) : null
@@ -2711,10 +2732,14 @@ export const LearnDashboardContainer: React.FC<
                             />
 
                             <div className="p-4 space-y-2">
-                              <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#FF4D4D] transition-colors leading-snug">
+                              <h3
+                                className={`${LEARN_TYPOGRAPHY.compactCardTitle} group-hover:text-[#FF4D4D] transition-colors`}
+                              >
                                 {s.name || s.title}
                               </h3>
-                              <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                              <p
+                                className={`${LEARN_TYPOGRAPHY.cardDescription} line-clamp-2`}
+                              >
                                 {s.description ||
                                   "Curated list of technical interview questions."}
                               </p>
@@ -2722,9 +2747,9 @@ export const LearnDashboardContainer: React.FC<
                               {/* Progress info if enrolled */}
                               {info.isInProgress && (
                                 <div className="pt-2 space-y-1">
-                                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                  <div className="flex items-center justify-between text-[13px] font-bold text-slate-700 dark:text-slate-200">
                                     <span>{info.progressPct}% Solved</span>
-                                    <span className="text-slate-400 font-medium text-[10px]">
+                                    <span className="text-slate-600 dark:text-slate-400 font-medium text-xs">
                                       {info.completedQuestions}/
                                       {info.totalQuestions} Solved
                                     </span>
@@ -2746,7 +2771,7 @@ export const LearnDashboardContainer: React.FC<
                               onClick={() =>
                                 navigateToSheet(s.slug, s.name || s.title)
                               }
-                              className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+                              className={`w-full py-2.5 rounded-xl ${LEARN_TYPOGRAPHY.control} transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer ${
                                 info.isInProgress
                                   ? "bg-[#FF4D4D] hover:bg-[#EE3126] text-white"
                                   : info.isEnrolled
@@ -2780,7 +2805,9 @@ export const LearnDashboardContainer: React.FC<
               />
             ) : (
               <div className="space-y-2.5 sm:space-y-3">
-                <nav className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 flex-wrap px-0.5">
+                <nav
+                  className={`flex items-center gap-1.5 ${LEARN_TYPOGRAPHY.meta} flex-wrap px-0.5`}
+                >
                   <button
                     type="button"
                     onClick={() => navigateToTab("dashboard")}
@@ -2788,7 +2815,7 @@ export const LearnDashboardContainer: React.FC<
                   >
                     Learn
                   </button>
-                  <span className="text-slate-300 dark:text-slate-600">›</span>
+                  <span className="text-slate-400 dark:text-slate-500">›</span>
                   <span className="font-bold text-[#FF4D4D]">Quizzes</span>
                 </nav>
                 <QuizCatalogSpace
@@ -2802,7 +2829,7 @@ export const LearnDashboardContainer: React.FC<
             /* Ecosystem Tab */
             <div className="space-y-4">
               <section className="space-y-3">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                <h2 className={LEARN_TYPOGRAPHY.sectionHeading}>
                   Quick access to TBE Ecosystem
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
@@ -2835,12 +2862,16 @@ export const LearnDashboardContainer: React.FC<
                         }
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <h3 className="text-sm font-extrabold text-slate-900 dark:text-white group-hover:text-[#FF3B30] transition-colors leading-tight">
+                          <h3
+                            className={`${LEARN_TYPOGRAPHY.compactCardTitle} group-hover:text-[#FF3B30] transition-colors`}
+                          >
                             {app.name}
                           </h3>
                           <FiArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#FF3B30] shrink-0" />
                         </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-snug mt-0.5">
+                        <p
+                          className={`${LEARN_TYPOGRAPHY.cardDescription} mt-1`}
+                        >
                           {app.desc}
                         </p>
                       </div>
@@ -2854,10 +2885,10 @@ export const LearnDashboardContainer: React.FC<
             <div className="space-y-3 sm:space-y-4">
               {/* Greeting Header */}
               <div className="space-y-0.5">
-                <h1 className="text-base sm:text-lg md:text-xl font-extrabold text-[#10162F] dark:text-white tracking-tight">
+                <h1 className={LEARN_TYPOGRAPHY.spaceHeading}>
                   {getGreeting()}, {user?.name?.split(" ")[0] || "Nitin"} 👋
                 </h1>
-                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-semibold">
+                <p className={LEARN_TYPOGRAPHY.meta}>
                   Keep learning, keep growing!
                 </p>
               </div>
@@ -2866,13 +2897,13 @@ export const LearnDashboardContainer: React.FC<
               <section className="space-y-2 sm:space-y-2.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    <h2 className={LEARN_TYPOGRAPHY.sectionHeading}>
                       Recommended for you
                     </h2>
                   </div>
                   <button
                     onClick={() => setActiveTab("explore")}
-                    className="text-xs font-bold text-[#FF3B30] hover:underline flex items-center gap-1 shrink-0 cursor-pointer self-start sm:self-auto"
+                    className={`${LEARN_TYPOGRAPHY.control} text-[#FF3B30] hover:underline flex items-center gap-1 shrink-0 cursor-pointer self-start sm:self-auto`}
                   >
                     Explore all courses &amp; sheets{" "}
                     <FiArrowRight className="w-3.5 h-3.5" />
@@ -2894,17 +2925,19 @@ export const LearnDashboardContainer: React.FC<
                             className="h-20 sm:h-24 md:h-28 object-contain mx-auto"
                           />
                         </div>
-                        <h3 className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-white leading-snug">
+                        <h3 className={LEARN_TYPOGRAPHY.compactCardTitle}>
                           Explore courses & sheets
                         </h3>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
+                        <p
+                          className={`${LEARN_TYPOGRAPHY.cardDescription} mt-1.5`}
+                        >
                           Browse all interview sheets, core CS subjects & free
                           roadmaps.
                         </p>
                       </div>
                       <button
                         onClick={() => setActiveTab("explore")}
-                        className="mt-3 w-full py-2 bg-[#FF3B30] hover:bg-[#EE3126] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                        className={`mt-3 w-full py-2 bg-[#FF3B30] hover:bg-[#EE3126] text-white ${LEARN_TYPOGRAPHY.control} rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
                       >
                         Explore Catalog <FiArrowRight className="w-3.5 h-3.5" />
                       </button>
@@ -2929,12 +2962,12 @@ export const LearnDashboardContainer: React.FC<
               {/* My learning section */}
               <section className="space-y-2.5 sm:space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 border-b border-slate-100 dark:border-[#26262C] pb-2">
-                  <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  <h2 className={LEARN_TYPOGRAPHY.sectionHeading}>
                     My learning
                   </h2>
                   <Link
                     href={routes.interviewPrep}
-                    className="text-xs font-bold text-[#FF3B30] hover:underline flex items-center gap-1 shrink-0 self-start sm:self-auto"
+                    className={`${LEARN_TYPOGRAPHY.control} text-[#FF3B30] hover:underline flex items-center gap-1 shrink-0 self-start sm:self-auto`}
                   >
                     View all sheets <FiArrowRight className="w-3 h-3" />
                   </Link>
@@ -2942,7 +2975,7 @@ export const LearnDashboardContainer: React.FC<
 
                 <div className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto snap-x pb-3 pt-1 flex-nowrap scroll-smooth [&::-webkit-scrollbar]:h-[3px] [&::-webkit-scrollbar-track]:bg-slate-100 dark:[&::-webkit-scrollbar-track]:bg-[#1A1A1E] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-[#2C2C34] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-slate-400">
                   {loadingLearning ? (
-                    <div className="w-full py-8 flex items-center justify-center text-xs font-bold text-slate-400">
+                    <div className="w-full py-8 flex items-center justify-center text-sm font-medium text-slate-600 dark:text-slate-400">
                       Loading your learning sheets...
                     </div>
                   ) : activeSheetsWithProgress &&
@@ -3007,7 +3040,7 @@ export const LearnDashboardContainer: React.FC<
                         >
                           {/* Top border badge strip */}
                           <div
-                            className={`px-3 sm:px-3.5 py-1.5 text-[10px] font-extrabold tracking-wider uppercase ${badgeStyle}`}
+                            className={`px-3 sm:px-3.5 py-1.5 ${LEARN_TYPOGRAPHY.badge} ${badgeStyle}`}
                           >
                             {badgeLabel}
                           </div>
@@ -3026,22 +3059,26 @@ export const LearnDashboardContainer: React.FC<
                                     <FiFileText className="w-7 h-7 sm:w-8 h-8 text-[#FF3B30] shrink-0" />
                                   )}
                                   <div className="min-w-0">
-                                    <h3 className="text-xs sm:text-sm md:text-[15px] font-extrabold text-slate-900 dark:text-white leading-snug truncate group-hover:text-[#FF3B30] transition-colors">
+                                    <h3
+                                      className={`${LEARN_TYPOGRAPHY.compactCardTitle} truncate group-hover:text-[#FF3B30] transition-colors`}
+                                    >
                                       {sheet.title}
                                     </h3>
                                   </div>
                                 </div>
                                 <div className="shrink-0 text-right">
-                                  <span className="text-xs font-black text-slate-900 dark:text-white">
+                                  <span className="text-sm font-black text-slate-900 dark:text-white">
                                     {progressPercentage}%
                                   </span>
-                                  <div className="text-[9px] font-bold text-slate-400">
+                                  <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
                                     Solved
                                   </div>
                                 </div>
                               </div>
 
-                              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium line-clamp-2 mt-2 sm:mt-3">
+                              <p
+                                className={`${LEARN_TYPOGRAPHY.cardDescription} line-clamp-2 mt-2 sm:mt-3`}
+                              >
                                 {sheet.description ||
                                   "Curated list of topic-wise interview preparation problems."}
                               </p>
@@ -3055,7 +3092,9 @@ export const LearnDashboardContainer: React.FC<
                                     style={{ width: `${progressPercentage}%` }}
                                   />
                                 </div>
-                                <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400 font-semibold">
+                                <div
+                                  className={`flex items-center justify-between ${LEARN_TYPOGRAPHY.microMeta}`}
+                                >
                                   <span>
                                     {completedCount} / {totalCount} Problems
                                     Solved
@@ -3086,7 +3125,7 @@ export const LearnDashboardContainer: React.FC<
                                     setActiveTab("interview-prep");
                                   }
                                 }}
-                                className={`w-full py-2 sm:py-2.5 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 sm:gap-2 shadow-2xs hover:shadow-xs transition-all cursor-pointer ${btnStyle}`}
+                                className={`w-full py-2 sm:py-2.5 ${LEARN_TYPOGRAPHY.control} rounded-xl flex items-center justify-center gap-1.5 sm:gap-2 shadow-2xs hover:shadow-xs transition-all cursor-pointer ${btnStyle}`}
                               >
                                 {sheet.isCourse
                                   ? "Continue Course"
@@ -3103,16 +3142,16 @@ export const LearnDashboardContainer: React.FC<
                       <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-[#222228] border border-slate-100 dark:border-[#2C2C34] flex items-center justify-center text-slate-400">
                         <FiBookOpen className="w-5 h-5" />
                       </div>
-                      <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                      <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
                         No active sheets in progress yet
                       </span>
-                      <p className="text-[11px] text-slate-400 max-w-sm">
+                      <p className="text-sm text-slate-600 dark:text-slate-400 max-w-sm">
                         Start solving questions in any interview sheet to see
                         your progress here.
                       </p>
                       <Link
                         href={routes.interviewPrep}
-                        className="px-3.5 py-1.5 bg-[#FF3B30] text-white text-xs font-bold rounded-xl shadow-xs hover:bg-[#EE3126] transition-all"
+                        className={`px-3.5 py-1.5 bg-[#FF3B30] text-white ${LEARN_TYPOGRAPHY.control} rounded-xl shadow-xs hover:bg-[#EE3126] transition-all`}
                       >
                         Explore Interview Sheets
                       </Link>
@@ -3123,7 +3162,7 @@ export const LearnDashboardContainer: React.FC<
 
               {/* More features to explore */}
               <section className="space-y-2.5">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                <h2 className={LEARN_TYPOGRAPHY.sectionHeading}>
                   More features to explore
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
@@ -3137,10 +3176,12 @@ export const LearnDashboardContainer: React.FC<
                         <FiHelpCircle className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#FF3B30] transition-colors truncate">
+                        <h4
+                          className={`${LEARN_TYPOGRAPHY.compactCardTitle} group-hover:text-[#FF3B30] transition-colors truncate`}
+                        >
                           Tech Quizzes
                         </h4>
-                        <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                        <p className={`${LEARN_TYPOGRAPHY.meta} line-clamp-1`}>
                           Topic-wise quizzes &amp; skill assessments.
                         </p>
                       </div>
@@ -3159,10 +3200,12 @@ export const LearnDashboardContainer: React.FC<
                         <FiBarChart2 className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#FF3B30] transition-colors truncate">
+                        <h4
+                          className={`${LEARN_TYPOGRAPHY.compactCardTitle} group-hover:text-[#FF3B30] transition-colors truncate`}
+                        >
                           Aptitude Practice
                         </h4>
-                        <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                        <p className={`${LEARN_TYPOGRAPHY.meta} line-clamp-1`}>
                           Company mock tests &amp; placement questions.
                         </p>
                       </div>
@@ -3181,10 +3224,12 @@ export const LearnDashboardContainer: React.FC<
                         <FiBookOpen className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#FF3B30] transition-colors truncate">
+                        <h4
+                          className={`${LEARN_TYPOGRAPHY.compactCardTitle} group-hover:text-[#FF3B30] transition-colors truncate`}
+                        >
                           Core Subjects
                         </h4>
-                        <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                        <p className={`${LEARN_TYPOGRAPHY.meta} line-clamp-1`}>
                           Master OS, DBMS, CN &amp; OOPs for interviews.
                         </p>
                       </div>
@@ -3199,10 +3244,10 @@ export const LearnDashboardContainer: React.FC<
             <div className="space-y-5 sm:space-y-6">
               {/* Header */}
               <div className="space-y-0.5 sm:space-y-1">
-                <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                <h1 className={LEARN_TYPOGRAPHY.spaceHeading}>
                   Explore Courses, Sheets &amp; Resources
                 </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-normal">
+                <p className={LEARN_TYPOGRAPHY.cardDescription}>
                   Master interview questions, college core subjects &amp; full
                   stack engineering.
                 </p>
@@ -3222,7 +3267,7 @@ export const LearnDashboardContainer: React.FC<
                     <button
                       key={tab.id}
                       onClick={() => setExploreCategory(tab.id as any)}
-                      className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                      className={`px-2.5 sm:px-3 py-1.5 rounded-xl ${LEARN_TYPOGRAPHY.control} transition-all shrink-0 cursor-pointer ${
                         exploreCategory === tab.id
                           ? "bg-[#FF3B30] text-white shadow-xs"
                           : "bg-slate-50 dark:bg-[#222228] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#2A2A32] hover:text-slate-900 dark:hover:text-white"
@@ -3235,13 +3280,13 @@ export const LearnDashboardContainer: React.FC<
 
                 {/* Search Input */}
                 <div className="relative w-full sm:w-56 md:w-64 shrink-0">
-                  <FiSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-3.5 h-3.5 pointer-events-none" />
+                  <FiSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 w-3.5 h-3.5 pointer-events-none" />
                   <input
                     type="text"
                     placeholder="Search topics, languages..."
                     value={exploreSearchQuery}
                     onChange={(e) => setExploreSearchQuery(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-[#222228] border border-slate-200 dark:border-[#2C2C34] rounded-xl text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-[#1F1F25] focus:border-[#FF3B30] transition-all"
+                    className={`w-full pl-[32px] pr-3 py-1.5 bg-slate-50 dark:bg-[#222228] border border-slate-200 dark:border-[#2C2C34] rounded-xl ${LEARN_TYPOGRAPHY.input} focus:outline-none focus:bg-white dark:focus:bg-[#1F1F25] focus:border-[#FF3B30] transition-all`}
                   />
                 </div>
               </div>
@@ -3289,12 +3334,12 @@ export const LearnDashboardContainer: React.FC<
             /* My Learning Tab */
             <div className="space-y-4 sm:space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 border-b border-slate-100 dark:border-[#26262C] pb-2.5">
-                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
+                <h2 className={LEARN_TYPOGRAPHY.sectionHeading}>
                   My Active Learning
                 </h2>
                 <Link
                   href={routes.interviewPrep}
-                  className="text-xs font-bold text-[#FF3B30] hover:underline flex items-center gap-1 self-start sm:self-auto"
+                  className={`${LEARN_TYPOGRAPHY.control} text-[#FF3B30] hover:underline flex items-center gap-1 self-start sm:self-auto`}
                 >
                   Explore all sheets <FiArrowRight className="w-3 h-3" />
                 </Link>
@@ -3302,7 +3347,7 @@ export const LearnDashboardContainer: React.FC<
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {loadingLearning ? (
-                  <div className="col-span-full py-12 flex items-center justify-center text-xs font-bold text-slate-400 dark:text-slate-500">
+                  <div className="col-span-full py-12 flex items-center justify-center text-sm font-medium text-slate-600 dark:text-slate-400">
                     Loading your enrolled sheets...
                   </div>
                 ) : activeSheetsWithProgress &&
@@ -3366,7 +3411,7 @@ export const LearnDashboardContainer: React.FC<
                       >
                         {/* Top border badge strip */}
                         <div
-                          className={`px-3 sm:px-3.5 py-1.5 text-[10px] font-extrabold tracking-wider uppercase ${badgeStyle}`}
+                          className={`px-3 sm:px-3.5 py-1.5 ${LEARN_TYPOGRAPHY.badge} ${badgeStyle}`}
                         >
                           {badgeLabel}
                         </div>
@@ -3385,22 +3430,26 @@ export const LearnDashboardContainer: React.FC<
                                   <FiFileText className="w-7 h-7 sm:w-8 h-8 text-[#FF3B30] shrink-0" />
                                 )}
                                 <div className="min-w-0">
-                                  <h3 className="text-xs sm:text-sm md:text-[15px] font-extrabold text-slate-900 dark:text-white leading-snug truncate group-hover:text-[#FF3B30] transition-colors">
+                                  <h3
+                                    className={`${LEARN_TYPOGRAPHY.compactCardTitle} truncate group-hover:text-[#FF3B30] transition-colors`}
+                                  >
                                     {sheet.title}
                                   </h3>
                                 </div>
                               </div>
                               <div className="shrink-0 text-right">
-                                <span className="text-xs font-black text-slate-900 dark:text-white">
+                                <span className="text-sm font-black text-slate-900 dark:text-white">
                                   {progressPercentage}%
                                 </span>
-                                <div className="text-[9px] font-bold text-slate-400 dark:text-slate-500">
+                                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
                                   Solved
                                 </div>
                               </div>
                             </div>
 
-                            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium line-clamp-2 mt-2 sm:mt-3">
+                            <p
+                              className={`${LEARN_TYPOGRAPHY.cardDescription} line-clamp-2 mt-2 sm:mt-3`}
+                            >
                               {sheet.description ||
                                 "Curated list of topic-wise interview preparation problems."}
                             </p>
@@ -3414,7 +3463,9 @@ export const LearnDashboardContainer: React.FC<
                                   style={{ width: `${progressPercentage}%` }}
                                 />
                               </div>
-                              <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-400 font-semibold">
+                              <div
+                                className={`flex items-center justify-between ${LEARN_TYPOGRAPHY.microMeta}`}
+                              >
                                 <span>
                                   {completedCount} / {totalCount} Problems
                                   Solved
@@ -3435,7 +3486,7 @@ export const LearnDashboardContainer: React.FC<
                                   navigateToSheet(sheet.slug, sheet.title);
                                 }
                               }}
-                              className={`w-full py-2 sm:py-2.5 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 sm:gap-2 shadow-2xs hover:shadow-xs transition-all cursor-pointer ${btnStyle}`}
+                              className={`w-full py-2 sm:py-2.5 ${LEARN_TYPOGRAPHY.control} rounded-xl flex items-center justify-center gap-1.5 sm:gap-2 shadow-2xs hover:shadow-xs transition-all cursor-pointer ${btnStyle}`}
                             >
                               {sheet.isCourse
                                 ? "Continue Course"
@@ -3469,7 +3520,9 @@ export const LearnDashboardContainer: React.FC<
                         key={course.slug || course._id || index}
                         className="bg-white dark:bg-[#17171B] border border-slate-200/80 dark:border-[#26262C] hover:border-[#FF3B30]/30 hover:shadow-md transition-all rounded-2xl overflow-hidden flex flex-col justify-between group"
                       >
-                        <div className="px-3 sm:px-3.5 py-1.5 text-[10px] font-extrabold tracking-wider uppercase bg-[#FF3B30] text-white">
+                        <div
+                          className={`px-3 sm:px-3.5 py-1.5 ${LEARN_TYPOGRAPHY.badge} bg-[#FF3B30] text-white`}
+                        >
                           SHIKSHA COURSE
                         </div>
                         <div className="p-3.5 sm:p-4 md:p-5 flex flex-col justify-between flex-1">
@@ -3485,20 +3538,24 @@ export const LearnDashboardContainer: React.FC<
                                 ) : (
                                   <FiPlayCircle className="w-7 h-7 sm:w-8 h-8 text-[#FF3B30] shrink-0" />
                                 )}
-                                <h3 className="text-xs sm:text-sm md:text-[15px] font-extrabold text-slate-900 dark:text-white leading-snug truncate group-hover:text-[#FF3B30] transition-colors">
+                                <h3
+                                  className={`${LEARN_TYPOGRAPHY.compactCardTitle} truncate group-hover:text-[#FF3B30] transition-colors`}
+                                >
                                   {course.title}
                                 </h3>
                               </div>
                               <div className="shrink-0 text-right">
-                                <span className="text-xs font-black text-slate-900 dark:text-white">
+                                <span className="text-sm font-black text-slate-900 dark:text-white">
                                   {progressPct}%
                                 </span>
-                                <div className="text-[9px] font-bold text-slate-400 dark:text-slate-500">
+                                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
                                   Done
                                 </div>
                               </div>
                             </div>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium line-clamp-2 mt-2 sm:mt-3">
+                            <p
+                              className={`${LEARN_TYPOGRAPHY.cardDescription} line-clamp-2 mt-2 sm:mt-3`}
+                            >
                               {course.description ||
                                 courseDef?.desc ||
                                 "Full-stack course on Shiksha."}
@@ -3512,7 +3569,9 @@ export const LearnDashboardContainer: React.FC<
                                   style={{ width: `${progressPct}%` }}
                                 />
                               </div>
-                              <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-400 font-semibold">
+                              <div
+                                className={`flex items-center justify-between ${LEARN_TYPOGRAPHY.microMeta}`}
+                              >
                                 <span>
                                   {completedChapters} / {totalChapters} Chapters
                                   Done
@@ -3529,7 +3588,7 @@ export const LearnDashboardContainer: React.FC<
                               onClick={() => {
                                 navigateToCourse(course.slug, course.title);
                               }}
-                              className="w-full py-2 sm:py-2.5 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 sm:gap-2 shadow-2xs hover:shadow-xs transition-all bg-red-50/50 hover:bg-red-50 text-[#FF3B30] border border-red-100 dark:bg-[#1E1E24] dark:border-[#2C2C34] dark:text-[#FF4D4D] dark:hover:bg-[#282830] cursor-pointer"
+                              className={`w-full py-2 sm:py-2.5 ${LEARN_TYPOGRAPHY.control} rounded-xl flex items-center justify-center gap-1.5 sm:gap-2 shadow-2xs hover:shadow-xs transition-all bg-red-50/50 hover:bg-red-50 text-[#FF3B30] border border-red-100 dark:bg-[#1E1E24] dark:border-[#2C2C34] dark:text-[#FF4D4D] dark:hover:bg-[#282830] cursor-pointer`}
                             >
                               Continue Course{" "}
                               <FiArrowRight className="w-3.5 h-3.5" />
@@ -3548,16 +3607,16 @@ export const LearnDashboardContainer: React.FC<
                       <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-[#1E1E24] border border-slate-100 dark:border-[#2C2C34] flex items-center justify-center text-slate-400 dark:text-slate-300">
                         <FiBookOpen className="w-5 h-5" />
                       </div>
-                      <span className="text-xs font-bold text-slate-700 dark:text-white">
+                      <span className="text-sm font-bold text-slate-800 dark:text-white">
                         No active learning in progress yet
                       </span>
-                      <p className="text-[11px] text-slate-400 dark:text-slate-400 max-w-sm">
+                      <p className="text-sm text-slate-600 dark:text-slate-400 max-w-sm">
                         Start solving questions in any interview sheet or course
                         to track your progress here.
                       </p>
                       <Link
                         href={routes.interviewPrep}
-                        className="px-3.5 py-1.5 bg-[#FF3B30] text-white text-xs font-bold rounded-xl shadow-xs hover:bg-[#EE3126] transition-all"
+                        className={`px-3.5 py-1.5 bg-[#FF3B30] text-white ${LEARN_TYPOGRAPHY.control} rounded-xl shadow-xs hover:bg-[#EE3126] transition-all`}
                       >
                         Explore Interview Sheets
                       </Link>
