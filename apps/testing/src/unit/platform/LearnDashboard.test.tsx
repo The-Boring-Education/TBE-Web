@@ -68,6 +68,7 @@ vi.mock("@tbe/services", () => ({
 }));
 
 vi.mock("@tbe/utils", () => ({
+  cn: (...classes: unknown[]) => classes.filter(Boolean).join(" "),
   sendRequest: (args: any) => mocks.sendRequestMock(args),
 }));
 
