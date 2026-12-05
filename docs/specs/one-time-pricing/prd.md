@@ -1,6 +1,6 @@
 # PRD: One-time pricing for DSA Yatra and On-Campus
 
-Status: proposed · Owner: @imsks · Issue: #1413 · Depends on #1412 · Slices: [slices.md](./slices.md) · Rollout: [rollout.md](./rollout.md) · Decision: [ADR 0002](../../adr/0002-one-time-products-keep-access-records.md)
+Status: proposed · Owner: @imsks · Tracked on PR #1426 · Depends on #1412 · Slices: [slices.md](./slices.md) · Rollout: [rollout.md](./rollout.md) · Decision: [ADR 0002](../../adr/0002-one-time-products-keep-access-records.md)
 
 ## Problem Statement
 
@@ -185,6 +185,25 @@ Prior art: #1412's payments integration suite and signed-token route tests, the 
 - Hiding the Pricing Surface (pricing nav, pricing pages, "View plans" and "Upgrade" prompts). That's the Pricing Surface Site Setting in the Site Settings work.
 - Renaming the stored "subscription" records for one-time products.
 - Revenue reporting changes.
+
+## Delivery Slices
+
+The work ships as 12 thin slices. Each one's full scope and acceptance criteria are in [slices.md](./slices.md), and progress is ticked on PR #1426. There are no GitHub issues for them.
+
+| #   | Slice                                                                                                                               | Type | Blocked by    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------- |
+| S1  | [DSA Yatra and On-Campus become One-Time Products](./slices.md#s1-dsa-yatra-and-on-campus-become-one-time-products)                 | AFK  | #1412         |
+| S2  | [Only one-time plans are sellable for One-Time Products](./slices.md#s2-only-one-time-plans-are-sellable-for-one-time-products)     | AFK  | S1            |
+| S3  | [Checkout tells owners they already own the product](./slices.md#s3-checkout-tells-owners-they-already-own-the-product)             | AFK  | S1            |
+| S4  | [DSA grouped-by-topic listing respects the DSA paywall](./slices.md#s4-dsa-grouped-by-topic-listing-respects-the-dsa-paywall)       | AFK  | #1412         |
+| S5  | [One shared one-time pricing page](./slices.md#s5-one-shared-one-time-pricing-page)                                                 | AFK  | S1            |
+| S6  | [Admin Pricing page](./slices.md#s6-admin-pricing-page)                                                                             | AFK  | S2            |
+| S7  | [Admin Purchases page: Payments](./slices.md#s7-admin-purchases-page-payments)                                                      | AFK  | #1412         |
+| S8  | [Access holders, admin grant and revoke](./slices.md#s8-access-holders-admin-grant-and-revoke)                                      | AFK  | S1, S7        |
+| S9  | [Coupons can target the one-time plans](./slices.md#s9-coupons-can-target-the-one-time-plans)                                       | AFK  | S2            |
+| S10 | [Backfill: grandfather On-Campus buyers and repair access](./slices.md#s10-backfill-grandfather-on-campus-buyers-and-repair-access) | AFK  | none          |
+| S11 | [Dev rollout](./slices.md#s11-dev-rollout)                                                                                          | HITL | S1–S10, #1412 |
+| S12 | [Prod release and cleanup](./slices.md#s12-prod-release-and-cleanup)                                                                | HITL | S11           |
 
 ## Further Notes
 

@@ -1,6 +1,6 @@
 # One-time pricing: slices
 
-Spec: [PRD](./prd.md) · Rollout: [rollout.md](./rollout.md) · Decision: [ADR 0002](../../adr/0002-one-time-products-keep-access-records.md) · Tracked on PR #1426 · PRD issue: #1413
+Spec: [PRD](./prd.md) · Rollout: [rollout.md](./rollout.md) · Decision: [ADR 0002](../../adr/0002-one-time-products-keep-access-records.md) · Tracked on PR #1426
 
 Each slice is a thin piece of work that goes end to end and can be shown or checked on its own.
 
@@ -10,12 +10,13 @@ Each slice is a thin piece of work that goes end to end and can be shown or chec
 
 1. Wait until its blockers are merged, including #1412 where listed.
 2. Branch from `feat/one-time-pricing` as `feat/one-time-pricing/sN-short-name`.
-3. Open a PR into `feat/one-time-pricing` and link the slice issue.
+3. Open a PR into `feat/one-time-pricing` titled `SN: <slice name>`, and link the slice's section in this file.
 4. Meet the acceptance criteria. If a decision changes, update the [PRD](./prd.md) or this file in the same PR.
+5. When the slice's PR merges, tick the slice on PR #1426.
 
 `feat/one-time-pricing` merges into `development` once S1–S10 are done. S11 and S12 happen after that.
 
-All 12 slice issues are linked to PR #1426, so GitHub closes them when it merges. From then on, S11 and S12 are tracked with the checklists in [rollout.md](./rollout.md).
+There are no GitHub issues for these slices. This file is the spec, and the checklist on PR #1426 tracks progress.
 
 ## Dependency graph
 
@@ -36,20 +37,20 @@ graph LR
   S11 --> S12
 ```
 
-| #   | Slice                                                    | Type | Blocked by    | Issue |
-| --- | -------------------------------------------------------- | ---- | ------------- | ----- |
-| S1  | DSA Yatra and On-Campus become One-Time Products         | AFK  | #1412         | #1414 |
-| S2  | Only one-time plans are sellable for One-Time Products   | AFK  | S1            | #1418 |
-| S3  | Checkout tells owners they already own the product       | AFK  | S1            | #1419 |
-| S4  | DSA grouped-by-topic listing respects the DSA paywall    | AFK  | #1412         | #1415 |
-| S5  | One shared one-time pricing page                         | AFK  | S1            | #1420 |
-| S6  | Admin Pricing page                                       | AFK  | S2            | #1422 |
-| S7  | Admin Purchases page: Payments                           | AFK  | #1412         | #1416 |
-| S8  | Access holders, admin grant and revoke                   | AFK  | S1, S7        | #1421 |
-| S9  | Coupons can target the one-time plans                    | AFK  | S2            | #1423 |
-| S10 | Backfill: grandfather On-Campus buyers and repair access | AFK  | none          | #1417 |
-| S11 | Dev rollout                                              | HITL | S1–S10, #1412 | #1424 |
-| S12 | Prod release and cleanup                                 | HITL | S11           | #1425 |
+| #   | Slice                                                    | Type | Blocked by    |
+| --- | -------------------------------------------------------- | ---- | ------------- |
+| S1  | DSA Yatra and On-Campus become One-Time Products         | AFK  | #1412         |
+| S2  | Only one-time plans are sellable for One-Time Products   | AFK  | S1            |
+| S3  | Checkout tells owners they already own the product       | AFK  | S1            |
+| S4  | DSA grouped-by-topic listing respects the DSA paywall    | AFK  | #1412         |
+| S5  | One shared one-time pricing page                         | AFK  | S1            |
+| S6  | Admin Pricing page                                       | AFK  | S2            |
+| S7  | Admin Purchases page: Payments                           | AFK  | #1412         |
+| S8  | Access holders, admin grant and revoke                   | AFK  | S1, S7        |
+| S9  | Coupons can target the one-time plans                    | AFK  | S2            |
+| S10 | Backfill: grandfather On-Campus buyers and repair access | AFK  | none          |
+| S11 | Dev rollout                                              | HITL | S1–S10, #1412 |
+| S12 | Prod release and cleanup                                 | HITL | S11           |
 
 ---
 
@@ -331,13 +332,13 @@ Follow the Prod section of [rollout.md](./rollout.md):
 - [ ] Campus coupons target `oncampus`.
 - [ ] A staff purchase grants access. After a refund in Cashfree and a revoke with the refund reference, access is gone.
 - [ ] No new payment or access-granting errors for 48 hours, and no paid orders stuck without access.
-- [ ] The PRD issue (#1413) is closed.
+- [ ] The PRD status is set to shipped, and every slice is ticked on PR #1426.
 
 ---
 
 ## Code map (snapshot)
 
-These are starting points as of `development` at `3de743ad` plus #1412 at `1e04691a`. Paths drift, so check before relying on them. Issues link here rather than copying paths.
+These are starting points as of `development` at `3de743ad` plus #1412 at `1e04691a`. Paths drift, so check before relying on them.
 
 | Area                                     | Where to look                                                                                                                                                                                                                                                |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
