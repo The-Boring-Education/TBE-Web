@@ -4,7 +4,9 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
+    "predev": "tsx scripts/generate-resources-search-manifest.ts",
     "dev": "next dev -p 3004",
+    "prebuild": "tsx scripts/generate-resources-search-manifest.ts",
     "build": "next build",
     "start": "next start -p 3004",
     "lint": "eslint .",
@@ -19,7 +21,8 @@
     "seed:subscription-plans:prod": "tsx scripts/seed-subscription-plans.ts --env prod --yes",
     "admin:add": "tsx scripts/manage-admin.ts add",
     "admin:list": "tsx scripts/manage-admin.ts list",
-    "admin:deactivate": "tsx scripts/manage-admin.ts deactivate"
+    "admin:deactivate": "tsx scripts/manage-admin.ts deactivate",
+    "generate:resources-manifest": "tsx scripts/generate-resources-search-manifest.ts"
   },
   "dependencies": {
     "@google-analytics/data": "^5.1.0",
@@ -33,6 +36,7 @@
     "dotenv": "^16.4.7",
     "jsonwebtoken": "^9.0.3",
     "markdown-it": "^14.1.0",
+    "minisearch": "^7.2.0",
     "mongoose": "^7.4.1",
     "next": "^13.2.4",
     "next-auth": "^4.24.7",

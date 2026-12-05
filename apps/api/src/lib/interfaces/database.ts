@@ -1,3 +1,4 @@
+import type { SiteSettingActor, SiteSettingKey } from "@tbe/types";
 import type { Document, Schema, Types } from "mongoose";
 
 import type {
@@ -1542,6 +1543,15 @@ export interface ContributionDocumentModel extends Document {
   adminFeedback?: string;
   reviewedBy?: string;
   reviewedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Site Setting Model — one document per key; missing keys use SITE_SETTING_DEFAULTS
+export interface SiteSettingModel {
+  key: SiteSettingKey;
+  value: boolean;
+  updatedBy: SiteSettingActor;
   createdAt: Date;
   updatedAt: Date;
 }

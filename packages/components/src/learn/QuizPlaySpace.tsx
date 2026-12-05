@@ -26,6 +26,7 @@ import {
 } from "react-icons/fi";
 
 import { CodeRenderer } from "../quizes/common/CodeRenderer";
+import { useSuppressSiteSearch } from "../siteSearch";
 import { PersonalizationLoader } from "./PersonalizationLoader";
 import { getQuizLogo, quizQuestionsCache } from "./QuizCatalogSpace";
 
@@ -304,6 +305,10 @@ export const QuizPlaySpace: React.FC<QuizPlaySpaceProps> = ({
 
   const title = quizName || quizDetails?.categoryName || "Technical Assessment";
   const logo = getQuizLogo(title);
+
+  useSuppressSiteSearch(
+    !isLoading && !error && Boolean(currentQuestion) && gameState !== "results",
+  );
 
   // 1. Loading State
   if (isLoading) {
