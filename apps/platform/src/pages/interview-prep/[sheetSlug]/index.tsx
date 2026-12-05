@@ -35,6 +35,7 @@ const SheetPage = ({
   meta,
   slug,
   seoMeta,
+  currentQuestionId: initialQuestionId,
 }: SheetPageProps) => {
   const router = useRouter();
   const [sheet, setSheet] = useState(initialSheet);
@@ -45,7 +46,10 @@ const SheetPage = ({
   const [sheetMeta, setSheetMeta] = useState<string>(meta || '');
   const [questions, setQuestions] = useState(initialSheet?.questions || []);
   const firstQuestionId = questions?.[0]?._id?.toString() || '';
-  const [currentQuestionId, setCurrentQuestionId] = useState(firstQuestionId);
+  // Opens the question resolved from `?question=` on the server (e.g. a Site Search link).
+  const [currentQuestionId, setCurrentQuestionId] = useState(
+    initialQuestionId || firstQuestionId,
+  );
   const [isQuestionCompleted, setIsQuestionCompleted] = useState(
     questions.find((question) => question._id.toString() === currentQuestionId)
       ?.isCompleted,

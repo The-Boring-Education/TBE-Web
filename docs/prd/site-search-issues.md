@@ -9,7 +9,7 @@ Parent: [PRD — Site Search, Site Settings and the Pricing Surface switch](./si
 | 1   | Site Settings: Admin page, switches and public read                  | AFK  | —          | done            |
 | 2   | Site Search tracer bullet: courses on the Platform navbar            | AFK  | 1          | done            |
 | 3   | Course chapters, projects and project chapters                       | AFK  | 2          | done            |
-| 4   | Interview sheets and interview questions                             | AFK  | 2          | todo            |
+| 4   | Interview sheets and interview questions                             | AFK  | 2          | done            |
 | 5   | DSA questions and DSA visualizers                                    | AFK  | 2          | todo            |
 | 6   | Quiz categories, webinars, aptitude topics and core-subject chapters | AFK  | 2          | todo            |
 | 7   | Resources articles                                                   | AFK  | 2          | todo            |
@@ -104,10 +104,10 @@ Search finds every interview sheet and every question inside it. The interview-s
 
 ### Acceptance criteria
 
-- [ ] Sheets appear under "Interview sheets"; questions appear under "Interview questions" with their sheet as subtitle.
-- [ ] Enter on a question opens that sheet with the question selected; a missing or unknown question slug falls back to the first question.
-- [ ] Question entries inherit the Premium flag of their sheet.
-- [ ] Answers are never fetched or returned.
+- [x] Sheets appear under "Interview sheets"; questions appear under "Interview questions" with their sheet as subtitle.
+- [x] Enter on a question opens that sheet with the question selected; a missing or unknown question slug falls back to the first question.
+- [x] Question entries inherit the Premium flag of their sheet.
+- [x] Answers are never fetched or returned.
 
 ### Blocked by
 

@@ -5,7 +5,7 @@
  */
 import { logger } from "@/lib/utils/logger";
 
-import { Course, Project } from "../models";
+import { Course, InterviewSheet, Project } from "../models";
 import { buildCourseStatusFilter } from "./shiksha";
 
 type SearchQueryResult<T> = { data?: T; error?: string };
@@ -125,5 +125,65 @@ export const getSearchableProjectsFromDB = async (): Promise<
       error: describeError(error),
     });
     return { error: "Failed to load searchable projects" };
+  }
+};
+
+export interface SearchableInterviewSheet {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  meta?: string;
+  roadmap?: string;
+  isPremium: boolean;
+  questions: {
+    id: string;
+    title: string;
+    difficulty?: string;
+    companyTypes: string[];
+  }[];
+}
+
+export const getSearchableInterviewSheetsFromDB = async (): Promise<
+  SearchQueryResult<SearchableInterviewSheet[]>
+> => {
+  try {
+    const sheets = await InterviewSheet.find({})
+      .select({
+        name: 1,
+        slug: 1,
+        description: 1,
+        meta: 1,
+        roadmap: 1,
+        isPremium: 1,
+        "questions._id": 1,
+        "questions.title": 1,
+        "questions.difficulty": 1,
+        "questions.companyTypes": 1,
+      })
+      .lean();
+
+    return {
+      data: sheets.map((sheet) => ({
+        id: String(sheet._id),
+        name: sheet.name,
+        slug: sheet.slug,
+        description: sheet.description,
+        meta: sheet.meta,
+        roadmap: sheet.roadmap,
+        isPremium: Boolean(sheet.isPremium),
+        questions: (sheet.questions ?? []).map((question) => ({
+          id: String(question._id),
+          title: question.title,
+          difficulty: question.difficulty,
+          companyTypes: question.companyTypes ?? [],
+        })),
+      })),
+    };
+  } catch (error) {
+    logger.error("DB: getSearchableInterviewSheetsFromDB failed", {
+      error: describeError(error),
+    });
+    return { error: "Failed to load searchable interview sheets" };
   }
 };
