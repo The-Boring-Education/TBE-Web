@@ -4,24 +4,24 @@ Parent: [PRD — Site Search, Site Settings and the Pricing Surface switch](./si
 
 **Testing:** per the PRD's product-owner decision, the only automated test is the Playwright E2E smoke delivered in slice 2. Every other acceptance criterion is verified by hand during review or in the Dev walkthrough (slice 12).
 
-| #   | Slice                                                                | Type | Blocked by | Status          |
-| --- | -------------------------------------------------------------------- | ---- | ---------- | --------------- |
-| 1   | Site Settings: Admin page, switches and public read                  | AFK  | —          | done            |
-| 2   | Site Search tracer bullet: courses on the Platform navbar            | AFK  | 1          | done            |
-| 3   | Course chapters, projects and project chapters                       | AFK  | 2          | done            |
-| 4   | Interview sheets and interview questions                             | AFK  | 2          | done            |
-| 5   | DSA questions and DSA visualizers                                    | AFK  | 2          | todo            |
-| 6   | Quiz categories, webinars, aptitude topics and core-subject chapters | AFK  | 2          | todo            |
-| 7   | Resources articles                                                   | AFK  | 2          | todo            |
-| 8   | Shortcuts, recent searches and the no-results state                  | AFK  | 2          | todo            |
-| 9   | Search across the rest of Platform                                   | AFK  | 2          | todo            |
-| 10  | Search in DSA Yatra and OnCampus                                     | AFK  | 2          | todo            |
-| 11  | Search in PrepYatra, TechYatra, ResumeYatra and Resources            | AFK  | 2          | todo            |
-| 12  | Dev acceptance                                                       | HITL | 1–11       | todo            |
-| 13  | Pricing Surface: nav links and `/pricing` redirect                   | AFK  | 1, #1412   | blocked (#1412) |
-| 14  | Upgrade CTAs go straight to checkout                                 | AFK  | 1, #1412   | blocked (#1412) |
-| 15  | Checkout plan switcher                                               | AFK  | #1412      | blocked (#1412) |
-| 16  | Pricing Surface acceptance on Dev                                    | HITL | 13–15      | blocked         |
+| #   | Slice                                                                | Type | Blocked by | Status                             |
+| --- | -------------------------------------------------------------------- | ---- | ---------- | ---------------------------------- |
+| 1   | Site Settings: Admin page, switches and public read                  | AFK  | —          | done                               |
+| 2   | Site Search tracer bullet: courses on the Platform navbar            | AFK  | 1          | done                               |
+| 3   | Course chapters, projects and project chapters                       | AFK  | 2          | done                               |
+| 4   | Interview sheets and interview questions                             | AFK  | 2          | done                               |
+| 5   | DSA questions and DSA visualizers                                    | AFK  | 2          | done (in-app link check: slice 10) |
+| 6   | Quiz categories, webinars, aptitude topics and core-subject chapters | AFK  | 2          | done                               |
+| 7   | Resources articles                                                   | AFK  | 2          | todo                               |
+| 8   | Shortcuts, recent searches and the no-results state                  | AFK  | 2          | todo                               |
+| 9   | Search across the rest of Platform                                   | AFK  | 2          | todo                               |
+| 10  | Search in DSA Yatra and OnCampus                                     | AFK  | 2          | todo                               |
+| 11  | Search in PrepYatra, TechYatra, ResumeYatra and Resources            | AFK  | 2          | todo                               |
+| 12  | Dev acceptance                                                       | HITL | 1–11       | todo                               |
+| 13  | Pricing Surface: nav links and `/pricing` redirect                   | AFK  | 1, #1412   | blocked (#1412)                    |
+| 14  | Upgrade CTAs go straight to checkout                                 | AFK  | 1, #1412   | blocked (#1412)                    |
+| 15  | Checkout plan switcher                                               | AFK  | #1412      | blocked (#1412)                    |
+| 16  | Pricing Surface acceptance on Dev                                    | HITL | 13–15      | blocked                            |
 
 ---
 
@@ -123,10 +123,10 @@ Search finds every DSA question and every DSA visualizer — the first results t
 
 ### Acceptance criteria
 
-- [ ] DSA questions appear under "DSA questions" with topic and difficulty as subtitle; Enter opens DSA Yatra's practice workspace with that topic and question selected.
-- [ ] Visualizers appear under "Visualizers"; Enter opens the visualizer page.
-- [ ] From Platform, these results show a "DSA Yatra" badge and use an absolute URL on the DSA Yatra origin (honouring a per-app origin override when set); from DSA Yatra they use a relative path.
-- [ ] Answers are never fetched or returned.
+- [x] DSA questions appear under "DSA questions" with topic and difficulty as subtitle; Enter opens DSA Yatra's practice workspace with that topic and question selected.
+- [x] Visualizers appear under "Visualizers"; Enter opens the visualizer page.
+- [x] From Platform, these results show a "DSA Yatra" badge and use an absolute URL on the DSA Yatra origin (honouring a per-app origin override when set); from DSA Yatra they use a relative path.
+- [x] Answers are never fetched or returned.
 
 ### Blocked by
 
@@ -142,11 +142,11 @@ Search finds active quiz categories and every webinar on Platform, plus active a
 
 ### Acceptance criteria
 
-- [ ] Active quiz categories appear under "Quizzes" and open their quiz category page; inactive ones never appear.
-- [ ] Webinars appear under "Webinars" and open their webinar page; registrant lists are never fetched or returned.
-- [ ] Active aptitude topics appear under "Aptitude" and open OnCampus aptitude practice on that topic.
-- [ ] Active core-subject chapters appear under "Core subjects" with the subject as subtitle and open that chapter on OnCampus.
-- [ ] OnCampus results show an "OnCampus" badge from other apps.
+- [x] Active quiz categories appear under "Quizzes" and open their quiz category page; inactive ones never appear.
+- [x] Webinars appear under "Webinars" and open their webinar page; registrant lists are never fetched or returned.
+- [x] Active aptitude topics appear under "Aptitude" and open OnCampus aptitude practice on that topic.
+- [x] Active core-subject chapters appear under "Core subjects" with the subject as subtitle and open that chapter on OnCampus.
+- [x] OnCampus results show an "OnCampus" badge from other apps.
 
 ### Blocked by
 

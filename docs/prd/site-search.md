@@ -145,6 +145,7 @@ Separately, TBE wants to stop presenting plans and prices as a destination — t
 - Courses: `status` is Published. Projects, quiz categories, aptitude topics and core subjects: `isActive`. Interview sheets, DSA questions and webinars have no gate today, so all are included (matching their public lists). Resources: every article folder except the template. YouFocus playlists are excluded.
 - Sources read **only** allow-listed fields via database projections — titles, slugs, ids, short descriptions, tags/keywords, topics, difficulty, premium flags. Answers, chapter/question bodies, quiz questions, prices, and `enrolledUsersList` are never fetched, so they can't leak.
 - `isPremium` comes from the containing course/sheet; deep entries inherit it from their parent.
+- Premium badges follow each product's own, viewer-independent rule: courses and sheets use `isPremium`, webinars use `!isFree`, and core-subject chapters beyond a subject's free first 30% are premium (one shared helper with the core-subjects API). DSA questions and aptitude topics are not badged: their freemium locks depend on per-topic order and quotas inside the product, so the lock is shown at the destination instead of risking a wrong badge.
 
 ### Search modules (API)
 

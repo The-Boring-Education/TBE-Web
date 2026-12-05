@@ -5,7 +5,17 @@
  */
 import { logger } from "@/lib/utils/logger";
 
-import { Course, InterviewSheet, Project } from "../models";
+import {
+  AptitudeTopic,
+  CoreSubject,
+  Course,
+  DSAQuestion,
+  InterviewSheet,
+  Project,
+  Quiz,
+  Webinar,
+} from "../models";
+import { isCoreSubjectChapterFree } from "./core-subjects";
 import { buildCourseStatusFilter } from "./shiksha";
 
 type SearchQueryResult<T> = { data?: T; error?: string };
@@ -185,5 +195,180 @@ export const getSearchableInterviewSheetsFromDB = async (): Promise<
       error: describeError(error),
     });
     return { error: "Failed to load searchable interview sheets" };
+  }
+};
+
+export interface SearchableDsaQuestion {
+  id: string;
+  title: string;
+  topics: string[];
+  difficulty?: string;
+  companyTypes: string[];
+}
+
+export const getSearchableDsaQuestionsFromDB = async (): Promise<
+  SearchQueryResult<SearchableDsaQuestion[]>
+> => {
+  try {
+    const questions = await DSAQuestion.find({})
+      .select({ title: 1, topics: 1, difficulty: 1, companyTypes: 1 })
+      .lean();
+
+    return {
+      data: questions.map((question) => ({
+        id: String(question._id),
+        title: question.title,
+        topics: question.topics ?? [],
+        difficulty: question.difficulty,
+        companyTypes: question.companyTypes ?? [],
+      })),
+    };
+  } catch (error) {
+    logger.error("DB: getSearchableDsaQuestionsFromDB failed", {
+      error: describeError(error),
+    });
+    return { error: "Failed to load searchable DSA questions" };
+  }
+};
+
+export interface SearchableQuiz {
+  id: string;
+  categoryName: string;
+  categoryDescription?: string;
+}
+
+export const getSearchableQuizzesFromDB = async (): Promise<
+  SearchQueryResult<SearchableQuiz[]>
+> => {
+  try {
+    const quizzes = await Quiz.find({ isActive: true })
+      .select({ categoryName: 1, categoryDescription: 1 })
+      .lean();
+
+    return {
+      data: quizzes.map((quiz) => ({
+        id: String(quiz._id),
+        categoryName: quiz.categoryName,
+        categoryDescription: quiz.categoryDescription,
+      })),
+    };
+  } catch (error) {
+    logger.error("DB: getSearchableQuizzesFromDB failed", {
+      error: describeError(error),
+    });
+    return { error: "Failed to load searchable quizzes" };
+  }
+};
+
+export interface SearchableWebinar {
+  id: string;
+  slug: string;
+  name: string;
+  description?: string;
+  isFree: boolean;
+  learnings: string[];
+  hostName?: string;
+}
+
+export const getSearchableWebinarsFromDB = async (): Promise<
+  SearchQueryResult<SearchableWebinar[]>
+> => {
+  try {
+    const webinars = await Webinar.find({})
+      .select({
+        slug: 1,
+        name: 1,
+        description: 1,
+        isFree: 1,
+        learnings: 1,
+        "host.name": 1,
+      })
+      .lean();
+
+    return {
+      data: webinars.map((webinar) => ({
+        id: String(webinar._id),
+        slug: webinar.slug,
+        name: webinar.name,
+        description: webinar.description,
+        isFree: Boolean(webinar.isFree),
+        learnings: webinar.learnings ?? [],
+        hostName: webinar.host?.name,
+      })),
+    };
+  } catch (error) {
+    logger.error("DB: getSearchableWebinarsFromDB failed", {
+      error: describeError(error),
+    });
+    return { error: "Failed to load searchable webinars" };
+  }
+};
+
+export const getSearchableAptitudeTopicSlugsFromDB = async (): Promise<
+  SearchQueryResult<string[]>
+> => {
+  try {
+    const topics = await AptitudeTopic.find({ isActive: true })
+      .select({ topic: 1 })
+      .lean();
+    return { data: topics.map((topic) => topic.topic) };
+  } catch (error) {
+    logger.error("DB: getSearchableAptitudeTopicSlugsFromDB failed", {
+      error: describeError(error),
+    });
+    return { error: "Failed to load searchable aptitude topics" };
+  }
+};
+
+export interface SearchableCoreSubject {
+  subjectId: string;
+  label: string;
+  chapters: {
+    id: string;
+    title: string;
+    description?: string;
+    isPremium: boolean;
+  }[];
+}
+
+export const getSearchableCoreSubjectsFromDB = async (): Promise<
+  SearchQueryResult<SearchableCoreSubject[]>
+> => {
+  try {
+    const subjects = await CoreSubject.find({ isActive: true })
+      .select({
+        subjectId: 1,
+        label: 1,
+        "chapters._id": 1,
+        "chapters.contentId": 1,
+        "chapters.title": 1,
+        "chapters.description": 1,
+      })
+      .lean();
+
+    return {
+      data: subjects.map((subject) => ({
+        subjectId: subject.subjectId,
+        label: subject.label,
+        // Same chapter id the core-subjects API gives the OnCampus page, so links resolve.
+        chapters: (subject.chapters ?? []).map((chapter, index, chapters) => {
+          const { _id, contentId } = chapter as typeof chapter & {
+            _id?: unknown;
+            contentId?: string;
+          };
+          return {
+            id: _id ? String(_id) : (contentId ?? chapter.title),
+            title: chapter.title,
+            description: chapter.description,
+            isPremium: !isCoreSubjectChapterFree(index, chapters.length),
+          };
+        }),
+      })),
+    };
+  } catch (error) {
+    logger.error("DB: getSearchableCoreSubjectsFromDB failed", {
+      error: describeError(error),
+    });
+    return { error: "Failed to load searchable core subjects" };
   }
 };

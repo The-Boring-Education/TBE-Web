@@ -1,7 +1,10 @@
 import { logger } from "@/lib/utils/logger";
 
 import type { IndexedSearchEntry, SearchSource } from "../types";
+import { dsaQuestionsSource, dsaVisualizersSource } from "./dsa";
 import { interviewPrepSource } from "./interviewPrep";
+import { aptitudeTopicsSource, coreSubjectsSource } from "./oncampus";
+import { quizzesSource, webinarsSource } from "./platformContent";
 import { projectsSource } from "./projects";
 import { shikshaSource } from "./shiksha";
 
@@ -9,6 +12,12 @@ const SEARCH_SOURCES: readonly SearchSource[] = [
   shikshaSource,
   projectsSource,
   interviewPrepSource,
+  dsaQuestionsSource,
+  dsaVisualizersSource,
+  quizzesSource,
+  webinarsSource,
+  aptitudeTopicsSource,
+  coreSubjectsSource,
 ];
 
 /** Loads every source in parallel; a failing source is logged and skipped so the rest stay searchable. */
