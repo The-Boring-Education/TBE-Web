@@ -12,7 +12,7 @@ Parent: [PRD — Site Search, Site Settings and the Pricing Surface switch](./si
 | 4   | Interview sheets and interview questions                             | AFK  | 2          | done                               |
 | 5   | DSA questions and DSA visualizers                                    | AFK  | 2          | done (in-app link check: slice 10) |
 | 6   | Quiz categories, webinars, aptitude topics and core-subject chapters | AFK  | 2          | done                               |
-| 7   | Resources articles                                                   | AFK  | 2          | todo                               |
+| 7   | Resources articles                                                   | AFK  | 2          | done                               |
 | 8   | Shortcuts, recent searches and the no-results state                  | AFK  | 2          | todo                               |
 | 9   | Search across the rest of Platform                                   | AFK  | 2          | todo                               |
 | 10  | Search in DSA Yatra and OnCampus                                     | AFK  | 2          | todo                               |
@@ -162,10 +162,10 @@ Search finds every Resources article and roadmap. Their metadata (slug, title, d
 
 ### Acceptance criteria
 
-- [ ] The manifest is generated from every article folder except the template, as part of the API build, and is reproducible by a single script.
-- [ ] Articles appear under "Resources" with their description as subtitle, show a "Resources" badge from other apps, and open the article page.
-- [ ] Keywords and tags are searchable (e.g. "rag" finds the Agentic AI roadmap).
-- [ ] Adding an article folder and redeploying the API makes it searchable with no other change.
+- [x] The manifest is generated from every article folder except the template, as part of the API build, and is reproducible by a single script.
+- [x] Articles appear under "Resources" with their description as subtitle, show a "Resources" badge from other apps, and open the article page.
+- [x] Keywords and tags are searchable (e.g. "rag" finds the Agentic AI roadmap).
+- [x] Adding an article folder and redeploying the API makes it searchable with no other change.
 
 ### Blocked by
 
