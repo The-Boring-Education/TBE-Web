@@ -454,6 +454,7 @@ const CourseLearnPage = ({
           trackType='course'
           backHref={courseOverviewHref}
           backText='Back to Overview'
+          showSiteSearch
           onEnrollSuccess={() => setIsEnrolled(true)}
         />
 

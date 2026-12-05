@@ -14,7 +14,7 @@ Parent: [PRD — Site Search, Site Settings and the Pricing Surface switch](./si
 | 6   | Quiz categories, webinars, aptitude topics and core-subject chapters | AFK  | 2          | done                               |
 | 7   | Resources articles                                                   | AFK  | 2          | done                               |
 | 8   | Shortcuts, recent searches and the no-results state                  | AFK  | 2          | done                               |
-| 9   | Search across the rest of Platform                                   | AFK  | 2          | todo                               |
+| 9   | Search across the rest of Platform                                   | AFK  | 2          | done                               |
 | 10  | Search in DSA Yatra and OnCampus                                     | AFK  | 2          | todo                               |
 | 11  | Search in PrepYatra, TechYatra, ResumeYatra and Resources            | AFK  | 2          | todo                               |
 | 12  | Dev acceptance                                                       | HITL | 1–11       | todo                               |
@@ -200,11 +200,11 @@ Site Search reaches every Platform page a learner uses: the Learn dashboard chro
 
 ### Acceptance criteria
 
-- [ ] The Learn dashboard shows the trigger (bar on desktop, icon on mobile).
-- [ ] The course learning view shows an icon trigger.
-- [ ] On mobile widths, the icon opens a full-screen search sheet.
-- [ ] Checkout, payment status, login and in-progress quiz play show no trigger, and ⌘K / Ctrl+K does nothing there.
-- [ ] ⌘K / Ctrl+K is ignored while focus is in an input, textarea, contenteditable element or the code editor.
+- [x] The Learn dashboard shows the trigger (bar on desktop, icon on mobile).
+- [x] The course learning view shows an icon trigger.
+- [x] On mobile widths, the icon opens a full-screen search sheet.
+- [x] Checkout, payment status, login and in-progress quiz play show no trigger, and ⌘K / Ctrl+K does nothing there.
+- [x] ⌘K / Ctrl+K is ignored while focus is in an input, textarea, contenteditable element or the code editor.
 
 ### Blocked by
 

@@ -417,6 +417,8 @@ export interface SheetHeroContainerProps {
   theme?: "dark" | "light";
   onEnrollSuccess?: () => void;
   onCustomEnroll?: () => Promise<void> | void;
+  /** Shows a Site Search icon beside the back link, for pages without a navbar. */
+  showSiteSearch?: boolean;
 }
 
 export interface AccordionProps {

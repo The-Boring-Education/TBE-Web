@@ -549,7 +549,10 @@ export const QuizPlaySpace: React.FC<QuizPlaySpaceProps> = ({
 
   // 4. Playing State (Ultra-Compact Square Layout Centered In-Between with Zero Page Scroll)
   return (
-    <div className="w-full h-full min-h-0 flex flex-col justify-center items-center py-1 animate-fadeIn">
+    <div
+      className="w-full h-full min-h-0 flex flex-col justify-center items-center py-1 animate-fadeIn"
+      data-site-search-off=""
+    >
       <div className="w-full max-w-[480px] flex flex-col gap-1.5 sm:gap-2">
         {/* Top Breadcrumb Navigation */}
         <nav className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 flex-wrap px-0.5">

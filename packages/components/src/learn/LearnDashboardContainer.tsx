@@ -54,6 +54,7 @@ import {
   FiZap,
 } from "react-icons/fi";
 
+import { SiteSearchTrigger, useSiteSearch } from "../siteSearch";
 import { CourseLearningSpace, prefetchCourseData } from "./CourseLearningSpace";
 import { InterviewSheetCover } from "./InterviewSheetCover";
 import type { PersonalizationQuizData } from "./PersonalizationQuiz";
@@ -1333,6 +1334,7 @@ export const LearnDashboardContainer: React.FC<
     | "quizzes"
   >("dashboard");
   const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
+  const isSiteSearchEnabled = useSiteSearch()?.isEnabled ?? false;
 
   useEffect(() => {
     try {
@@ -1918,6 +1920,22 @@ export const LearnDashboardContainer: React.FC<
                 )}
               </button>
             </div>
+
+            {isSiteSearchEnabled && (
+              <div
+                className={
+                  isSidebarCollapsed ? "flex justify-center" : "px-0.5"
+                }
+              >
+                <SiteSearchTrigger
+                  className={
+                    isSidebarCollapsed ? undefined : "w-full xl:w-full"
+                  }
+                  theme={isDarkMode ? "dark" : "light"}
+                  variant={isSidebarCollapsed ? "ICON" : "BAR"}
+                />
+              </div>
+            )}
 
             <nav className="space-y-0.5">
               {/* Dashboard Tab */}
