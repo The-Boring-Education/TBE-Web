@@ -1931,6 +1931,7 @@ export const LearnDashboardContainer: React.FC<
                   className={
                     isSidebarCollapsed ? undefined : "w-full xl:w-full"
                   }
+                  label="Search"
                   theme={isDarkMode ? "dark" : "light"}
                   variant={isSidebarCollapsed ? "ICON" : "BAR"}
                 />

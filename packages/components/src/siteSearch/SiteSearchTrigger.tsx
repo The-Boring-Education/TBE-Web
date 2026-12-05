@@ -18,6 +18,7 @@ const useShortcutLabel = () => {
 const SiteSearchTrigger = ({
   variant = "BAR",
   theme = "light",
+  label = "Search courses, DSA, interview questions…",
   className,
 }: SiteSearchTriggerProps) => {
   const siteSearch = useSiteSearch();
@@ -61,9 +62,7 @@ const SiteSearchTrigger = ({
       onClick={() => siteSearch.open("trigger")}
     >
       <Search aria-hidden="true" className="h-[16px] w-[16px] shrink-0" />
-      <span className="min-w-0 flex-1 truncate text-left">
-        Search courses, DSA, interview questions…
-      </span>
+      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
       <kbd
         className={cn(
           "shrink-0 rounded-[4px] border px-[6px] py-[2px] text-[11px] font-medium",

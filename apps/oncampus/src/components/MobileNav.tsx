@@ -1,4 +1,6 @@
+import { useSiteSearch } from "@tbe/components";
 import { cn } from "@tbe/utils";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
@@ -6,6 +8,7 @@ import { ONCAMPUS_DASHBOARD_NAV_ITEMS } from "@/config/oncampusDashboardNavItems
 
 export function MobileNav() {
   const router = useRouter();
+  const siteSearch = useSiteSearch();
 
   return (
     <nav
@@ -68,6 +71,21 @@ export function MobileNav() {
             </Link>
           );
         })}
+        {siteSearch?.isEnabled && (
+          <button
+            type="button"
+            aria-label="Search TBE"
+            onClick={() => siteSearch.open("trigger")}
+            className="flex flex-col items-center justify-center gap-0.5 flex-1 h-full py-2 transition-all active:scale-95 duration-200 text-slate-400 dark:text-[#555]"
+          >
+            <div className="relative flex items-center justify-center w-9 h-7 rounded-xl">
+              <Search className="w-[18px] h-[18px]" />
+            </div>
+            <span className="text-[9px] font-semibold tracking-wide leading-none">
+              Search
+            </span>
+          </button>
+        )}
       </div>
     </nav>
   );

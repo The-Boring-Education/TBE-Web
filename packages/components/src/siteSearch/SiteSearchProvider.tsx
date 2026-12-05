@@ -21,11 +21,13 @@ import SiteSearchPalette from "./SiteSearchPalette";
 
 interface SiteSearchContextValue {
   app: TbeAppId;
-  /** False when the Site Search setting is off or the current route is excluded. */
+  /** False when the Site Search setting is off, the route is excluded, or a page region suppresses it. */
   isEnabled: boolean;
   isOpen: boolean;
   open: (source: SiteSearchOpenSource) => void;
   close: () => void;
+  /** Switches Site Search off until the returned release function runs. */
+  suppress: () => () => void;
 }
 
 const SiteSearchContext = createContext<SiteSearchContextValue | null>(null);
@@ -33,6 +35,15 @@ const SiteSearchContext = createContext<SiteSearchContextValue | null>(null);
 /** Site Search state for triggers; null when no provider is mounted. */
 export const useSiteSearch = (): SiteSearchContextValue | null =>
   useContext(SiteSearchContext);
+
+/** Hides every trigger and disables ⌘K / Ctrl+K while `active` (e.g. during an in-progress quiz). */
+export const useSuppressSiteSearch = (active: boolean) => {
+  const suppress = useContext(SiteSearchContext)?.suppress;
+  useEffect(() => {
+    if (!active || !suppress) return;
+    return suppress();
+  }, [active, suppress]);
+};
 
 const SiteSearchProvider = ({
   app,
@@ -42,9 +53,22 @@ const SiteSearchProvider = ({
   children,
 }: SiteSearchProviderProps) => {
   const { settings } = useSiteSettings();
+  const [suppressions, setSuppressions] = useState(0);
   const isEnabled =
-    settings.siteSearch && !isExcludedPath(pathname, excludedPaths);
+    settings.siteSearch &&
+    !isExcludedPath(pathname, excludedPaths) &&
+    suppressions === 0;
   const [isOpen, setIsOpen] = useState(false);
+
+  const suppress = useCallback(() => {
+    setSuppressions((count) => count + 1);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      setSuppressions((count) => count - 1);
+    };
+  }, []);
 
   const open = useCallback(
     (source: SiteSearchOpenSource) => {
@@ -79,8 +103,8 @@ const SiteSearchProvider = ({
   }, [isEnabled, open, close]);
 
   const value = useMemo(
-    () => ({ app, isEnabled, isOpen, open, close }),
-    [app, isEnabled, isOpen, open, close],
+    () => ({ app, isEnabled, isOpen, open, close, suppress }),
+    [app, isEnabled, isOpen, open, close, suppress],
   );
 
   return (

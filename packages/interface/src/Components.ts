@@ -1296,6 +1296,8 @@ export interface SiteSearchProviderProps {
 export interface SiteSearchTriggerProps {
   variant?: "BAR" | "ICON";
   theme?: "light" | "dark";
+  /** BAR placeholder text; narrow placements (e.g. sidebars) pass a shorter one. */
+  label?: string;
   className?: string;
 }
 

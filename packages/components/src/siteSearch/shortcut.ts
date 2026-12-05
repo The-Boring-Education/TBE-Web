@@ -1,7 +1,5 @@
 const EDITOR_SELECTOR = ".monaco-editor, .cm-editor, .ace_editor";
 const PALETTE_SELECTOR = "[data-site-search-palette]";
-/** Page regions (e.g. an in-progress quiz) that switch the shortcut off while mounted. */
-const SEARCH_OFF_SELECTOR = "[data-site-search-off]";
 
 /** True when the learner is typing somewhere the shortcut must not steal keystrokes from. */
 const isTypingTarget = (target: EventTarget | null): boolean => {
@@ -11,14 +9,13 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
   return ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 };
 
-/** ⌘K on macOS, Ctrl+K elsewhere — unless the learner is typing or in an in-progress quiz. */
+/** ⌘K on macOS, Ctrl+K elsewhere — unless the learner is typing. */
 export const isSiteSearchShortcut = (event: KeyboardEvent): boolean =>
   (event.metaKey || event.ctrlKey) &&
   !event.altKey &&
   !event.shiftKey &&
   event.key.toLowerCase() === "k" &&
-  !isTypingTarget(event.target) &&
-  document.querySelector(SEARCH_OFF_SELECTOR) === null;
+  !isTypingTarget(event.target);
 
 /** Exact route match, or prefix match for patterns ending in `*` (e.g. `/quizzes/quiz/*`). */
 export const isExcludedPath = (

@@ -3,6 +3,8 @@ import "@/styles/globals.css";
 import "@/styles/colors.css";
 
 import { AuthProvider } from "@tbe/auth";
+import { SiteSearchProvider } from "@tbe/components";
+import { routes } from "@tbe/constants";
 import { GamificationProvider } from "@tbe/gamification";
 import { useTracking, useUser } from "@tbe/hooks";
 import { TBEQueryProvider } from "@tbe/query";
@@ -22,6 +24,8 @@ const NON_SHELL_ROUTES = new Set([
   "/campus-prep",
   "/auth/callback",
 ]);
+
+const SITE_SEARCH_EXCLUDED_PATHS = [routes.oncampus.login, "/auth/*"];
 
 const AppContent = ({
   Component,
@@ -48,13 +52,20 @@ const AppContent = ({
   const pageContent = <Component {...pageProps} />;
 
   return (
-    <GamificationProvider theme="dark">
-      {isNonShellRoute ? (
-        pageContent
-      ) : (
-        <DashboardLayout>{pageContent}</DashboardLayout>
-      )}
-    </GamificationProvider>
+    <SiteSearchProvider
+      app="oncampus"
+      excludedPaths={SITE_SEARCH_EXCLUDED_PATHS}
+      pathname={router.pathname}
+      onNavigate={(href) => void router.push(href)}
+    >
+      <GamificationProvider theme="dark">
+        {isNonShellRoute ? (
+          pageContent
+        ) : (
+          <DashboardLayout>{pageContent}</DashboardLayout>
+        )}
+      </GamificationProvider>
+    </SiteSearchProvider>
   );
 };
 

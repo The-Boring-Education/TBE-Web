@@ -24,8 +24,8 @@ Separately, TBE wants to stop presenting plans and prices as a destination — t
 2. As a learner, I want to press ⌘K (Mac) or Ctrl+K (Windows/Linux) on any page where search is available, so that I can search without reaching for the mouse.
 3. As a logged-out visitor, I want to search TBE content, so that I can discover what TBE offers before signing up.
 4. As a logged-in learner on my Learn dashboard (which has no top navbar), I want the search trigger in the dashboard chrome, so that search is available where I spend most of my time.
-5. As a DSA Yatra learner inside the DSA dashboard, I want search in the dashboard header, so that I can jump to any question or visualizer.
-6. As an OnCampus learner inside the OnCampus dashboard, I want search in the dashboard header, so that I can find aptitude topics, core subjects and sheets.
+5. As a DSA Yatra learner inside the DSA dashboard, I want search in the dashboard chrome, so that I can jump to any question or visualizer.
+6. As an OnCampus learner inside the OnCampus dashboard, I want search in the dashboard chrome, so that I can find aptitude topics, core subjects and sheets.
 7. As a PrepYatra, TechYatra, ResumeYatra or Resources visitor, I want the same search, so that TBE feels like one product.
 8. As a learner reading a course chapter in the learning view, I want a compact search icon, so that I can jump elsewhere without leaving the learning flow.
 9. As a learner on a phone, I want a search icon that opens a full-screen search sheet, so that search is comfortable on a small screen.
@@ -174,7 +174,7 @@ Separately, TBE wants to stop presenting plans and prices as a destination — t
 - **Shortcuts** are one shared list used by the API (searchable) and the palette (the six marked `suggested` show before typing and when nothing matches). Certificates are not a Shortcut: there is no page that lists a learner's certificates, only per-certificate links.
 - **Recent searches:** the last 8 distinct queries that led to an opened result, stored in `localStorage`, clearable from the palette.
 - **Analytics** through the existing `trackEvent` layer and the shared event registry: `SITE_SEARCH_OPENED` (source: trigger | shortcut, surface app), GA4's recommended lowercase `search` event with `search_term` and `result_count` (fired once the learner pauses for a second or opens a result, not per keystroke), `SITE_SEARCH_NO_RESULTS` (search_term), `SITE_SEARCH_RESULT_CLICKED` (search_term, result kind, rank, destination app). No user identifiers are added.
-- **Mount points:** the shared Navbar for every variant (the learning and study-guide variants use the icon trigger), the Platform Learn dashboard chrome, the DSA Yatra dashboard header, the OnCampus dashboard header, and PrepYatra's pages. **Excluded routes:** checkout, payment status, login, and in-progress quiz play. **Excluded apps:** Admin, Onboarding, Contributor.
+- **Mount points:** the shared Navbar for every variant (the learning and study-guide variants use the icon trigger), the Platform Learn dashboard chrome, the DSA Yatra and OnCampus dashboard chrome (the sidebar, plus a Search tab in the bottom tab bar on mobile), and PrepYatra's pages. **Excluded routes:** checkout, payment status, login, and in-progress quiz play; quiz players that run inside dashboards (the shared quiz player and the pattern quiz) switch Site Search off through the provider while a round is in progress. **Excluded apps:** Admin, Onboarding, Contributor.
 
 ### Site Settings
 

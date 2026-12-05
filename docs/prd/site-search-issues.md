@@ -4,24 +4,24 @@ Parent: [PRD — Site Search, Site Settings and the Pricing Surface switch](./si
 
 **Testing:** per the PRD's product-owner decision, the only automated test is the Playwright E2E smoke delivered in slice 2. Every other acceptance criterion is verified by hand during review or in the Dev walkthrough (slice 12).
 
-| #   | Slice                                                                | Type | Blocked by | Status                             |
-| --- | -------------------------------------------------------------------- | ---- | ---------- | ---------------------------------- |
-| 1   | Site Settings: Admin page, switches and public read                  | AFK  | —          | done                               |
-| 2   | Site Search tracer bullet: courses on the Platform navbar            | AFK  | 1          | done                               |
-| 3   | Course chapters, projects and project chapters                       | AFK  | 2          | done                               |
-| 4   | Interview sheets and interview questions                             | AFK  | 2          | done                               |
-| 5   | DSA questions and DSA visualizers                                    | AFK  | 2          | done (in-app link check: slice 10) |
-| 6   | Quiz categories, webinars, aptitude topics and core-subject chapters | AFK  | 2          | done                               |
-| 7   | Resources articles                                                   | AFK  | 2          | done                               |
-| 8   | Shortcuts, recent searches and the no-results state                  | AFK  | 2          | done                               |
-| 9   | Search across the rest of Platform                                   | AFK  | 2          | done                               |
-| 10  | Search in DSA Yatra and OnCampus                                     | AFK  | 2          | todo                               |
-| 11  | Search in PrepYatra, TechYatra, ResumeYatra and Resources            | AFK  | 2          | todo                               |
-| 12  | Dev acceptance                                                       | HITL | 1–11       | todo                               |
-| 13  | Pricing Surface: nav links and `/pricing` redirect                   | AFK  | 1, #1412   | blocked (#1412)                    |
-| 14  | Upgrade CTAs go straight to checkout                                 | AFK  | 1, #1412   | blocked (#1412)                    |
-| 15  | Checkout plan switcher                                               | AFK  | #1412      | blocked (#1412)                    |
-| 16  | Pricing Surface acceptance on Dev                                    | HITL | 13–15      | blocked                            |
+| #   | Slice                                                                | Type | Blocked by | Status          |
+| --- | -------------------------------------------------------------------- | ---- | ---------- | --------------- |
+| 1   | Site Settings: Admin page, switches and public read                  | AFK  | —          | done            |
+| 2   | Site Search tracer bullet: courses on the Platform navbar            | AFK  | 1          | done            |
+| 3   | Course chapters, projects and project chapters                       | AFK  | 2          | done            |
+| 4   | Interview sheets and interview questions                             | AFK  | 2          | done            |
+| 5   | DSA questions and DSA visualizers                                    | AFK  | 2          | done            |
+| 6   | Quiz categories, webinars, aptitude topics and core-subject chapters | AFK  | 2          | done            |
+| 7   | Resources articles                                                   | AFK  | 2          | done            |
+| 8   | Shortcuts, recent searches and the no-results state                  | AFK  | 2          | done            |
+| 9   | Search across the rest of Platform                                   | AFK  | 2          | done            |
+| 10  | Search in DSA Yatra and OnCampus                                     | AFK  | 2          | done            |
+| 11  | Search in PrepYatra, TechYatra, ResumeYatra and Resources            | AFK  | 2          | todo            |
+| 12  | Dev acceptance                                                       | HITL | 1–11       | todo            |
+| 13  | Pricing Surface: nav links and `/pricing` redirect                   | AFK  | 1, #1412   | blocked (#1412) |
+| 14  | Upgrade CTAs go straight to checkout                                 | AFK  | 1, #1412   | blocked (#1412) |
+| 15  | Checkout plan switcher                                               | AFK  | #1412      | blocked (#1412) |
+| 16  | Pricing Surface acceptance on Dev                                    | HITL | 13–15      | blocked         |
 
 ---
 
@@ -216,14 +216,14 @@ Site Search reaches every Platform page a learner uses: the Learn dashboard chro
 
 ### What to build
 
-DSA Yatra and OnCampus mount Site Search: the shared navbar shows the trigger, and so do their own dashboard headers, in their dark theme.
+DSA Yatra and OnCampus mount Site Search: the shared navbar shows the trigger, and so does their own dashboard chrome (the sidebar, plus a Search tab in the bottom tab bar on mobile), in their dark theme.
 
 ### Acceptance criteria
 
-- [ ] DSA Yatra: the trigger shows in the shared navbar and in the DSA dashboard header; ⌘K / Ctrl+K works on dashboard pages; same-app results navigate client-side and other-app results open their origin.
-- [ ] OnCampus: the trigger shows in the OnCampus dashboard header; ⌘K / Ctrl+K works on dashboard pages; same-app results navigate client-side.
-- [ ] Both respect the apps' dark theme on desktop and mobile.
-- [ ] With Site Search off, neither app shows a trigger.
+- [x] DSA Yatra: the trigger shows in the shared navbar and in the DSA dashboard chrome; ⌘K / Ctrl+K works on dashboard pages; same-app results navigate client-side and other-app results open their origin.
+- [x] OnCampus: the trigger shows in the OnCampus dashboard chrome; ⌘K / Ctrl+K works on dashboard pages; same-app results navigate client-side.
+- [x] Both respect the apps' dark theme on desktop and mobile.
+- [x] With Site Search off, neither app shows a trigger.
 
 ### Blocked by
 
