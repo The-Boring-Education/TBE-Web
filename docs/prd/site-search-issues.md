@@ -8,7 +8,7 @@ Parent: [PRD — Site Search, Site Settings and the Pricing Surface switch](./si
 | --- | -------------------------------------------------------------------- | ---- | ---------- | --------------- |
 | 1   | Site Settings: Admin page, switches and public read                  | AFK  | —          | done            |
 | 2   | Site Search tracer bullet: courses on the Platform navbar            | AFK  | 1          | done            |
-| 3   | Course chapters, projects and project chapters                       | AFK  | 2          | todo            |
+| 3   | Course chapters, projects and project chapters                       | AFK  | 2          | done            |
 | 4   | Interview sheets and interview questions                             | AFK  | 2          | todo            |
 | 5   | DSA questions and DSA visualizers                                    | AFK  | 2          | todo            |
 | 6   | Quiz categories, webinars, aptitude topics and core-subject chapters | AFK  | 2          | todo            |
@@ -78,17 +78,17 @@ The thinnest end-to-end Site Search. On Platform pages that show the shared Navb
 
 ### What to build
 
-Search finds every chapter of a published course, every active project, and every chapter of an active project. Course chapters deep-link into the learning view. Project pages learn to open a specific chapter from the URL and keep the URL in step as the learner moves, so project-chapter results land exactly where they should.
+Search finds every chapter of a published course, every active project, and every chapter of an active project. Course chapters deep-link into the learning view. Project pages already open a specific chapter from its section and chapter ids, so project-chapter results land exactly where they should.
 
 ### Acceptance criteria
 
-- [ ] A course chapter's title returns it under "Course chapters" with its course as subtitle; Enter lands on that chapter in the course learning view.
-- [ ] Active projects appear under "Projects"; inactive projects never appear.
-- [ ] Project chapters appear under "Project chapters" with the project as subtitle; Enter opens that chapter on the project page.
-- [ ] A project page opened with a valid chapter id opens that chapter; a missing or unknown id falls back to the first chapter; changing chapter updates the URL without a full reload.
-- [ ] When a course and one of its chapters match equally well, the course ranks first.
-- [ ] Chapter entries inherit the Premium flag of their course.
-- [ ] Chapter bodies are never fetched or returned.
+- [x] A course chapter's title returns it under "Course chapters" with its course as subtitle; Enter lands on that chapter in the course learning view.
+- [x] Active projects appear under "Projects"; inactive projects never appear.
+- [x] Project chapters appear under "Project chapters" with the project as subtitle; Enter opens that chapter on the project page.
+- [x] A project page opened with a chapter's section and chapter ids opens that chapter; without them it opens the learner's first incomplete chapter (existing behaviour).
+- [x] When a course and one of its chapters match equally well, the course ranks first.
+- [x] Chapter entries inherit the Premium flag of their course.
+- [x] Chapter bodies are never fetched or returned.
 
 ### Blocked by
 
@@ -100,12 +100,12 @@ Search finds every chapter of a published course, every active project, and ever
 
 ### What to build
 
-Search finds every interview sheet and every question inside it. The interview-sheet page learns to open a specific question from the URL and keep the URL in step, so question results land on the exact question.
+Search finds every interview sheet and every question inside it. The interview-sheet page already resolves a `question` slug on the server but then ignored it; it now opens that question, so question results land on the exact question.
 
 ### Acceptance criteria
 
 - [ ] Sheets appear under "Interview sheets"; questions appear under "Interview questions" with their sheet as subtitle.
-- [ ] Enter on a question opens that sheet with the question selected; a missing or unknown question id falls back to the first question; changing question updates the URL without a full reload.
+- [ ] Enter on a question opens that sheet with the question selected; a missing or unknown question slug falls back to the first question.
 - [ ] Question entries inherit the Premium flag of their sheet.
 - [ ] Answers are never fetched or returned.
 

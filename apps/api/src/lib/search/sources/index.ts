@@ -1,9 +1,10 @@
 import { logger } from "@/lib/utils/logger";
 
 import type { IndexedSearchEntry, SearchSource } from "../types";
+import { projectsSource } from "./projects";
 import { shikshaSource } from "./shiksha";
 
-const SEARCH_SOURCES: readonly SearchSource[] = [shikshaSource];
+const SEARCH_SOURCES: readonly SearchSource[] = [shikshaSource, projectsSource];
 
 /** Loads every source in parallel; a failing source is logged and skipped so the rest stay searchable. */
 export const loadSearchEntries = async (): Promise<{

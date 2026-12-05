@@ -8,22 +8,33 @@ import type { IndexedSearchEntry, SearchSource } from "../types";
 
 export const toCourseEntries = (
   course: SearchableCourse,
-): IndexedSearchEntry[] => [
-  {
-    id: `course:${course.id}`,
-    kind: "course",
-    title: course.name,
-    subtitle: toPlainExcerpt(course.description || course.meta),
-    app: "platform",
-    path: `/shiksha/${encodeURIComponent(course.slug)}`,
-    isPremium: course.isPremium,
-    keywords: compactStrings([
-      course.meta,
-      course.roadmap,
-      course.difficultyLevel,
-    ]),
-  },
-];
+): IndexedSearchEntry[] => {
+  const coursePath = `/shiksha/${encodeURIComponent(course.slug)}`;
+  const description = course.description || course.meta;
+
+  return [
+    {
+      id: `course:${course.id}`,
+      kind: "course",
+      title: course.name,
+      subtitle: toPlainExcerpt(description),
+      description: toPlainExcerpt(description, 1000),
+      app: "platform",
+      path: coursePath,
+      isPremium: course.isPremium,
+      keywords: compactStrings([course.roadmap, course.difficultyLevel]),
+    },
+    ...course.chapters.map((chapter): IndexedSearchEntry => ({
+      id: `course-chapter:${chapter.id}`,
+      kind: "course-chapter",
+      title: chapter.name,
+      subtitle: course.name,
+      app: "platform",
+      path: `${coursePath}/learn?chapterId=${encodeURIComponent(chapter.id)}`,
+      isPremium: course.isPremium,
+    })),
+  ];
+};
 
 export const shikshaSource: SearchSource = {
   name: "shiksha",

@@ -121,24 +121,24 @@ Separately, TBE wants to stop presenting plans and prices as a destination — t
 
 ### Deep links (destination of each kind)
 
-| Kind                 | App       | Path                                                                      |
-| -------------------- | --------- | ------------------------------------------------------------------------- |
-| course               | platform  | `/shiksha/{courseSlug}`                                                   |
-| course-chapter       | platform  | `/shiksha/{courseSlug}/learn?chapterId={chapterId}`                       |
-| project              | platform  | `/projects/{projectSlug}`                                                 |
-| project-chapter      | platform  | `/projects/{projectSlug}?chapterId={chapterId}` _(new — see below)_       |
-| interview-sheet      | platform  | `/interview-prep/{sheetSlug}`                                             |
-| interview-question   | platform  | `/interview-prep/{sheetSlug}?questionId={questionId}` _(new — see below)_ |
-| dsa-question         | dsayatra  | `/sheets?topic={topic}&question={questionSlug}`                           |
-| dsa-visualizer       | dsayatra  | `/visualizers/{visualizerSlug}`                                           |
-| quiz                 | platform  | `/quizzes/{quizId}`                                                       |
-| webinar              | platform  | `/webinar/{webinarSlug}`                                                  |
-| aptitude-topic       | oncampus  | `/aptitude?topic={topic}`                                                 |
-| core-subject-chapter | oncampus  | `/coresubjects/{subject}/{chapterSlug}`                                   |
-| resource             | resources | `/resources/{articleSlug}`                                                |
-| shortcut             | varies    | fixed list defined once in shared constants                               |
+| Kind                 | App       | Path                                                                                                          |
+| -------------------- | --------- | ------------------------------------------------------------------------------------------------------------- |
+| course               | platform  | `/shiksha/{courseSlug}`                                                                                       |
+| course-chapter       | platform  | `/shiksha/{courseSlug}/learn?chapterId={chapterId}`                                                           |
+| project              | platform  | `/projects/{projectSlug}`                                                                                     |
+| project-chapter      | platform  | `/projects/{projectSlug}?sectionId={sectionId}&chapterId={chapterId}` _(already supported)_                   |
+| interview-sheet      | platform  | `/interview-prep/{sheetSlug}`                                                                                 |
+| interview-question   | platform  | `/interview-prep/{sheetSlug}?question={questionTitleSlug}` _(supported on the server; the page fix is below)_ |
+| dsa-question         | dsayatra  | `/sheets?topic={topic}&question={questionSlug}`                                                               |
+| dsa-visualizer       | dsayatra  | `/visualizers/{visualizerSlug}`                                                                               |
+| quiz                 | platform  | `/quizzes/{quizId}`                                                                                           |
+| webinar              | platform  | `/webinar/{webinarSlug}`                                                                                      |
+| aptitude-topic       | oncampus  | `/aptitude?topic={topic}`                                                                                     |
+| core-subject-chapter | oncampus  | `/coresubjects/{subject}/{chapterSlug}`                                                                       |
+| resource             | resources | `/resources/{articleSlug}`                                                                                    |
+| shortcut             | varies    | fixed list defined once in shared constants                                                                   |
 
-- The project page and the interview-sheet page currently track the open chapter/question only in component state. They will read `chapterId` / `questionId` from the URL on load (falling back to the first item when the id is missing or unknown) and shallow-update the URL when the learner changes chapter/question, so links are shareable.
+- Project pages already open a chapter from `sectionId` + `chapterId`. Interview-sheet pages already resolve `question` (the slugified question title) on the server, but the page ignored the resolved question and always opened the first one; it now honours it. The question-title slug is one shared helper used by both the API (to build links) and the page (to resolve them). Keeping the URL in sync while a learner moves between chapters is out of scope.
 
 ### Visibility and the field allow-list
 

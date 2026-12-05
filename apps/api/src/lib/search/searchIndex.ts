@@ -93,7 +93,8 @@ export const createSearchIndex = (
 ): SearchIndex => {
   const miniSearch = new MiniSearch<IndexedSearchEntry>({
     idField: "id",
-    fields: ["title", "keywords", "subtitle"],
+    // Subtitles are display-only: a chapter's subtitle is its course name, which must not make every chapter match it.
+    fields: ["title", "keywords", "description"],
     storeFields: STORED_FIELDS,
     // Used for both indexing and storing, so non-keyword fields must stay raw (e.g. boolean isPremium).
     extractField: (entry, fieldName) =>
@@ -117,7 +118,7 @@ export const createSearchIndex = (
     }
 
     const searchOptions = {
-      boost: { title: 3, keywords: 2, subtitle: 1 },
+      boost: { title: 3, keywords: 2, description: 1 },
       prefix: true,
       fuzzy: fuzzyDistance,
       boostDocument: (
