@@ -93,6 +93,9 @@ export * from "./subscriptionPlanCatalog";
 
 // Admin user types
 export * from "./admin";
+
+// Site Settings (admin-controlled, per-environment switches)
+export * from "./siteSettings";
 // ================================
 // LEGACY EXPORTS (for backward compatibility)
 // ================================

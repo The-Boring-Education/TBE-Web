@@ -26,6 +26,7 @@ export * from "./prepyatra";
 export * from "./project";
 export * from "./quiz";
 export * from "./shiksha";
+export * from "./siteSetting";
 export * from "./streak";
 export * from "./subscription-plan";
 export * from "./unskilled";

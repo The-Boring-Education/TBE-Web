@@ -26,6 +26,7 @@ import MentorshipPage from "./pages/MentorshipPage";
 import PrepLogsPage from "./pages/PrepLogsPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import QuizzesPage from "./pages/QuizzesPage";
+import SiteSettingsPage from "./pages/SiteSettingsPage";
 import UserInterestsPage from "./pages/UserInterestsPage";
 import UsersPage from "./pages/UsersPage";
 
@@ -263,6 +264,15 @@ const App = () => {
                 element={
                   <MainLayout>
                     <AgentsPage />
+                  </MainLayout>
+                }
+              />
+
+              <Route
+                path="/site-settings"
+                element={
+                  <MainLayout>
+                    <SiteSettingsPage />
                   </MainLayout>
                 }
               />

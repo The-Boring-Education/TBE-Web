@@ -13,6 +13,7 @@ import {
   Mail,
   Medal,
   Shield,
+  SlidersHorizontal,
   Target,
   Ticket,
   Trophy,
@@ -69,6 +70,11 @@ const Sidebar = () => {
       icon: <Mail size={20} />,
     },
     { name: "Agents", path: "/agents", icon: <Activity size={20} /> },
+    {
+      name: "Site Settings",
+      path: "/site-settings",
+      icon: <SlidersHorizontal size={20} />,
+    },
   ];
 
   return (

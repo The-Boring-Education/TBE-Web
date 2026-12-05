@@ -54,6 +54,8 @@ export { default as useQuizData } from "./useQuizData";
 export { default as useResumeEvaluation } from "./useResumeEvaluation";
 export { default as useScrollDirection } from "./useScrollDirection";
 export { default as useScrollPosition } from "./useScrollPosition";
+export type { UseSiteSettingsResult } from "./useSiteSettings";
+export { useSiteSettings } from "./useSiteSettings";
 export { default as useSkillPlaylist } from "./useSkillPlaylist";
 export { useStudyGuideTopic } from "./useStudyGuide";
 export type { TrackingEventParams } from "./useTracking";
