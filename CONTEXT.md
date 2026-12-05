@@ -87,7 +87,7 @@ One thing Site Search can return: a piece of content (course, project, interview
 _Avoid_: Document, record, hit
 
 **Shortcut**:
-A Search Entry that takes the learner to an app or page (e.g. DSA Yatra, Leaderboard, Certificates) rather than to content.
+A Search Entry that takes the learner to an app or page (e.g. DSA Yatra, Leaderboard, Webinars) rather than to content.
 _Avoid_: Quick link, nav link
 
 ### Selling

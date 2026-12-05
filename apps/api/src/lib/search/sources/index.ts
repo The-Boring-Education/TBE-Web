@@ -8,6 +8,7 @@ import { quizzesSource, webinarsSource } from "./platformContent";
 import { projectsSource } from "./projects";
 import { resourcesSource } from "./resources";
 import { shikshaSource } from "./shiksha";
+import { shortcutsSource } from "./shortcuts";
 
 const SEARCH_SOURCES: readonly SearchSource[] = [
   shikshaSource,
@@ -20,6 +21,7 @@ const SEARCH_SOURCES: readonly SearchSource[] = [
   aptitudeTopicsSource,
   coreSubjectsSource,
   resourcesSource,
+  shortcutsSource,
 ];
 
 /** Loads every source in parallel; a failing source is logged and skipped so the rest stay searchable. */

@@ -54,3 +54,15 @@ export interface SiteSearchResponse {
   total: number;
   groups: SearchResultGroup[];
 }
+
+/** An app or key page Site Search can take the learner to (see CONTEXT.md → Shortcut). */
+export interface SiteSearchShortcut {
+  id: string;
+  title: string;
+  description: string;
+  app: TbeAppId;
+  path: string;
+  keywords: readonly string[];
+  /** Offered in the palette before the learner types anything. */
+  suggested?: boolean;
+}

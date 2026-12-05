@@ -2,11 +2,17 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   ANALYTICS_EVENTS,
   resolveTbeAppHref,
+  SITE_SEARCH_SHORTCUTS,
   TBE_APP_NAMES,
 } from "@tbe/constants";
 import { useSiteSearchResults } from "@tbe/hooks";
 import type { SiteSearchPaletteProps } from "@tbe/interface";
-import type { SearchEntry, SearchEntryKind } from "@tbe/types";
+import type {
+  SearchEntry,
+  SearchEntryKind,
+  SiteSearchShortcut,
+  TbeAppId,
+} from "@tbe/types";
 import { trackEvent } from "@tbe/utils";
 import { Command } from "cmdk";
 import { motion } from "framer-motion";
@@ -14,6 +20,7 @@ import {
   BookOpen,
   Calculator,
   ClipboardList,
+  Clock,
   Code2,
   Compass,
   Cpu,
@@ -39,6 +46,12 @@ import {
   useState,
 } from "react";
 
+import {
+  addRecentSearch,
+  clearRecentSearches,
+  readRecentSearches,
+} from "./recentSearches";
+
 /** Wait this long after the learner stops typing before reporting the search. */
 const SEARCH_EVENT_DELAY_MS = 1000;
 
@@ -59,11 +72,65 @@ const KIND_ICONS: Readonly<Record<SearchEntryKind, LucideIcon>> = {
   shortcut: Compass,
 };
 
+const SUGGESTED_SHORTCUTS = SITE_SEARCH_SHORTCUTS.filter(
+  (shortcut) => shortcut.suggested,
+);
+
+const toShortcutEntry = (shortcut: SiteSearchShortcut): SearchEntry => ({
+  id: `shortcut:${shortcut.id}`,
+  kind: "shortcut",
+  title: shortcut.title,
+  subtitle: shortcut.description,
+  app: shortcut.app,
+  path: shortcut.path,
+  isPremium: false,
+});
+
+const ITEM_CLASS =
+  "flex cursor-pointer items-center gap-[12px] rounded-[8px] px-[12px] py-[10px] text-sm outline-none data-[selected=true]:bg-gray-100 dark:data-[selected=true]:bg-zinc-800";
+const ITEM_ICON_CLASS =
+  "h-[16px] w-[16px] shrink-0 text-gray-400 dark:text-zinc-500";
+
 const Hint = ({ children }: { children: ReactNode }) => (
-  <p className="px-[12px] py-[40px] text-center text-sm text-gray-500 dark:text-zinc-400">
+  <p className="px-[12px] py-[32px] text-center text-sm text-gray-500 dark:text-zinc-400">
     {children}
   </p>
 );
+
+const ResultItem = ({
+  entry,
+  currentApp,
+  onSelect,
+}: {
+  entry: SearchEntry;
+  currentApp: TbeAppId;
+  onSelect: () => void;
+}) => {
+  const Icon = KIND_ICONS[entry.kind];
+  return (
+    <Command.Item className={ITEM_CLASS} value={entry.id} onSelect={onSelect}>
+      <Icon aria-hidden="true" className={ITEM_ICON_CLASS} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{entry.title}</span>
+        {entry.subtitle && (
+          <span className="block truncate text-xs text-gray-500 dark:text-zinc-400">
+            {entry.subtitle}
+          </span>
+        )}
+      </span>
+      {entry.isPremium && (
+        <span className="shrink-0 rounded-full bg-amber-100 px-[8px] py-[2px] text-[11px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+          Premium
+        </span>
+      )}
+      {entry.app !== currentApp && (
+        <span className="shrink-0 rounded-full bg-gray-100 px-[8px] py-[2px] text-[11px] font-medium text-gray-600 dark:bg-zinc-800 dark:text-zinc-300">
+          {TBE_APP_NAMES[entry.app]}
+        </span>
+      )}
+    </Command.Item>
+  );
+};
 
 const SiteSearchPalette = ({
   open,
@@ -72,15 +139,18 @@ const SiteSearchPalette = ({
   onNavigate,
 }: SiteSearchPaletteProps) => {
   const [rawQuery, setRawQuery] = useState("");
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const { query, isSearchable, data, isLoading, isFetching, isError } =
     useSiteSearchResults(rawQuery);
   const trackedQueryRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!open) {
-      setRawQuery("");
-      trackedQueryRef.current = null;
+    if (open) {
+      setRecentSearches(readRecentSearches());
+      return;
     }
+    setRawQuery("");
+    trackedQueryRef.current = null;
   }, [open]);
 
   const reportSearch = useCallback((term: string, resultCount: number) => {
@@ -118,24 +188,74 @@ const SiteSearchPalette = ({
     [data],
   );
 
-  const handleSelect = (entry: SearchEntry) => {
-    if (data) reportSearch(data.query, data.total);
-    trackEvent(ANALYTICS_EVENTS.SITE_SEARCH_RESULT_CLICKED, {
-      search_term: data?.query ?? query,
-      result_kind: entry.kind,
-      result_rank: rankById.get(entry.id) ?? 0,
-      destination_app: entry.app,
-    });
-
+  const navigateTo = (entry: SearchEntry) => {
     onOpenChange(false);
     const href = resolveTbeAppHref(entry.app, entry.path, app);
     if (entry.app === app && onNavigate) onNavigate(href);
     else window.location.assign(href);
   };
 
+  const handleSelectResult = (entry: SearchEntry) => {
+    if (data) reportSearch(data.query, data.total);
+    addRecentSearch(rawQuery);
+    trackEvent(ANALYTICS_EVENTS.SITE_SEARCH_RESULT_CLICKED, {
+      search_term: data?.query ?? query,
+      result_kind: entry.kind,
+      result_rank: rankById.get(entry.id) ?? 0,
+      destination_app: entry.app,
+    });
+    navigateTo(entry);
+  };
+
+  const handleSelectSuggestion = (entry: SearchEntry, rank: number) => {
+    trackEvent(ANALYTICS_EVENTS.SITE_SEARCH_RESULT_CLICKED, {
+      search_term: isSearchable ? query : "",
+      result_kind: entry.kind,
+      result_rank: rank,
+      destination_app: entry.app,
+    });
+    navigateTo(entry);
+  };
+
+  const handleClearRecents = () => {
+    clearRecentSearches();
+    setRecentSearches([]);
+  };
+
   const groups = data?.groups ?? [];
   const showNoResults =
     isSearchable && !isFetching && !isError && currentResults?.total === 0;
+
+  // cmdk keeps pointing at a value that is no longer rendered when the list is swapped,
+  // so selection is controlled and reset to the first visible item whenever the list changes.
+  const firstSuggestionValue = `shortcut:${SUGGESTED_SHORTCUTS[0]?.id ?? ""}`;
+  const firstItemValue = !isSearchable
+    ? recentSearches[0]
+      ? `recent:${recentSearches[0]}`
+      : firstSuggestionValue
+    : showNoResults
+      ? firstSuggestionValue
+      : (groups[0]?.entries[0]?.id ?? "");
+  const [selectedValue, setSelectedValue] = useState("");
+  useEffect(() => {
+    setSelectedValue(firstItemValue);
+  }, [firstItemValue]);
+
+  const suggestionsGroup = (heading: string) => (
+    <Command.Group heading={heading}>
+      {SUGGESTED_SHORTCUTS.map((shortcut, index) => {
+        const entry = toShortcutEntry(shortcut);
+        return (
+          <ResultItem
+            key={entry.id}
+            currentApp={app}
+            entry={entry}
+            onSelect={() => handleSelectSuggestion(entry, index + 1)}
+          />
+        );
+      })}
+    </Command.Group>
+  );
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -161,6 +281,8 @@ const SiteSearchPalette = ({
               className="flex min-h-0 flex-1 flex-col [&_[cmdk-group-heading]]:px-[12px] [&_[cmdk-group-heading]]:pb-[4px] [&_[cmdk-group-heading]]:pt-[12px] [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-gray-500 dark:[&_[cmdk-group-heading]]:text-zinc-400"
               label="Search TBE"
               shouldFilter={false}
+              value={selectedValue}
+              onValueChange={setSelectedValue}
             >
               <div className="flex items-center gap-[12px] border-b border-gray-200 px-[16px] dark:border-zinc-800">
                 <Search
@@ -194,10 +316,47 @@ const SiteSearchPalette = ({
 
               <Command.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[8px] pb-[8px] sm:max-h-[60vh]">
                 {!isSearchable && (
-                  <Hint>
-                    Search courses, chapters, interview questions, DSA problems
-                    and more across every TBE app.
-                  </Hint>
+                  <>
+                    {recentSearches.length > 0 ? (
+                      <Command.Group
+                        heading={
+                          <span className="flex items-center justify-between">
+                            Recent searches
+                            <button
+                              className="rounded-[4px] px-[6px] py-[2px] font-medium normal-case tracking-normal text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                              type="button"
+                              onClick={handleClearRecents}
+                            >
+                              Clear
+                            </button>
+                          </span>
+                        }
+                      >
+                        {recentSearches.map((recent) => (
+                          <Command.Item
+                            key={recent}
+                            className={ITEM_CLASS}
+                            value={`recent:${recent}`}
+                            onSelect={() => setRawQuery(recent)}
+                          >
+                            <Clock
+                              aria-hidden="true"
+                              className={ITEM_ICON_CLASS}
+                            />
+                            <span className="min-w-0 flex-1 truncate">
+                              {recent}
+                            </span>
+                          </Command.Item>
+                        ))}
+                      </Command.Group>
+                    ) : (
+                      <Hint>
+                        Search courses, chapters, interview questions, DSA
+                        problems and more across every TBE app.
+                      </Hint>
+                    )}
+                    {suggestionsGroup("Jump to")}
+                  </>
                 )}
                 {isLoading && <Hint>Searching…</Hint>}
                 {isError && !isLoading && (
@@ -207,49 +366,26 @@ const SiteSearchPalette = ({
                   </Hint>
                 )}
                 {showNoResults && (
-                  <Hint>
-                    No results for “{query}”. Try a shorter or different term.
-                  </Hint>
+                  <>
+                    <Hint>
+                      No results for “{query}”. Try a shorter or different term,
+                      or jump to one of these.
+                    </Hint>
+                    {suggestionsGroup("Try one of these")}
+                  </>
                 )}
                 {isSearchable &&
+                  !showNoResults &&
                   groups.map((group) => (
                     <Command.Group key={group.kind} heading={group.label}>
-                      {group.entries.map((entry) => {
-                        const Icon = KIND_ICONS[entry.kind];
-                        return (
-                          <Command.Item
-                            key={entry.id}
-                            className="flex cursor-pointer items-center gap-[12px] rounded-[8px] px-[12px] py-[10px] text-sm outline-none data-[selected=true]:bg-gray-100 dark:data-[selected=true]:bg-zinc-800"
-                            value={entry.id}
-                            onSelect={() => handleSelect(entry)}
-                          >
-                            <Icon
-                              aria-hidden="true"
-                              className="h-[16px] w-[16px] shrink-0 text-gray-400 dark:text-zinc-500"
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate font-medium">
-                                {entry.title}
-                              </span>
-                              {entry.subtitle && (
-                                <span className="block truncate text-xs text-gray-500 dark:text-zinc-400">
-                                  {entry.subtitle}
-                                </span>
-                              )}
-                            </span>
-                            {entry.isPremium && (
-                              <span className="shrink-0 rounded-full bg-amber-100 px-[8px] py-[2px] text-[11px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
-                                Premium
-                              </span>
-                            )}
-                            {entry.app !== app && (
-                              <span className="shrink-0 rounded-full bg-gray-100 px-[8px] py-[2px] text-[11px] font-medium text-gray-600 dark:bg-zinc-800 dark:text-zinc-300">
-                                {TBE_APP_NAMES[entry.app]}
-                              </span>
-                            )}
-                          </Command.Item>
-                        );
-                      })}
+                      {group.entries.map((entry) => (
+                        <ResultItem
+                          key={entry.id}
+                          currentApp={app}
+                          entry={entry}
+                          onSelect={() => handleSelectResult(entry)}
+                        />
+                      ))}
                     </Command.Group>
                   ))}
               </Command.List>

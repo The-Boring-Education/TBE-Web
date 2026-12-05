@@ -1,4 +1,4 @@
-import type { SearchEntryKind, TbeAppId } from "@tbe/types";
+import type { SearchEntryKind, SiteSearchShortcut, TbeAppId } from "@tbe/types";
 
 import { getPlatformOrigin } from "./platformUrl";
 
@@ -84,3 +84,125 @@ export const resolveTbeAppHref = (
     ? normalizedPath
     : `${getTbeAppOrigin(app)}${normalizedPath}`;
 };
+
+/** Apps and key pages learners can jump to by name; `suggested` ones show before typing. */
+export const SITE_SEARCH_SHORTCUTS: readonly SiteSearchShortcut[] = [
+  {
+    id: "learn-dashboard",
+    title: "My learning dashboard",
+    description: "Your courses, sheets and progress in one place",
+    app: "platform",
+    path: "/learn",
+    keywords: ["dashboard", "home", "my learning", "progress"],
+    suggested: true,
+  },
+  {
+    id: "dsayatra",
+    title: "DSA Yatra",
+    description: "Practise DSA with structured sheets and visualizers",
+    app: "dsayatra",
+    path: "/",
+    keywords: ["dsa", "data structures", "algorithms", "leetcode", "coding"],
+    suggested: true,
+  },
+  {
+    id: "interview-prep",
+    title: "Interview Prep",
+    description: "Interview question sheets for every role",
+    app: "platform",
+    path: "/interview-prep",
+    keywords: ["interview", "sheets", "questions"],
+    suggested: true,
+  },
+  {
+    id: "shiksha",
+    title: "Shiksha courses",
+    description: "Free and premium courses to learn tech",
+    app: "platform",
+    path: "/shiksha",
+    keywords: ["courses", "learn", "shiksha"],
+    suggested: true,
+  },
+  {
+    id: "resources",
+    title: "Resources",
+    description: "Free roadmaps and guides",
+    app: "resources",
+    path: "/",
+    keywords: ["guides", "roadmaps", "articles", "free resources"],
+    suggested: true,
+  },
+  {
+    id: "leaderboard",
+    title: "Leaderboard",
+    description: "See where you rank this week",
+    app: "platform",
+    path: "/leaderboard",
+    keywords: ["rank", "ranking", "points", "champions"],
+    suggested: true,
+  },
+  {
+    id: "projects",
+    title: "Projects",
+    description: "Build real-world projects step by step",
+    app: "platform",
+    path: "/projects",
+    keywords: ["projects", "build"],
+  },
+  {
+    id: "quizzes",
+    title: "Quizzes",
+    description: "Test yourself on tech topics",
+    app: "platform",
+    path: "/quizzes",
+    keywords: ["quiz", "test", "practice"],
+  },
+  {
+    id: "webinars",
+    title: "Webinars",
+    description: "Live and recorded sessions",
+    app: "platform",
+    path: "/webinar",
+    keywords: ["webinar", "events", "live", "sessions"],
+  },
+  {
+    id: "topmate-sessions",
+    title: "Topmate sessions",
+    description: "Book 1:1 mentorship calls",
+    app: "platform",
+    path: "/topmate-sessions",
+    keywords: ["mentorship", "mentor", "1:1", "call", "topmate"],
+  },
+  {
+    id: "prep-yatra",
+    title: "PrepYatra",
+    description: "Plan and track your interview preparation",
+    app: "prep-yatra",
+    path: "/",
+    keywords: ["interview prep", "tracker", "prep log"],
+  },
+  {
+    id: "resume-yatra",
+    title: "ResumeYatra",
+    description: "Build and improve your resume",
+    app: "resume-yatra",
+    path: "/",
+    keywords: ["resume", "cv", "ats"],
+  },
+  {
+    id: "techyatra",
+    title: "TechYatra",
+    description: "Find your tech career path",
+    app: "techyatra",
+    path: "/",
+    keywords: ["roadmap", "career path", "tech"],
+  },
+  {
+    id: "oncampus",
+    title: "OnCampus",
+    description: "Campus placement prep: aptitude, DSA and core subjects",
+    app: "oncampus",
+    path: "/",
+    keywords: ["placement", "campus", "aptitude", "core subjects"],
+  },
+];

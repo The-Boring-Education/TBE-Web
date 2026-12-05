@@ -13,7 +13,7 @@ Parent: [PRD — Site Search, Site Settings and the Pricing Surface switch](./si
 | 5   | DSA questions and DSA visualizers                                    | AFK  | 2          | done (in-app link check: slice 10) |
 | 6   | Quiz categories, webinars, aptitude topics and core-subject chapters | AFK  | 2          | done                               |
 | 7   | Resources articles                                                   | AFK  | 2          | done                               |
-| 8   | Shortcuts, recent searches and the no-results state                  | AFK  | 2          | todo                               |
+| 8   | Shortcuts, recent searches and the no-results state                  | AFK  | 2          | done                               |
 | 9   | Search across the rest of Platform                                   | AFK  | 2          | todo                               |
 | 10  | Search in DSA Yatra and OnCampus                                     | AFK  | 2          | todo                               |
 | 11  | Search in PrepYatra, TechYatra, ResumeYatra and Resources            | AFK  | 2          | todo                               |
@@ -181,10 +181,10 @@ Learners can navigate TBE by name through **Shortcuts** (apps and key pages), se
 
 ### Acceptance criteria
 
-- [ ] Shortcuts are defined once (DSA Yatra, PrepYatra, ResumeYatra, TechYatra, OnCampus, Resources, Leaderboard, Certificates, Topmate sessions, Shiksha, Projects, Interview Prep, Quizzes, Webinars) and are searchable by name and keywords (e.g. "resume" finds ResumeYatra).
-- [ ] Opening the palette with an empty query shows recent searches (the last 8 distinct queries that led to an opened result, newest first) and suggested Shortcuts.
-- [ ] "Clear" removes recent searches; they are stored only in the browser.
-- [ ] A query with no results shows a friendly message and suggested Shortcuts, and fires `SITE_SEARCH_NO_RESULTS`.
+- [x] Shortcuts are defined once (my learning dashboard, DSA Yatra, PrepYatra, ResumeYatra, TechYatra, OnCampus, Resources, Leaderboard, Topmate sessions, Shiksha, Projects, Interview Prep, Quizzes, Webinars; no Certificates page exists to link to) and are searchable by name and keywords (e.g. "resume" finds ResumeYatra).
+- [x] Opening the palette with an empty query shows recent searches (the last 8 distinct queries that led to an opened result, newest first) and suggested Shortcuts.
+- [x] "Clear" removes recent searches; they are stored only in the browser.
+- [x] A query with no results shows a friendly message and suggested Shortcuts, and fires `SITE_SEARCH_NO_RESULTS`.
 
 ### Blocked by
 
