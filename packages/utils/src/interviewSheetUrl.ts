@@ -9,4 +9,5 @@ export const encodeInterviewQuestionTitleForUrl = (title: string): string =>
     .trim()
     .replace(/[^\w\s-]/g, "")
     .replace(/[\s_-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    // Runs are already collapsed to one "-", so an unquantified trim is equivalent and can't backtrack.
+    .replace(/^-|-$/g, "");

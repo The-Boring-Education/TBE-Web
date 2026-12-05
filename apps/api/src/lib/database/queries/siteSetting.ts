@@ -60,7 +60,7 @@ export const updateSiteSettingInDB = async ({
 }): Promise<SiteSettingQueryResult<SiteSettingRecord>> => {
   try {
     const doc = await SiteSetting.findOneAndUpdate(
-      { key },
+      { key: { $eq: key } },
       { $set: { value, updatedBy: { id: actor.id, email: actor.email } } },
       { new: true, upsert: true, runValidators: true },
     ).lean();
