@@ -326,6 +326,12 @@ export { PageSEO, default as SEOWrapper } from "./layout/SEOWrapper";
 export * from "./oncampus";
 export * from "./prepyatra";
 export * from "./resumeyatra";
+export {
+  SiteSearchPalette,
+  SiteSearchProvider,
+  SiteSearchTrigger,
+  useSiteSearch,
+} from "./siteSearch";
 // Re-export selected UI primitives from prepyatra/ui with their original names
 // Note: We do not re-export prepyatra `Button` to avoid clashing with existing common Button export.
 export {

@@ -3,7 +3,7 @@ import '@/styles/globals.css';
 import '@/styles/colors.css';
 
 import { AuthProvider, getAccessToken } from '@tbe/auth';
-import { Layout } from '@tbe/components';
+import { Layout, SiteSearchProvider } from '@tbe/components';
 // import { envConfig, googleAnalyticsScript, gtag, routes } from '@tbe/constants';
 import { envConfig, routes } from '@tbe/constants';
 import { GamificationProvider } from '@tbe/gamification';
@@ -222,9 +222,15 @@ const AppContent = ({
   return (
     <TBEQueryProvider>
       <GamificationProvider>
-        <Layout>
-          <Component {...pageProps} />
-        </Layout>
+        <SiteSearchProvider
+          app='platform'
+          pathname={router.pathname}
+          onNavigate={(href) => void router.push(href)}
+        >
+          <Layout>
+            <Component {...pageProps} />
+          </Layout>
+        </SiteSearchProvider>
       </GamificationProvider>
     </TBEQueryProvider>
   );

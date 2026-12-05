@@ -1234,6 +1234,7 @@ import type {
   StudyGuideNavProps,
   StudyGuideReaderProps,
   StudyGuideSection,
+  TbeAppId,
 } from "@tbe/types";
 
 export type {
@@ -1272,4 +1273,33 @@ export interface PatternQuizBannerProps {
   onStart?: () => void;
   className?: string;
   compact?: boolean;
+}
+
+// ── Site Search ──
+
+export type SiteSearchOpenSource = "trigger" | "shortcut";
+
+export interface SiteSearchProviderProps {
+  /** App the provider is mounted in; results from other apps open on their origin. */
+  app: TbeAppId;
+  /** Current route pattern or path (e.g. Next's `router.pathname`). */
+  pathname?: string;
+  /** Routes where search is unavailable; a trailing `*` matches the prefix (e.g. `/quizzes/quiz/*`). */
+  excludedPaths?: readonly string[];
+  /** Client-side navigation for same-app results (e.g. `router.push`); defaults to a full page load. */
+  onNavigate?: (href: string) => void;
+  children: ReactNode;
+}
+
+export interface SiteSearchTriggerProps {
+  variant?: "BAR" | "ICON";
+  theme?: "light" | "dark";
+  className?: string;
+}
+
+export interface SiteSearchPaletteProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  app: TbeAppId;
+  onNavigate?: (href: string) => void;
 }

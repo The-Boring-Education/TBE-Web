@@ -52,4 +52,5 @@ export * from "./prepYatra";
 export * from "./productConfigs";
 export * from "./routes";
 export * from "./seo";
+export * from "./siteSearch";
 export * from "./siteSettings";

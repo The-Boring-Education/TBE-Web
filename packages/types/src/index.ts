@@ -96,6 +96,9 @@ export * from "./admin";
 
 // Site Settings (admin-controlled, per-environment switches)
 export * from "./siteSettings";
+
+// Site Search (Search Entry contract shared by API and apps)
+export * from "./siteSearch";
 // ================================
 // LEGACY EXPORTS (for backward compatibility)
 // ================================

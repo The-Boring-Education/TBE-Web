@@ -6,8 +6,8 @@ Parent: [PRD — Site Search, Site Settings and the Pricing Surface switch](./si
 
 | #   | Slice                                                                | Type | Blocked by | Status          |
 | --- | -------------------------------------------------------------------- | ---- | ---------- | --------------- |
-| 1   | Site Settings: Admin page, switches and public read                  | AFK  | —          | todo            |
-| 2   | Site Search tracer bullet: courses on the Platform navbar            | AFK  | 1          | todo            |
+| 1   | Site Settings: Admin page, switches and public read                  | AFK  | —          | done            |
+| 2   | Site Search tracer bullet: courses on the Platform navbar            | AFK  | 1          | done            |
 | 3   | Course chapters, projects and project chapters                       | AFK  | 2          | todo            |
 | 4   | Interview sheets and interview questions                             | AFK  | 2          | todo            |
 | 5   | DSA questions and DSA visualizers                                    | AFK  | 2          | todo            |
@@ -35,13 +35,13 @@ Admins get a "Site Settings" page in the Admin app with two switches, **Site Sea
 
 ### Acceptance criteria
 
-- [ ] The Admin sidebar has "Site Settings"; the page lists Site Search and Pricing Surface with a one-line description, current state, and last change (admin email + time) or "Default — never changed".
-- [ ] Flipping a switch opens a confirmation that names the environment; confirming saves and shows a success toast; cancelling changes nothing.
-- [ ] The admin write endpoint answers 401 without a token and 403 for a non-admin; unknown keys or non-boolean values get 400; a successful write records who and when.
-- [ ] The public read endpoint returns both keys merged over the defaults with `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`.
-- [ ] On an empty database the public read returns Site Search off and Pricing Surface on.
-- [ ] The shared `useSiteSettings()` hook returns the defaults while loading or on error, and the stored values once loaded.
-- [ ] Setting keys and defaults are defined once in shared constants and used by the API, the apps and Admin.
+- [x] The Admin sidebar has "Site Settings"; the page lists Site Search and Pricing Surface with a one-line description, current state, and last change (admin email + time) or "Default — never changed".
+- [x] Flipping a switch opens a confirmation that names the environment; confirming saves and shows a success toast; cancelling changes nothing.
+- [x] The admin write endpoint answers 401 without a token and 403 for a non-admin; unknown keys or non-boolean values get 400; a successful write records who and when.
+- [x] The public read endpoint returns both keys merged over the defaults, CDN-cached for 60 s (+300 s stale-while-revalidate) via `Vercel-CDN-Cache-Control` while browsers always revalidate.
+- [x] On an empty database the public read returns Site Search off and Pricing Surface on.
+- [x] The shared `useSiteSettings()` hook returns the defaults while loading or on error, and the stored values once loaded.
+- [x] Setting keys and defaults are defined once in shared constants and used by the API, the apps and Admin.
 
 ### Blocked by
 
@@ -57,16 +57,16 @@ The thinnest end-to-end Site Search. On Platform pages that show the shared Navb
 
 ### Acceptance criteria
 
-- [ ] With Site Search off (the default), no trigger renders and ⌘K / Ctrl+K does nothing.
-- [ ] With Site Search on, the trigger shows on Platform navbar pages; clicking it or pressing ⌘K / Ctrl+K opens the palette; Esc closes it.
-- [ ] Typing two or more characters shows matching published courses under "Courses"; drafts and archived courses never appear; a typo still matches (e.g. "javscript" finds a JavaScript course).
-- [ ] Exact title matches rank above title-prefix matches, which rank above fuzzy matches.
-- [ ] ↑ / ↓ move the selection and Enter opens the course page in the same tab.
-- [ ] Premium courses show a Premium badge.
-- [ ] Search endpoint: `q` shorter than 2 characters → 200 with no groups; longer than 100 characters → 400; non-GET → 405; `Cache-Control: public, s-maxage=300, stale-while-revalidate=600`; only allow-listed fields are fetched and returned.
-- [ ] A failing search request shows an inline message in the palette and never reaches an error boundary.
-- [ ] Analytics fire through the existing layer: `site_search_opened` (source, app), `search` (search_term) when the learner pauses or opens a result, `site_search_no_results`, `site_search_result_clicked` (kind, rank, destination app).
-- [ ] The Playwright E2E smoke (trigger + ⌘K open, query, grouped results, keyboard navigation, Enter lands on the page, Esc closes) passes with stubbed Site Settings and search responses.
+- [x] With Site Search off (the default), no trigger renders and ⌘K / Ctrl+K does nothing.
+- [x] With Site Search on, the trigger shows on Platform navbar pages; clicking it or pressing ⌘K / Ctrl+K opens the palette; Esc closes it.
+- [x] Typing two or more characters shows matching published courses under "Courses"; drafts and archived courses never appear; a typo still matches (e.g. "javscript" finds a JavaScript course).
+- [x] Exact title matches rank above title-prefix matches, which rank above fuzzy matches.
+- [x] ↑ / ↓ move the selection and Enter opens the course page in the same tab.
+- [x] Premium courses show a Premium badge.
+- [x] Search endpoint: `q` shorter than 2 characters → 200 with no groups; longer than 100 characters → 400; non-GET → 405; CDN-cached for 300 s (+600 s stale-while-revalidate) via `Vercel-CDN-Cache-Control` while browsers always revalidate; only allow-listed fields are fetched and returned.
+- [x] A failing search request shows an inline message in the palette and never reaches an error boundary.
+- [x] Analytics fire through the existing layer: `SITE_SEARCH_OPENED` (source, surface app), GA4 `search` (search_term, result_count) when the learner pauses or opens a result, `SITE_SEARCH_NO_RESULTS`, `SITE_SEARCH_RESULT_CLICKED` (search_term, kind, rank, destination app).
+- [x] The Playwright E2E smoke (trigger + ⌘K open, query, grouped results, keyboard navigation, Enter lands on the page, Esc closes) passes with stubbed Site Settings and search responses.
 
 ### Blocked by
 
@@ -184,7 +184,7 @@ Learners can navigate TBE by name through **Shortcuts** (apps and key pages), se
 - [ ] Shortcuts are defined once (DSA Yatra, PrepYatra, ResumeYatra, TechYatra, OnCampus, Resources, Leaderboard, Certificates, Topmate sessions, Shiksha, Projects, Interview Prep, Quizzes, Webinars) and are searchable by name and keywords (e.g. "resume" finds ResumeYatra).
 - [ ] Opening the palette with an empty query shows recent searches (the last 8 distinct queries that led to an opened result, newest first) and suggested Shortcuts.
 - [ ] "Clear" removes recent searches; they are stored only in the browser.
-- [ ] A query with no results shows a friendly message and suggested Shortcuts, and fires `site_search_no_results`.
+- [ ] A query with no results shows a friendly message and suggested Shortcuts, and fires `SITE_SEARCH_NO_RESULTS`.
 
 ### Blocked by
 

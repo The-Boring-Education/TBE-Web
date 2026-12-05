@@ -4,6 +4,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { apiStatusCodes } from "@/lib/constants";
 import { getSiteSettingRecordsFromDB } from "@/lib/database";
 import { sendAPIResponse } from "@/lib/utils";
+import { setCdnCacheHeaders } from "@/lib/utils/cache";
 import { captureAPIError } from "@/lib/utils/sentry";
 import { withApiHandler } from "@/middleware/requestLogger";
 
@@ -37,10 +38,10 @@ const handleGetSiteSettings = async (
     Object.fromEntries(data.map((record) => [record.key, record.value])),
   );
 
-  res.setHeader(
-    "Cache-Control",
-    "public, s-maxage=60, stale-while-revalidate=300",
-  );
+  setCdnCacheHeaders(res, {
+    maxAgeSeconds: 60,
+    staleWhileRevalidateSeconds: 300,
+  });
   return res
     .status(apiStatusCodes.OKAY)
     .json(sendAPIResponse({ status: true, data: settings }));
