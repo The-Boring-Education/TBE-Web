@@ -137,6 +137,7 @@ const SiteSearchPalette = ({
   onOpenChange,
   app,
   onNavigate,
+  theme = "page",
 }: SiteSearchPaletteProps) => {
   const [rawQuery, setRawQuery] = useState("");
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
@@ -260,144 +261,147 @@ const SiteSearchPalette = ({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm" />
-        <DialogPrimitive.Content
-          aria-describedby={undefined}
-          className="fixed inset-0 z-[60] flex flex-col bg-white text-gray-900 shadow-2xl outline-none dark:bg-zinc-900 dark:text-zinc-100 sm:inset-auto sm:left-1/2 sm:top-[12vh] sm:w-full sm:max-w-[576px] sm:-translate-x-1/2 sm:overflow-hidden sm:rounded-[12px] sm:border sm:border-gray-200 dark:sm:border-zinc-800"
-          data-site-search-palette=""
-          data-testid="site-search-palette"
-        >
-          <motion.div
-            animate={{ opacity: 1, y: 0 }}
-            className="flex min-h-0 flex-1 flex-col"
-            initial={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.15, ease: "easeOut" }}
+        {/* Tailwind's class strategy only styles descendants of `.dark`. */}
+        <div className={theme === "dark" ? "dark" : undefined}>
+          <DialogPrimitive.Overlay className="fixed inset-0 z-[1000] bg-black/50 backdrop-blur-sm" />
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            className="fixed inset-0 z-[1000] flex flex-col bg-white text-gray-900 shadow-2xl outline-none dark:bg-zinc-900 dark:text-zinc-100 sm:inset-auto sm:left-1/2 sm:top-[12vh] sm:w-full sm:max-w-[576px] sm:-translate-x-1/2 sm:overflow-hidden sm:rounded-[12px] sm:border sm:border-gray-200 dark:sm:border-zinc-800"
+            data-site-search-palette=""
+            data-testid="site-search-palette"
           >
-            <DialogPrimitive.Title className="sr-only">
-              Search TBE
-            </DialogPrimitive.Title>
-            <Command
-              loop
-              className="flex min-h-0 flex-1 flex-col [&_[cmdk-group-heading]]:px-[12px] [&_[cmdk-group-heading]]:pb-[4px] [&_[cmdk-group-heading]]:pt-[12px] [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-gray-500 dark:[&_[cmdk-group-heading]]:text-zinc-400"
-              label="Search TBE"
-              shouldFilter={false}
-              value={selectedValue}
-              onValueChange={setSelectedValue}
+            <motion.div
+              animate={{ opacity: 1, y: 0 }}
+              className="flex min-h-0 flex-1 flex-col"
+              initial={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.15, ease: "easeOut" }}
             >
-              <div className="flex items-center gap-[12px] border-b border-gray-200 px-[16px] dark:border-zinc-800">
-                <Search
-                  aria-hidden="true"
-                  className="h-[20px] w-[20px] shrink-0 text-gray-400"
-                />
-                <Command.Input
-                  autoFocus
-                  className="h-[56px] min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none outline-none focus:ring-0 placeholder:text-gray-400 dark:placeholder:text-zinc-500"
-                  maxLength={100}
-                  placeholder="Search courses, chapters, DSA questions…"
-                  value={rawQuery}
-                  onValueChange={setRawQuery}
-                />
-                {isFetching && (
-                  <Loader2
-                    aria-label="Searching"
-                    className="h-[16px] w-[16px] shrink-0 animate-spin text-gray-400"
+              <DialogPrimitive.Title className="sr-only">
+                Search TBE
+              </DialogPrimitive.Title>
+              <Command
+                loop
+                className="flex min-h-0 flex-1 flex-col [&_[cmdk-group-heading]]:px-[12px] [&_[cmdk-group-heading]]:pb-[4px] [&_[cmdk-group-heading]]:pt-[12px] [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-gray-500 dark:[&_[cmdk-group-heading]]:text-zinc-400"
+                label="Search TBE"
+                shouldFilter={false}
+                value={selectedValue}
+                onValueChange={setSelectedValue}
+              >
+                <div className="flex items-center gap-[12px] border-b border-gray-200 px-[16px] dark:border-zinc-800">
+                  <Search
+                    aria-hidden="true"
+                    className="h-[20px] w-[20px] shrink-0 text-gray-400"
                   />
-                )}
-                <kbd className="hidden rounded-[4px] border border-gray-200 px-[6px] py-[2px] text-[11px] font-medium text-gray-500 dark:border-zinc-700 dark:text-zinc-400 sm:inline">
-                  Esc
-                </kbd>
-                <DialogPrimitive.Close
-                  aria-label="Close search"
-                  className="rounded-[6px] p-[4px] text-gray-500 hover:bg-gray-100 dark:text-zinc-400 dark:hover:bg-zinc-800 sm:hidden"
-                >
-                  <X className="h-[20px] w-[20px]" />
-                </DialogPrimitive.Close>
-              </div>
+                  <Command.Input
+                    autoFocus
+                    className="h-[56px] min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none outline-none focus:ring-0 placeholder:text-gray-400 dark:placeholder:text-zinc-500"
+                    maxLength={100}
+                    placeholder="Search courses, chapters, DSA questions…"
+                    value={rawQuery}
+                    onValueChange={setRawQuery}
+                  />
+                  {isFetching && (
+                    <Loader2
+                      aria-label="Searching"
+                      className="h-[16px] w-[16px] shrink-0 animate-spin text-gray-400"
+                    />
+                  )}
+                  <kbd className="hidden rounded-[4px] border border-gray-200 px-[6px] py-[2px] text-[11px] font-medium text-gray-500 dark:border-zinc-700 dark:text-zinc-400 sm:inline">
+                    Esc
+                  </kbd>
+                  <DialogPrimitive.Close
+                    aria-label="Close search"
+                    className="rounded-[6px] p-[4px] text-gray-500 hover:bg-gray-100 dark:text-zinc-400 dark:hover:bg-zinc-800 sm:hidden"
+                  >
+                    <X className="h-[20px] w-[20px]" />
+                  </DialogPrimitive.Close>
+                </div>
 
-              <Command.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[8px] pb-[8px] sm:max-h-[60vh]">
-                {!isSearchable && (
-                  <>
-                    {recentSearches.length > 0 ? (
-                      <Command.Group
-                        heading={
-                          <span className="flex items-center justify-between">
-                            Recent searches
-                            <button
-                              className="rounded-[4px] px-[6px] py-[2px] font-medium normal-case tracking-normal text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                              type="button"
-                              onClick={handleClearRecents}
-                            >
-                              Clear
-                            </button>
-                          </span>
-                        }
-                      >
-                        {recentSearches.map((recent) => (
-                          <Command.Item
-                            key={recent}
-                            className={ITEM_CLASS}
-                            value={`recent:${recent}`}
-                            onSelect={() => setRawQuery(recent)}
-                          >
-                            <Clock
-                              aria-hidden="true"
-                              className={ITEM_ICON_CLASS}
-                            />
-                            <span className="min-w-0 flex-1 truncate">
-                              {recent}
+                <Command.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[8px] pb-[8px] sm:max-h-[60vh]">
+                  {!isSearchable && (
+                    <>
+                      {recentSearches.length > 0 ? (
+                        <Command.Group
+                          heading={
+                            <span className="flex items-center justify-between">
+                              Recent searches
+                              <button
+                                className="rounded-[4px] px-[6px] py-[2px] font-medium normal-case tracking-normal text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                                type="button"
+                                onClick={handleClearRecents}
+                              >
+                                Clear
+                              </button>
                             </span>
-                          </Command.Item>
+                          }
+                        >
+                          {recentSearches.map((recent) => (
+                            <Command.Item
+                              key={recent}
+                              className={ITEM_CLASS}
+                              value={`recent:${recent}`}
+                              onSelect={() => setRawQuery(recent)}
+                            >
+                              <Clock
+                                aria-hidden="true"
+                                className={ITEM_ICON_CLASS}
+                              />
+                              <span className="min-w-0 flex-1 truncate">
+                                {recent}
+                              </span>
+                            </Command.Item>
+                          ))}
+                        </Command.Group>
+                      ) : (
+                        <Hint>
+                          Search courses, chapters, interview questions, DSA
+                          problems and more across every TBE app.
+                        </Hint>
+                      )}
+                      {suggestionsGroup("Jump to")}
+                    </>
+                  )}
+                  {isLoading && <Hint>Searching…</Hint>}
+                  {isError && !isLoading && (
+                    <Hint>
+                      Search is unavailable right now. Please try again in a
+                      moment.
+                    </Hint>
+                  )}
+                  {showNoResults && (
+                    <>
+                      <Hint>
+                        No results for “{query}”. Try a shorter or different
+                        term, or jump to one of these.
+                      </Hint>
+                      {suggestionsGroup("Try one of these")}
+                    </>
+                  )}
+                  {isSearchable &&
+                    !showNoResults &&
+                    groups.map((group) => (
+                      <Command.Group key={group.kind} heading={group.label}>
+                        {group.entries.map((entry) => (
+                          <ResultItem
+                            key={entry.id}
+                            currentApp={app}
+                            entry={entry}
+                            onSelect={() => handleSelectResult(entry)}
+                          />
                         ))}
                       </Command.Group>
-                    ) : (
-                      <Hint>
-                        Search courses, chapters, interview questions, DSA
-                        problems and more across every TBE app.
-                      </Hint>
-                    )}
-                    {suggestionsGroup("Jump to")}
-                  </>
-                )}
-                {isLoading && <Hint>Searching…</Hint>}
-                {isError && !isLoading && (
-                  <Hint>
-                    Search is unavailable right now. Please try again in a
-                    moment.
-                  </Hint>
-                )}
-                {showNoResults && (
-                  <>
-                    <Hint>
-                      No results for “{query}”. Try a shorter or different term,
-                      or jump to one of these.
-                    </Hint>
-                    {suggestionsGroup("Try one of these")}
-                  </>
-                )}
-                {isSearchable &&
-                  !showNoResults &&
-                  groups.map((group) => (
-                    <Command.Group key={group.kind} heading={group.label}>
-                      {group.entries.map((entry) => (
-                        <ResultItem
-                          key={entry.id}
-                          currentApp={app}
-                          entry={entry}
-                          onSelect={() => handleSelectResult(entry)}
-                        />
-                      ))}
-                    </Command.Group>
-                  ))}
-              </Command.List>
+                    ))}
+                </Command.List>
 
-              <div className="hidden items-center gap-[16px] border-t border-gray-200 px-[16px] py-[8px] text-[11px] text-gray-500 dark:border-zinc-800 dark:text-zinc-400 sm:flex">
-                <span>↑ ↓ to navigate</span>
-                <span>↵ to open</span>
-                <span>esc to close</span>
-              </div>
-            </Command>
-          </motion.div>
-        </DialogPrimitive.Content>
+                <div className="hidden items-center gap-[16px] border-t border-gray-200 px-[16px] py-[8px] text-[11px] text-gray-500 dark:border-zinc-800 dark:text-zinc-400 sm:flex">
+                  <span>↑ ↓ to navigate</span>
+                  <span>↵ to open</span>
+                  <span>esc to close</span>
+                </div>
+              </Command>
+            </motion.div>
+          </DialogPrimitive.Content>
+        </div>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

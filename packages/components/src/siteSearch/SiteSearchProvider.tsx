@@ -50,6 +50,7 @@ const SiteSearchProvider = ({
   pathname,
   excludedPaths = [],
   onNavigate,
+  theme = "page",
   children,
 }: SiteSearchProviderProps) => {
   const { settings } = useSiteSettings();
@@ -114,6 +115,7 @@ const SiteSearchProvider = ({
         <SiteSearchPalette
           app={app}
           open={isOpen}
+          theme={theme}
           onNavigate={onNavigate}
           onOpenChange={setIsOpen}
         />

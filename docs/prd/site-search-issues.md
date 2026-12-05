@@ -16,7 +16,7 @@ Parent: [PRD — Site Search, Site Settings and the Pricing Surface switch](./si
 | 8   | Shortcuts, recent searches and the no-results state                  | AFK  | 2          | done            |
 | 9   | Search across the rest of Platform                                   | AFK  | 2          | done            |
 | 10  | Search in DSA Yatra and OnCampus                                     | AFK  | 2          | done            |
-| 11  | Search in PrepYatra, TechYatra, ResumeYatra and Resources            | AFK  | 2          | todo            |
+| 11  | Search in PrepYatra, TechYatra, ResumeYatra and Resources            | AFK  | 2          | done            |
 | 12  | Dev acceptance                                                       | HITL | 1–11       | todo            |
 | 13  | Pricing Surface: nav links and `/pricing` redirect                   | AFK  | 1, #1412   | blocked (#1412) |
 | 14  | Upgrade CTAs go straight to checkout                                 | AFK  | 1, #1412   | blocked (#1412) |
@@ -239,10 +239,10 @@ The remaining learner-facing apps mount Site Search so the experience is the sam
 
 ### Acceptance criteria
 
-- [ ] TechYatra, ResumeYatra and Resources show the trigger in their navbars; ⌘K / Ctrl+K works on those pages.
-- [ ] PrepYatra pages show the trigger in their header and support ⌘K / Ctrl+K.
-- [ ] Light and dark themes look right in each app; Resources' immersive modes (zen, quiz, game) don't show the trigger.
-- [ ] With Site Search off, none of these apps shows a trigger.
+- [x] TechYatra, ResumeYatra and Resources show the trigger in their navbars; ⌘K / Ctrl+K works on those pages.
+- [x] PrepYatra pages show the trigger in their header and support ⌘K / Ctrl+K.
+- [x] Light and dark themes look right in each app; Resources' immersive modes (zen, quiz, game) don't show the trigger.
+- [x] With Site Search off, none of these apps shows a trigger.
 
 ### Blocked by
 

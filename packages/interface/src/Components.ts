@@ -1290,8 +1290,12 @@ export interface SiteSearchProviderProps {
   excludedPaths?: readonly string[];
   /** Client-side navigation for same-app results (e.g. `router.push`); defaults to a full page load. */
   onNavigate?: (href: string) => void;
+  /** Palette theme: "page" follows the page's `dark` class; "dark" is for always-dark apps that don't set it. */
+  theme?: SiteSearchPaletteTheme;
   children: ReactNode;
 }
+
+export type SiteSearchPaletteTheme = "page" | "dark";
 
 export interface SiteSearchTriggerProps {
   variant?: "BAR" | "ICON";
@@ -1306,4 +1310,5 @@ export interface SiteSearchPaletteProps {
   onOpenChange: (open: boolean) => void;
   app: TbeAppId;
   onNavigate?: (href: string) => void;
+  theme?: SiteSearchPaletteTheme;
 }

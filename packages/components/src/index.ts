@@ -331,6 +331,7 @@ export {
   SiteSearchProvider,
   SiteSearchTrigger,
   useSiteSearch,
+  useSuppressSiteSearch,
 } from "./siteSearch";
 // Re-export selected UI primitives from prepyatra/ui with their original names
 // Note: We do not re-export prepyatra `Button` to avoid clashing with existing common Button export.
