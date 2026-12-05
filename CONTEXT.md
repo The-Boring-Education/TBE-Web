@@ -1,6 +1,6 @@
-# The Boring Education — Gamification
+# The Boring Education
 
-How TBE rewards learners for learning, and how that effort is ranked so learners stay motivated.
+How TBE rewards learners for learning, how that effort is ranked so learners stay motivated, and how learners find what to learn across every TBE app.
 
 ## Language
 
@@ -76,11 +76,38 @@ The moment a Period ends (midnight IST). Closing freezes its **Champions** and n
 One of the top 3 Visible Learners of a closed Period. Weekly and Monthly Champions earn a **Champion Badge** shown on their dashboard; Daily Champions are recorded but not badged.
 _Avoid_: Winner, topper
 
+### Site Search
+
+**Site Search**:
+The single search experience offered on every learner-facing page of every TBE app. It finds **Search Entries** from all apps, not only the app the learner is in.
+_Avoid_: Global search, omnibox, command palette (that is one possible UI for it)
+
+**Search Entry**:
+One thing Site Search can return: a piece of content (course, project, interview sheet, quiz category, webinar, DSA visualizer, resource article), a Learning Item inside content (chapter, interview question, DSA question, aptitude topic, core subject), or a **Shortcut**. Only published, active content has Search Entries; premium content is findable by title but never exposes its premium body.
+_Avoid_: Document, record, hit
+
+**Shortcut**:
+A Search Entry that takes the learner to an app or page (e.g. DSA Yatra, Leaderboard, Certificates) rather than to content.
+_Avoid_: Quick link, nav link
+
+### Selling
+
+**Pricing Surface**:
+The learner-visible places that present plans and prices to choose from: the Pricing nav links, the `/pricing` pages, and the "View plans" / "Upgrade" calls-to-action that lead to them. Hiding it never stops selling; locked content still leads to checkout.
+_Avoid_: "Pricing" on its own (ambiguous with what we charge)
+
+### Site control
+
+**Site Setting**:
+An admin-controlled, per-environment switch that changes what every learner sees within minutes and without a release (e.g. Site Search on/off, Pricing Surface on/off). A Site Setting nobody has set keeps today's behaviour.
+_Avoid_: Feature flag (TBE does not target individual learners or run experiments with it), env var, config
+
 ## Relationships
 
 - A learner has many **Point Events**; their sum is **Lifetime Points**, which determines one **Level**.
 - A **Period Score** is derived from the subset of Point Events that are **Learning Actions** and fall inside that **Period**.
 - Each **Period** has exactly one global **Leaderboard**; each learner with a non-zero Period Score has one **Rank** on it.
+- **Site Search** returns **Search Entries**; a Search Entry for a chapter or question points at exactly one piece of content that contains it.
 
 ## Example dialogue
 
@@ -92,3 +119,4 @@ _Avoid_: Winner, topper
 ## Flagged ambiguities
 
 - "Leaderboard points" was used for both lifetime totals (legacy `/gamification/leaderboard` route) and period sums — resolved: rankings use **Period Score** only; **Lifetime Points** are never ranked in v1.
+- "Remove Pricing" was used to mean hiding the **Pricing Surface** — resolved: TBE keeps selling premium content and prices are unchanged; only the surface that presents plans goes away.
