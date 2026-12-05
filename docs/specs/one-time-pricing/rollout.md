@@ -61,7 +61,7 @@ Preconditions:
 3. **Admin → Coupons:** move On-Campus campus coupons from the old plan keys to "On-Campus · Lifetime" (`oncampus`).
 4. **Smoke checklist**, in Cashfree sandbox (below).
 5. **Admin QA checklist** (below).
-6. **Sign off** on the parent issue.
+6. **Sign off** with a comment on PR #1426.
 
 ## Prod
 

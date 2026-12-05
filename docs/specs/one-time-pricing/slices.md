@@ -1,6 +1,6 @@
 # One-time pricing: slices
 
-Spec: [PRD](./prd.md) · Rollout: [rollout.md](./rollout.md) · Decision: [ADR 0002](../../adr/0002-one-time-products-keep-access-records.md) · Parent issue: #1413
+Spec: [PRD](./prd.md) · Rollout: [rollout.md](./rollout.md) · Decision: [ADR 0002](../../adr/0002-one-time-products-keep-access-records.md) · Tracked on PR #1426 · PRD issue: #1413
 
 Each slice is a thin piece of work that goes end to end and can be shown or checked on its own.
 
@@ -14,6 +14,8 @@ Each slice is a thin piece of work that goes end to end and can be shown or chec
 4. Meet the acceptance criteria. If a decision changes, update the [PRD](./prd.md) or this file in the same PR.
 
 `feat/one-time-pricing` merges into `development` once S1–S10 are done. S11 and S12 happen after that.
+
+All 12 slice issues are linked to PR #1426, so GitHub closes them when it merges. From then on, S11 and S12 are tracked with the checklists in [rollout.md](./rollout.md).
 
 ## Dependency graph
 
@@ -302,7 +304,7 @@ Follow the Dev section of [rollout.md](./rollout.md):
 - [ ] The Dev catalog has exactly one sellable plan each for DSA Yatra and On-Campus, and the old On-Campus plans are inactive.
 - [ ] Campus coupons on Dev target `oncampus`.
 - [ ] Every item in the Dev smoke checklist passes.
-- [ ] Sign-off is recorded on the parent issue.
+- [ ] Sign-off is recorded as a comment on PR #1426.
 
 ## S12: Prod release and cleanup
 
@@ -329,7 +331,7 @@ Follow the Prod section of [rollout.md](./rollout.md):
 - [ ] Campus coupons target `oncampus`.
 - [ ] A staff purchase grants access. After a refund in Cashfree and a revoke with the refund reference, access is gone.
 - [ ] No new payment or access-granting errors for 48 hours, and no paid orders stuck without access.
-- [ ] The parent issue is closed.
+- [ ] The PRD issue (#1413) is closed.
 
 ---
 
