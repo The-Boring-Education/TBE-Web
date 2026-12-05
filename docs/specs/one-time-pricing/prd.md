@@ -1,6 +1,6 @@
 # PRD: One-time pricing for DSA Yatra and On-Campus
 
-Status: proposed · Owner: @imsks · Depends on #1412 · Slices: [slices.md](./slices.md) · Rollout: [rollout.md](./rollout.md) · Decision: [ADR 0002](../../adr/0002-one-time-products-keep-access-records.md)
+Status: proposed · Owner: @imsks · Issue: #1413 · Depends on #1412 · Slices: [slices.md](./slices.md) · Rollout: [rollout.md](./rollout.md) · Decision: [ADR 0002](../../adr/0002-one-time-products-keep-access-records.md)
 
 ## Problem Statement
 

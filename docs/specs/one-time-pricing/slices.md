@@ -1,6 +1,6 @@
 # One-time pricing: slices
 
-Spec: [PRD](./prd.md) · Rollout: [rollout.md](./rollout.md) · Decision: [ADR 0002](../../adr/0002-one-time-products-keep-access-records.md) · Parent issue: _added after publishing_
+Spec: [PRD](./prd.md) · Rollout: [rollout.md](./rollout.md) · Decision: [ADR 0002](../../adr/0002-one-time-products-keep-access-records.md) · Parent issue: #1413
 
 Each slice is a thin piece of work that goes end to end and can be shown or checked on its own.
 
@@ -36,18 +36,18 @@ graph LR
 
 | #   | Slice                                                    | Type | Blocked by    | Issue |
 | --- | -------------------------------------------------------- | ---- | ------------- | ----- |
-| S1  | DSA Yatra and On-Campus become One-Time Products         | AFK  | #1412         | —     |
-| S2  | Only one-time plans are sellable for One-Time Products   | AFK  | S1            | —     |
-| S3  | Checkout tells owners they already own the product       | AFK  | S1            | —     |
-| S4  | DSA grouped-by-topic listing respects the DSA paywall    | AFK  | #1412         | —     |
-| S5  | One shared one-time pricing page                         | AFK  | S1            | —     |
-| S6  | Admin Pricing page                                       | AFK  | S2            | —     |
-| S7  | Admin Purchases page: Payments                           | AFK  | #1412         | —     |
-| S8  | Access holders, admin grant and revoke                   | AFK  | S1, S7        | —     |
-| S9  | Coupons can target the one-time plans                    | AFK  | S2            | —     |
-| S10 | Backfill: grandfather On-Campus buyers and repair access | AFK  | none          | —     |
-| S11 | Dev rollout                                              | HITL | S1–S10, #1412 | —     |
-| S12 | Prod release and cleanup                                 | HITL | S11           | —     |
+| S1  | DSA Yatra and On-Campus become One-Time Products         | AFK  | #1412         | #1414 |
+| S2  | Only one-time plans are sellable for One-Time Products   | AFK  | S1            | #1418 |
+| S3  | Checkout tells owners they already own the product       | AFK  | S1            | #1419 |
+| S4  | DSA grouped-by-topic listing respects the DSA paywall    | AFK  | #1412         | #1415 |
+| S5  | One shared one-time pricing page                         | AFK  | S1            | #1420 |
+| S6  | Admin Pricing page                                       | AFK  | S2            | #1422 |
+| S7  | Admin Purchases page: Payments                           | AFK  | #1412         | #1416 |
+| S8  | Access holders, admin grant and revoke                   | AFK  | S1, S7        | #1421 |
+| S9  | Coupons can target the one-time plans                    | AFK  | S2            | #1423 |
+| S10 | Backfill: grandfather On-Campus buyers and repair access | AFK  | none          | #1417 |
+| S11 | Dev rollout                                              | HITL | S1–S10, #1412 | #1424 |
+| S12 | Prod release and cleanup                                 | HITL | S11           | #1425 |
 
 ---
 
