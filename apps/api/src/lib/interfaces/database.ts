@@ -8,6 +8,7 @@ import type {
 } from "@/lib/constants";
 
 import type {
+  AccessRecordSource,
   APIMethodTypes,
   ApplicationStatusType,
   CertificateType,
@@ -730,6 +731,7 @@ export interface PrepYatraSubscriptionModel extends Document {
   productType?: string;
   orderId?: string;
   planKey?: string;
+  source?: AccessRecordSource;
   amount: number;
   duration: number;
   startDate: Date;

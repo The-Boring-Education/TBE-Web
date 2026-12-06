@@ -5,7 +5,7 @@ import {
   SUBSCRIPTION_FEATURES,
   SUBSCRIPTION_TYPES,
 } from "@/lib/constants";
-import { PRODUCT_TYPE } from "@/lib/constants/database";
+import { ACCESS_RECORD_SOURCES, PRODUCT_TYPE } from "@/lib/constants/database";
 import type { PrepYatraSubscriptionModel } from "@/lib/interfaces";
 
 const SubscriptionSchema = new Schema<PrepYatraSubscriptionModel>(
@@ -31,6 +31,10 @@ const SubscriptionSchema = new Schema<PrepYatraSubscriptionModel>(
     },
     planKey: {
       type: String,
+    },
+    source: {
+      type: String,
+      enum: ACCESS_RECORD_SOURCES,
     },
     amount: {
       type: Number,

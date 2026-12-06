@@ -108,6 +108,13 @@ export const PAYMENT_FULFILLMENT_STATUS = [
 export type PaymentFulfillmentStatusType =
   (typeof PAYMENT_FULFILLMENT_STATUS)[number];
 
+export const ACCESS_RECORD_SOURCES = [
+  "PURCHASE",
+  "ADMIN_GRANT",
+  "BACKFILL",
+] as const;
+export type AccessRecordSource = (typeof ACCESS_RECORD_SOURCES)[number];
+
 export const APPLICATION_STATUS = [
   "Screening",
   "Interviewing",

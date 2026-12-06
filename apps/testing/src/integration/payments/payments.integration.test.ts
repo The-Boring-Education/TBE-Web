@@ -2,7 +2,8 @@
  * Payments module (integration, in-memory MongoDB): order settlement is
  * idempotent and order-independent, fulfillment runs once per order, coupon
  * limits are counted, subscriptions follow the plan in the database and expire,
- * and premium sheet answers are only served to buyers.
+ * one-time products grant Lifetime Access once, and premium sheet answers are
+ * only served to buyers.
  */
 import { vi } from "vitest";
 
@@ -65,6 +66,19 @@ const seedPlan = (
 ) =>
   SubscriptionPlan.create({ productType, planKey, durationMonths, amountInr });
 
+const seedOneTimePlan = (
+  productType: "DSA_YATRA" | "ONCAMPUS",
+  planKey: string,
+  amountInr = 1399,
+) =>
+  SubscriptionPlan.create({
+    productType,
+    planKey,
+    durationMonths: 0,
+    accessType: "ONE_TIME",
+    amountInr,
+  });
+
 const seedCoupon = (
   code: string,
   discountPercentage: number,
@@ -82,7 +96,7 @@ const seedCoupon = (
 
 const checkout = (
   userId: string,
-  productType: "ONCAMPUS" | "PREPYATRA" | "GENERAL",
+  productType: "DSA_YATRA" | "ONCAMPUS" | "PREPYATRA" | "GENERAL",
   productId: string,
   gateway: PaymentGateway = fakeGateway(),
   couponCode?: string,
@@ -134,8 +148,8 @@ describe("Payments module (integration)", () => {
 
   it("a late FAILED event never downgrades a paid order", async () => {
     const userId = oid().toString();
-    await seedPlan("ONCAMPUS", "3months", 3);
-    const { orderId } = await buy(userId, "ONCAMPUS", "3months");
+    await seedOneTimePlan("ONCAMPUS", "oncampus");
+    const { orderId } = await buy(userId, "ONCAMPUS", "oncampus");
 
     await settleOrder({ orderId, outcome: "SUCCESS", gatewayPaymentId: "p2" });
     await settleOrder({ orderId, outcome: "FAILED", gatewayPaymentId: "p1" });
@@ -146,8 +160,8 @@ describe("Payments module (integration)", () => {
 
   it("a failed attempt can still be followed by a successful one", async () => {
     const userId = oid().toString();
-    await seedPlan("ONCAMPUS", "1months", 1);
-    const { orderId } = await buy(userId, "ONCAMPUS", "1months");
+    await seedOneTimePlan("ONCAMPUS", "oncampus");
+    const { orderId } = await buy(userId, "ONCAMPUS", "oncampus");
 
     await settleOrder({ orderId, outcome: "FAILED" });
     expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(false);
@@ -181,12 +195,12 @@ describe("Payments module (integration)", () => {
   });
 
   it("stops selling a coupon once its usage limit is reached", async () => {
-    await seedPlan("ONCAMPUS", "1months", 1, 199);
+    await seedOneTimePlan("ONCAMPUS", "oncampus", 199);
     await seedCoupon("ONCE", 10, 1);
     const first = await buy(
       oid().toString(),
       "ONCAMPUS",
-      "1months",
+      "oncampus",
       fakeGateway(),
       "ONCE",
     );
@@ -195,7 +209,7 @@ describe("Payments module (integration)", () => {
     const second = await checkout(
       oid().toString(),
       "ONCAMPUS",
-      "1months",
+      "oncampus",
       fakeGateway(),
       "ONCE",
     );
@@ -204,8 +218,8 @@ describe("Payments module (integration)", () => {
 
   it("takes the subscription length from the plan in the database, whatever the plan key's case", async () => {
     const userId = oid().toString();
-    await seedPlan("ONCAMPUS", "quarterly", 3);
-    const { orderId } = await buy(userId, "ONCAMPUS", "Quarterly");
+    await seedPlan("PREPYATRA", "quarterly", 3);
+    const { orderId } = await buy(userId, "PREPYATRA", "Quarterly");
     await settleOrder({ orderId, outcome: "SUCCESS" });
 
     const [subscription] = await subscriptionsOf(userId);
@@ -231,9 +245,9 @@ describe("Payments module (integration)", () => {
 
   it("renewing early adds the new period after the current one", async () => {
     const userId = oid().toString();
-    await seedPlan("ONCAMPUS", "1months", 1);
+    await seedPlan("PREPYATRA", "1months", 1);
     for (let i = 0; i < 2; i += 1) {
-      const { orderId } = await buy(userId, "ONCAMPUS", "1months");
+      const { orderId } = await buy(userId, "PREPYATRA", "1months");
       await settleOrder({ orderId, outcome: "SUCCESS" });
     }
 
@@ -243,12 +257,12 @@ describe("Payments module (integration)", () => {
 
   it("an active plan for one product never swallows a purchase of another", async () => {
     const userId = oid().toString();
-    await seedPlan("ONCAMPUS", "3months", 3);
+    await seedOneTimePlan("ONCAMPUS", "oncampus");
     await seedPlan("PREPYATRA", "3months", 3);
-    for (const productType of ["ONCAMPUS", "PREPYATRA"] as const) {
-      const { orderId } = await buy(userId, productType, "3months");
-      await settleOrder({ orderId, outcome: "SUCCESS" });
-    }
+    const onCampus = await buy(userId, "ONCAMPUS", "oncampus");
+    await settleOrder({ orderId: onCampus.orderId, outcome: "SUCCESS" });
+    const prepYatra = await buy(userId, "PREPYATRA", "3months");
+    await settleOrder({ orderId: prepYatra.orderId, outcome: "SUCCESS" });
 
     expect(await hasAccess(userId, "prepyatra", "PREPYATRA")).toBe(true);
     expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(true);
@@ -258,7 +272,7 @@ describe("Payments module (integration)", () => {
     const userId = oid().toString();
     await Subscription.create({
       userId,
-      productType: "ONCAMPUS",
+      productType: "PREPYATRA",
       type: "3Months",
       amount: 199,
       duration: 1,
@@ -267,7 +281,7 @@ describe("Payments module (integration)", () => {
       isActive: true,
     });
 
-    expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(false);
+    expect(await hasAccess(userId, "prepyatra", "PREPYATRA")).toBe(false);
   });
 
   it("an older abandoned order does not hide a later successful one", async () => {
@@ -295,11 +309,11 @@ describe("Payments module (integration)", () => {
 
   it("a 100% coupon completes the order without the gateway", async () => {
     const userId = oid().toString();
-    await seedPlan("ONCAMPUS", "1months", 1, 199);
+    await seedOneTimePlan("ONCAMPUS", "oncampus", 199);
     await seedCoupon("FREE", 100);
     const gateway = fakeGateway();
 
-    const result = await buy(userId, "ONCAMPUS", "1months", gateway, "FREE");
+    const result = await buy(userId, "ONCAMPUS", "oncampus", gateway, "FREE");
 
     expect(result).toMatchObject({ ok: true, free: true, amount: 0 });
     expect(gateway.checkouts).toBe(0);
@@ -308,21 +322,21 @@ describe("Payments module (integration)", () => {
 
   it("retries a failed fulfillment when the buyer revisits the status page", async () => {
     const userId = oid().toString();
-    const plan = await seedPlan("ONCAMPUS", "6months", 6);
-    const { orderId } = await buy(userId, "ONCAMPUS", "6months");
+    const plan = await seedPlan("PREPYATRA", "6months", 6);
+    const { orderId } = await buy(userId, "PREPYATRA", "6months");
     await plan.deleteOne(); // fulfillment cannot find the plan terms
 
     await settleOrder({ orderId, outcome: "SUCCESS" });
     let payment = await Payment.findOne({ orderId });
     expect(payment?.fulfillmentStatus).toBe("FAILED");
-    expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(false);
+    expect(await hasAccess(userId, "prepyatra", "PREPYATRA")).toBe(false);
 
-    await seedPlan("ONCAMPUS", "6months", 6);
+    await seedPlan("PREPYATRA", "6months", 6);
     await refreshOrder(payment!, fakeGateway());
 
     payment = await Payment.findOne({ orderId });
     expect(payment?.fulfillmentStatus).toBe("DONE");
-    expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(true);
+    expect(await hasAccess(userId, "prepyatra", "PREPYATRA")).toBe(true);
   });
 
   it("never re-fulfils payments that succeeded before fulfillment tracking", async () => {
@@ -344,14 +358,106 @@ describe("Payments module (integration)", () => {
 
   it("asks the gateway when the webhook has not arrived yet", async () => {
     const userId = oid().toString();
-    await seedPlan("ONCAMPUS", "1months", 1);
-    const { orderId } = await buy(userId, "ONCAMPUS", "1months");
+    await seedOneTimePlan("ONCAMPUS", "oncampus");
+    const { orderId } = await buy(userId, "ONCAMPUS", "oncampus");
     const pending = await Payment.findOne({ orderId });
 
     const refreshed = await refreshOrder(pending!, fakeGateway());
 
     expect(refreshed.status).toBe("SUCCESS");
     expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(true);
+  });
+
+  describe("one-time products (DSA Yatra, On-Campus)", () => {
+    it("a purchase grants exactly one Lifetime Access Record, even when the order is replayed", async () => {
+      const userId = oid().toString();
+      await seedOneTimePlan("DSA_YATRA", "lifetime");
+      const { orderId } = await buy(userId, "DSA_YATRA", "lifetime");
+      await settleOrder({ orderId, outcome: "SUCCESS" });
+      await settleOrder({ orderId, outcome: "SUCCESS" });
+
+      const records = await subscriptionsOf(userId);
+      expect(records).toHaveLength(1);
+      expect(records[0]).toMatchObject({
+        productType: "DSA_YATRA",
+        planKey: "lifetime",
+        orderId,
+        source: "PURCHASE",
+        type: "Lifetime",
+      });
+      expect(records[0].expiryDate.toISOString()).toBe(
+        LIFETIME_EXPIRY.toISOString(),
+      );
+    });
+
+    it("an order for an old time-limited plan still grants Lifetime Access", async () => {
+      const userId = oid().toString();
+      await seedPlan("ONCAMPUS", "3months", 3);
+      await Payment.create({
+        user: userId,
+        productId: "3months",
+        productType: "ONCAMPUS",
+        amount: 499,
+        orderId: "order_in_flight",
+        status: "PENDING",
+      });
+
+      await settleOrder({ orderId: "order_in_flight", outcome: "SUCCESS" });
+
+      const [record] = await subscriptionsOf(userId);
+      expect(record.expiryDate.toISOString()).toBe(
+        LIFETIME_EXPIRY.toISOString(),
+      );
+      expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(true);
+    });
+
+    it("owning one never unlocks the other, and buying the other still works", async () => {
+      const userId = oid().toString();
+      await seedOneTimePlan("DSA_YATRA", "lifetime");
+      await seedOneTimePlan("ONCAMPUS", "oncampus");
+
+      const dsa = await buy(userId, "DSA_YATRA", "lifetime");
+      await settleOrder({ orderId: dsa.orderId, outcome: "SUCCESS" });
+      expect(await hasAccess(userId, "lifetime", "DSA_YATRA")).toBe(true);
+      expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(false);
+
+      const onCampus = await buy(userId, "ONCAMPUS", "oncampus");
+      await settleOrder({ orderId: onCampus.orderId, outcome: "SUCCESS" });
+      expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(true);
+      expect(await hasAccess(userId, "lifetime", "DSA_YATRA")).toBe(true);
+    });
+
+    it("refuses an owner, but a learner whose access was revoked can buy again", async () => {
+      const userId = oid().toString();
+      await seedOneTimePlan("DSA_YATRA", "lifetime");
+      const { orderId } = await buy(userId, "DSA_YATRA", "lifetime");
+      await settleOrder({ orderId, outcome: "SUCCESS" });
+
+      const gateway = fakeGateway();
+      expect(
+        await checkout(userId, "DSA_YATRA", "lifetime", gateway),
+      ).toMatchObject({ ok: false, reason: "ALREADY_OWNED" });
+      expect(gateway.checkouts).toBe(0);
+
+      await Subscription.updateMany({ userId }, { isActive: false });
+      expect(await checkout(userId, "DSA_YATRA", "lifetime")).toMatchObject({
+        ok: true,
+      });
+    });
+
+    it("a successful payment without an Access Record grants no access", async () => {
+      const userId = oid().toString();
+      await Payment.create({
+        user: userId,
+        productId: "lifetime",
+        productType: "DSA_YATRA",
+        amount: 1399,
+        orderId: "order_without_record",
+        status: "SUCCESS",
+      });
+
+      expect(await hasAccess(userId, "lifetime", "DSA_YATRA")).toBe(false);
+    });
   });
 
   describe("Cashfree webhook", () => {

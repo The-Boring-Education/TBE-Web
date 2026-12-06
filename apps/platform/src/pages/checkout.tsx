@@ -3,8 +3,8 @@ import { getAccessToken } from '@tbe/auth';
 import { Button, Text } from '@tbe/components';
 import {
   getProductConfig,
+  hasAccessRecords,
   isCheckoutProduct,
-  isSubscriptionProduct,
   routes,
 } from '@tbe/constants';
 import { useCashfreePayment, useUser } from '@tbe/hooks';
@@ -185,7 +185,7 @@ const CheckoutPage = () => {
         );
       }
 
-      const defaultNext = isSubscriptionProduct(productType)
+      const defaultNext = hasAccessRecords(productType)
         ? '/dashboard'
         : routes.user.dashboard;
       // The status page validates `next` (relative path or a TBE host) before linking to it.

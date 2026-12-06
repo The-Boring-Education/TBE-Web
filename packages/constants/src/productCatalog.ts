@@ -14,9 +14,9 @@ export type ProductAccessType = "ONE_TIME" | "SUBSCRIPTION";
 export type ProductPricingSource =
   "INTERVIEW_SHEET" | "COURSE" | "SUBSCRIPTION_PLAN";
 
-/** What the API does once a payment succeeds. */
+/** What the API does once a payment succeeds. ACCESS_RECORD: write an Access Record for an app-wide product. */
 export type ProductFulfillment =
-  "SHEET_ENROLLMENT" | "COURSE_ENROLLMENT" | "SUBSCRIPTION" | "NONE";
+  "SHEET_ENROLLMENT" | "COURSE_ENROLLMENT" | "ACCESS_RECORD" | "NONE";
 
 export interface ProductCatalogEntry {
   accessType: ProductAccessType;
@@ -48,19 +48,19 @@ export const PRODUCT_CATALOG: Record<ProductType, ProductCatalogEntry> = {
   PREPYATRA: {
     accessType: "SUBSCRIPTION",
     pricing: "SUBSCRIPTION_PLAN",
-    fulfillment: "SUBSCRIPTION",
+    fulfillment: "ACCESS_RECORD",
     checkout: true,
   },
   DSA_YATRA: {
-    accessType: "SUBSCRIPTION",
+    accessType: "ONE_TIME",
     pricing: "SUBSCRIPTION_PLAN",
-    fulfillment: "SUBSCRIPTION",
+    fulfillment: "ACCESS_RECORD",
     checkout: true,
   },
   ONCAMPUS: {
-    accessType: "SUBSCRIPTION",
+    accessType: "ONE_TIME",
     pricing: "SUBSCRIPTION_PLAN",
-    fulfillment: "SUBSCRIPTION",
+    fulfillment: "ACCESS_RECORD",
     checkout: true,
   },
   WEBINAR: {
@@ -81,9 +81,10 @@ export const isCatalogProductType = (value: unknown): value is ProductType =>
   typeof value === "string" &&
   Object.prototype.hasOwnProperty.call(PRODUCT_CATALOG, value);
 
-export const isSubscriptionProduct = (value: unknown): boolean =>
+/** App-wide products (Prep Yatra, DSA Yatra, On-Campus): access lives in Access Records and each has its own app. */
+export const hasAccessRecords = (value: unknown): boolean =>
   isCatalogProductType(value) &&
-  PRODUCT_CATALOG[value].accessType === "SUBSCRIPTION";
+  PRODUCT_CATALOG[value].fulfillment === "ACCESS_RECORD";
 
 export const isCheckoutProduct = (value: unknown): boolean =>
   isCatalogProductType(value) && PRODUCT_CATALOG[value].checkout;
