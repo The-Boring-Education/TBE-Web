@@ -60,5 +60,6 @@ Cashfree sits behind the `PaymentGateway` interface (`gateway.ts`); `cashfree.ts
 
 ## Operations
 
-- Orders paid but not fulfilled: `db.payments.find({ status: "SUCCESS", fulfillmentStatus: "FAILED" })`. The error is in `fulfillmentError`; the buyer's next visit to `/payment/status` retries it.
+- Orders paid but not fulfilled: `db.payments.find({ status: "SUCCESS", fulfillmentStatus: "FAILED" })`. The error is in `fulfillmentError`; the buyer's next visit to `/payment/status` retries it. For DSA Yatra and On-Campus, the admin panel's **Purchases → Payments** tab shows the same list (filter "Access failed").
+- Grant or revoke DSA Yatra / On-Campus access: admin panel **Purchases → Access holders** (`GET`/`POST /api/v1/admin/product-access`, `POST /api/v1/admin/product-access/revoke`). Both need a note; the acting admin is recorded on the Access Record. Revoking ends every active record for that learner and product, and never changes payments.
 - Webhook signature: HMAC-SHA256 of `x-webhook-timestamp + raw body` with `CASHFREE_SECRET_KEY`, compared in constant time. There is no development bypass; use the status page (which polls Cashfree) when testing on localhost.

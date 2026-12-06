@@ -40,6 +40,24 @@ const SubscriptionSchema = new Schema<PrepYatraSubscriptionModel>(
     grandfatheredFromExpiry: {
       type: Date,
     },
+    /** Email of the admin who granted this record (source ADMIN_GRANT). */
+    grantedBy: {
+      type: String,
+    },
+    /** Why an admin granted this record. */
+    note: {
+      type: String,
+    },
+    revokedAt: {
+      type: Date,
+    },
+    /** Email of the admin who revoked this record. */
+    revokedBy: {
+      type: String,
+    },
+    revokeNote: {
+      type: String,
+    },
     amount: {
       type: Number,
       required: [true, "Amount is required"],

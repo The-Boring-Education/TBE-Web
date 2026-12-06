@@ -1,3 +1,4 @@
+import AccessHoldersTab from "@/components/purchases/AccessHoldersTab";
 import PaymentsTab from "@/components/purchases/PaymentsTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -13,9 +14,13 @@ const PurchasesPage = () => (
     <Tabs defaultValue="payments">
       <TabsList>
         <TabsTrigger value="payments">Payments</TabsTrigger>
+        <TabsTrigger value="access">Access holders</TabsTrigger>
       </TabsList>
       <TabsContent value="payments">
         <PaymentsTab />
+      </TabsContent>
+      <TabsContent value="access">
+        <AccessHoldersTab />
       </TabsContent>
     </Tabs>
   </div>

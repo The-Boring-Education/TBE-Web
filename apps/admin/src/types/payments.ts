@@ -44,3 +44,43 @@ export interface PaymentFilters {
   page: number;
   limit: number;
 }
+
+export type AccessRecordSource = "PURCHASE" | "ADMIN_GRANT" | "BACKFILL";
+
+export type AccessRecordStatus = "ACTIVE" | "REVOKED" | "ENDED";
+
+export interface AccessRecordRow {
+  id: string;
+  learner: PurchaseLearner | null;
+  productType: OneTimeProductType;
+  source: AccessRecordSource | null;
+  orderId: string | null;
+  grantedBy: string | null;
+  note: string | null;
+  startDate: string;
+  expiryDate: string;
+  status: AccessRecordStatus;
+  revokedAt: string | null;
+  revokedBy: string | null;
+  revokeNote: string | null;
+}
+
+export interface AccessRecordFilters {
+  productType?: OneTimeProductType;
+  q?: string;
+  includeRevoked: boolean;
+  page: number;
+  limit: number;
+}
+
+export interface GrantAccessPayload {
+  email: string;
+  productType: OneTimeProductType;
+  note: string;
+}
+
+export interface RevokeAccessPayload {
+  userId: string;
+  productType: OneTimeProductType;
+  note: string;
+}

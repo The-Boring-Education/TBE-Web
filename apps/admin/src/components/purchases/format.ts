@@ -16,3 +16,8 @@ export const formatDateTime = (iso: string) =>
   });
 
 export const ALL = "all";
+
+/** The API's message for a failed request, if it sent one. */
+export const apiErrorMessage = (error: unknown, fallback: string): string =>
+  (error as { response?: { data?: { message?: string } } })?.response?.data
+    ?.message ?? fallback;

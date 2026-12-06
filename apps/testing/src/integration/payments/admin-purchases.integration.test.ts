@@ -1,9 +1,16 @@
 /**
  * Admin Purchases (integration, in-memory MongoDB): the payments list filters,
- * searches and pages in the database.
+ * searches and pages in the database; admins grant and revoke access.
  */
-import { Payment, User } from "@api/lib/database/models";
-import { getAdminPaymentsFromDB } from "@api/lib/database/queries/admin-purchases";
+import { Payment, Subscription, User } from "@api/lib/database/models";
+import {
+  getAdminAccessRecordsFromDB,
+  getAdminPaymentsFromDB,
+  grantProductAccessInDB,
+  revokeProductAccessInDB,
+} from "@api/lib/database/queries/admin-purchases";
+import { checkPaymentStatusFromDB } from "@api/lib/database/queries/payment";
+import { fulfillPayment } from "@api/lib/services/payment/fulfillment";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { clearCollections, startMongo } from "../leaderboard/mongo";
@@ -134,5 +141,161 @@ describe("Admin purchases queries (integration)", () => {
       "order_2",
       "order_1",
     ]);
+  });
+
+  describe("granting and revoking access", () => {
+    const hasAccess = async (userId: unknown, productType: string) =>
+      (await checkPaymentStatusFromDB(String(userId), "any", productType)).data
+        ?.purchased;
+
+    const grant = (email: string, productType = "ONCAMPUS") =>
+      grantProductAccessInDB({
+        email,
+        productType,
+        grantedBy: "admin@example.com",
+        note: "Scholarship",
+      });
+
+    const revoke = (userId: unknown, productType = "ONCAMPUS") =>
+      revokeProductAccessInDB({
+        userId: String(userId),
+        productType,
+        revokedBy: "admin@example.com",
+        note: "Chargeback",
+      });
+
+    it("grants Lifetime Access to an existing learner by email, once", async () => {
+      const priya = await createLearner("Priya");
+
+      const first = await grant("  PRIYA@example.com ");
+      expect(first.data.outcome).toBe("GRANTED");
+      expect(await hasAccess(priya._id, "ONCAMPUS")).toBe(true);
+      expect(await hasAccess(priya._id, "DSA_YATRA")).toBe(false);
+
+      const record = await Subscription.findOne({ userId: priya._id }).lean();
+      expect(record).toMatchObject({
+        productType: "ONCAMPUS",
+        type: "Lifetime",
+        source: "ADMIN_GRANT",
+        grantedBy: "admin@example.com",
+        note: "Scholarship",
+        amount: 0,
+        isActive: true,
+      });
+      expect(record?.orderId).toBeUndefined();
+
+      expect((await grant("priya@example.com")).data.outcome).toBe(
+        "ALREADY_HAS_ACCESS",
+      );
+      expect(await Subscription.countDocuments()).toBe(1);
+    });
+
+    it("grants nothing for an unknown email", async () => {
+      expect((await grant("nobody@example.com")).data.outcome).toBe(
+        "USER_NOT_FOUND",
+      );
+      expect(await Subscription.countDocuments()).toBe(0);
+    });
+
+    it("revoking a paying learner removes access but keeps the payment; they can be granted again or buy again", async () => {
+      const arjun = await createLearner("Arjun");
+      const paid = await createOrder(arjun._id, "order_paid", {
+        productType: "ONCAMPUS",
+        productId: "oncampus",
+      });
+      await fulfillPayment(paid);
+      await grant("arjun@example.com");
+      expect(await Subscription.countDocuments({ isActive: true })).toBe(1);
+      expect(await hasAccess(arjun._id, "ONCAMPUS")).toBe(true);
+
+      const revoked = await revoke(arjun._id);
+
+      expect(revoked.data.revoked).toBe(1);
+      expect(await hasAccess(arjun._id, "ONCAMPUS")).toBe(false);
+      expect(await Payment.findById(paid._id).lean()).toMatchObject({
+        status: "SUCCESS",
+      });
+      const record = await Subscription.findOne({ orderId: "order_paid" });
+      expect(record).toMatchObject({
+        isActive: false,
+        revokedBy: "admin@example.com",
+        revokeNote: "Chargeback",
+      });
+      expect(record?.revokedAt).toBeInstanceOf(Date);
+
+      // Settling the old order again doesn't undo the revoke.
+      await fulfillPayment(paid);
+      expect(await hasAccess(arjun._id, "ONCAMPUS")).toBe(false);
+      expect((await revoke(arjun._id)).data.revoked).toBe(0);
+
+      expect((await grant("arjun@example.com")).data.outcome).toBe("GRANTED");
+      expect(await hasAccess(arjun._id, "ONCAMPUS")).toBe(true);
+
+      await revoke(arjun._id);
+      const again = await createOrder(arjun._id, "order_again", {
+        productType: "ONCAMPUS",
+        productId: "oncampus",
+      });
+      await fulfillPayment(again);
+      expect(await hasAccess(arjun._id, "ONCAMPUS")).toBe(true);
+    });
+
+    it("revokes only the chosen product", async () => {
+      const meera = await createLearner("Meera");
+      await grant("meera@example.com", "ONCAMPUS");
+      await grant("meera@example.com", "DSA_YATRA");
+
+      await revoke(meera._id, "DSA_YATRA");
+
+      expect(await hasAccess(meera._id, "DSA_YATRA")).toBe(false);
+      expect(await hasAccess(meera._id, "ONCAMPUS")).toBe(true);
+    });
+
+    it("lists current access holders, and revoked records on request", async () => {
+      const priya = await createLearner("Priya");
+      const arjun = await createLearner("Arjun");
+      await grant("priya@example.com");
+      await grant("arjun@example.com", "DSA_YATRA");
+      await revoke(arjun._id, "DSA_YATRA");
+
+      const listAccess = (overrides: Record<string, unknown> = {}) =>
+        getAdminAccessRecordsFromDB({
+          productTypes: ["DSA_YATRA", "ONCAMPUS"],
+          includeRevoked: false,
+          page: 1,
+          limit: 20,
+          ...overrides,
+        });
+
+      const current = await listAccess();
+      expect(current.data.total).toBe(1);
+      expect(current.data.rows[0]).toMatchObject({
+        learner: { id: String(priya._id), email: "priya@example.com" },
+        productType: "ONCAMPUS",
+        source: "ADMIN_GRANT",
+        grantedBy: "admin@example.com",
+        note: "Scholarship",
+        status: "ACTIVE",
+      });
+
+      const all = await listAccess({ includeRevoked: true });
+      expect(all.data.total).toBe(2);
+      expect(
+        all.data.rows.find(
+          (row: { learner: { id: string } }) =>
+            row.learner.id === String(arjun._id),
+        ),
+      ).toMatchObject({
+        status: "REVOKED",
+        revokedBy: "admin@example.com",
+        revokeNote: "Chargeback",
+      });
+
+      const searched = await listAccess({
+        includeRevoked: true,
+        search: "arj",
+      });
+      expect(searched.data.total).toBe(1);
+    });
   });
 });

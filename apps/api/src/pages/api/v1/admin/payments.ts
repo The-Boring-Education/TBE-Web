@@ -8,25 +8,14 @@ import {
 } from "@/lib/constants/database";
 import { getAdminPaymentsFromDB } from "@/lib/database";
 import { sendAPIResponse } from "@/lib/utils";
-import { firstQueryValue } from "@/lib/validation/queryParams";
+import {
+  firstQueryValue,
+  oneOfQueryValue,
+  pageQuery,
+} from "@/lib/validation/queryParams";
 import { withApiHandler } from "@/middleware/requestLogger";
 
-const DEFAULT_LIMIT = 20;
-const MAX_LIMIT = 100;
 const MAX_SEARCH_LENGTH = 100;
-
-const positiveInt = (value: string | undefined, fallback: number): number => {
-  const parsed = Number.parseInt(value ?? "", 10);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
-};
-
-const oneOf = <T extends string>(
-  value: string | undefined,
-  allowed: readonly T[],
-): T | undefined | null => {
-  if (!value) return undefined;
-  return (allowed as readonly string[]).includes(value) ? (value as T) : null;
-};
 
 const badRequest = (res: NextApiResponse, message: string) =>
   res
@@ -34,12 +23,15 @@ const badRequest = (res: NextApiResponse, message: string) =>
     .json(sendAPIResponse({ status: false, message }));
 
 const handleGetPayments = async (req: NextApiRequest, res: NextApiResponse) => {
-  const productType = oneOf(
+  const productType = oneOfQueryValue(
     firstQueryValue(req.query.productType),
     ONE_TIME_ACCESS_PRODUCTS,
   );
-  const status = oneOf(firstQueryValue(req.query.status), PAYMENT_STATUS);
-  const fulfillmentStatus = oneOf(
+  const status = oneOfQueryValue(
+    firstQueryValue(req.query.status),
+    PAYMENT_STATUS,
+  );
+  const fulfillmentStatus = oneOfQueryValue(
     firstQueryValue(req.query.fulfillmentStatus),
     PAYMENT_FULFILLMENT_STATUS,
   );
@@ -59,11 +51,7 @@ const handleGetPayments = async (req: NextApiRequest, res: NextApiResponse) => {
     status,
     fulfillmentStatus,
     search,
-    page: positiveInt(firstQueryValue(req.query.page), 1),
-    limit: Math.min(
-      positiveInt(firstQueryValue(req.query.limit), DEFAULT_LIMIT),
-      MAX_LIMIT,
-    ),
+    ...pageQuery(req.query),
   });
 
   if (error) {
