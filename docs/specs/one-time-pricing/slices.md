@@ -6,6 +6,8 @@ Each slice is a thin piece of work that goes end to end and can be shown or chec
 
 **AFK** slices can be built and merged without a human decision. **HITL** slices need a person: in this plan, the rollouts.
 
+**Status:** S1–S10 are implemented on `feat/one-time-pricing`, one commit per slice (`feat(pricing): SN …`), instead of child PRs. S11 and S12 are next and need a person.
+
 ## How to work a slice
 
 1. Wait until its blockers are merged, including #1412 where listed.

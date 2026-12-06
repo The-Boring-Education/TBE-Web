@@ -44,7 +44,7 @@ Cashfree sits behind the `PaymentGateway` interface (`gateway.ts`); `cashfree.ts
    - `pricing`: where the server reads the price. Plan-priced products use `SUBSCRIPTION_PLAN`.
    - `fulfillment`: what a successful payment grants. App-wide products use `ACCESS_RECORD`; most other new products use `NONE`.
    - `checkout: true` to sell it on Platform `/checkout`.
-3. For plan-priced products, create the plans in the admin panel (or `pnpm --filter @tbe/api run seed:subscription-plans`). `planKey` is the `productId` the app sends.
+3. For plan-priced products, create the plans in the admin panel's **Pricing** page (or `pnpm --filter @tbe/api run seed:subscription-plans`). `planKey` is the `productId` the app sends. Plan keys are lowercase slugs, prices are above 0, and a crossed-out price is 0 or at least the price. For an app-wide one-time product (`ONE_TIME` + `ACCESS_RECORD`), only active one-time plans with no duration are sold; the Pricing page marks the rest "Not sellable".
 4. Link to checkout from the product app:
 
    ```ts
