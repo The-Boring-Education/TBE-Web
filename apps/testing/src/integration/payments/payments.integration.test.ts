@@ -18,6 +18,7 @@ import {
   Subscription,
   SubscriptionPlan,
 } from "@api/lib/database/models";
+import { getPricingBannersForProductTypeFromDB } from "@api/lib/database/queries/coupon";
 import { checkPaymentStatusFromDB } from "@api/lib/database/queries/payment";
 import {
   applyInterviewSheetPaywall,
@@ -457,6 +458,47 @@ describe("Payments module (integration)", () => {
       });
 
       expect(await hasAccess(userId, "lifetime", "DSA_YATRA")).toBe(false);
+    });
+
+    it("a time-limited plan can't be bought, even while it is still active", async () => {
+      await seedPlan("ONCAMPUS", "3months", 3);
+      const gateway = fakeGateway();
+
+      expect(
+        await checkout(oid().toString(), "ONCAMPUS", "3months", gateway),
+      ).toMatchObject({
+        ok: false,
+        reason: "INVALID",
+        message:
+          "This plan is no longer on sale. Pick a plan on the pricing page.",
+      });
+      expect(gateway.checkouts).toBe(0);
+    });
+
+    it("pricing banners only count plans the product can sell", async () => {
+      await seedPlan("DSA_YATRA", "3months", 3);
+      await seedOneTimePlan("DSA_YATRA", "lifetime");
+      for (const [code, planKey] of [
+        ["DSA3M", "3months"],
+        ["DSALIFE", "lifetime"],
+      ]) {
+        await Coupon.create({
+          code,
+          description: code,
+          discountPercentage: 10,
+          expiryDate: new Date(Date.now() + 7 * DAY_MS),
+          minimumAmount: 0,
+          createdBy: oid(),
+          applicableProducts: [planKey],
+          showOnPricingBanner: true,
+        });
+      }
+
+      const { data } = await getPricingBannersForProductTypeFromDB("DSA_YATRA");
+
+      expect((data as { code: string }[]).map((b) => b.code)).toEqual([
+        "DSALIFE",
+      ]);
     });
   });
 

@@ -1,3 +1,4 @@
+import { isSellablePlan } from "@tbe/constants";
 import { v5 as uuidv5 } from "uuid";
 
 import type { ProductType } from "@/lib/constants/database";
@@ -48,12 +49,13 @@ export const resolveSubscriptionPlanUuid = (
 const normalizePlanKey = (key: string) => key.trim().toLowerCase();
 
 /**
- * Authoritative INR price for a subscription SKU. Returns null if missing or inactive.
+ * Authoritative INR price of an active plan, and whether its product may sell it
+ * (see `isSellablePlan`). Returns null if the plan is missing or inactive.
  */
-export const getSubscriptionPlanPriceFromDB = async (
+export const getSubscriptionPlanForSaleFromDB = async (
   productType: ProductType,
   planKey: string,
-): Promise<number | null> => {
+): Promise<{ amountInr: number; sellable: boolean } | null> => {
   try {
     const key = normalizePlanKey(planKey);
     const doc = await SubscriptionPlan.findOne({
@@ -65,9 +67,12 @@ export const getSubscriptionPlanPriceFromDB = async (
     if (!doc || typeof doc.amountInr !== "number") {
       return null;
     }
-    return doc.amountInr;
+    return {
+      amountInr: doc.amountInr,
+      sellable: isSellablePlan(productType, doc),
+    };
   } catch (error) {
-    logger.error("DB: getSubscriptionPlanPriceFromDB failed", {
+    logger.error("DB: getSubscriptionPlanForSaleFromDB failed", {
       error: error instanceof Error ? error.message : String(error),
       productType,
       planKey,

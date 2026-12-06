@@ -88,3 +88,25 @@ export const hasAccessRecords = (value: unknown): boolean =>
 
 export const isCheckoutProduct = (value: unknown): boolean =>
   isCatalogProductType(value) && PRODUCT_CATALOG[value].checkout;
+
+/**
+ * A plan learners can see and buy: active and, for an app-wide one-time product
+ * (DSA Yatra, On-Campus), a one-time plan with no duration. A time-limited plan
+ * left active there must never sell Lifetime Access at its price.
+ */
+export const isSellablePlan = (
+  productType: unknown,
+  plan: { isActive?: boolean; accessType?: string; durationMonths?: number },
+): boolean => {
+  if (plan.isActive !== true || !isCatalogProductType(productType)) {
+    return false;
+  }
+  const entry = PRODUCT_CATALOG[productType];
+  if (
+    entry.accessType !== "ONE_TIME" ||
+    entry.fulfillment !== "ACCESS_RECORD"
+  ) {
+    return true;
+  }
+  return plan.accessType === "ONE_TIME" && (plan.durationMonths ?? 0) === 0;
+};

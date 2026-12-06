@@ -5,7 +5,7 @@ import type { ProductType } from "@/lib/constants/database";
 import {
   getACourseFromDBById,
   getInterviewSheetByIDFromDB,
-  getSubscriptionPlanPriceFromDB,
+  getSubscriptionPlanForSaleFromDB,
   validateCouponForProductFromDB,
 } from "@/lib/database";
 import type { CouponModel, InterviewSheetModel } from "@/lib/interfaces";
@@ -253,13 +253,20 @@ export const resolveAuthoritativeOrderAmount = async ({
       }
 
       case "SUBSCRIPTION_PLAN": {
-        const price = await getSubscriptionPlanPriceFromDB(
+        const plan = await getSubscriptionPlanForSaleFromDB(
           productType,
           productId,
         );
+        if (plan && !plan.sellable) {
+          return {
+            ok: false,
+            error:
+              "This plan is no longer on sale. Pick a plan on the pricing page.",
+          };
+        }
 
         return resolveFlatPrice({
-          baseAmount: price ?? 0,
+          baseAmount: plan?.amountInr ?? 0,
           errorMessage: `Plan pricing not configured or inactive for ${productType} / ${productId}. Ask an admin to seed subscription plans.`,
           productId,
           productType,

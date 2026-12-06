@@ -1,3 +1,5 @@
+import { isSellablePlan } from "@tbe/constants";
+
 import type { DatabaseQueryResponseType } from "@/lib/interfaces";
 import { logger } from "@/lib/utils/logger";
 
@@ -386,13 +388,20 @@ const getPricingBannersForProductTypeFromDB = async (
 ): Promise<DatabaseQueryResponseType> => {
   try {
     const planRows = await SubscriptionPlan.find({ productType })
-      .select("planKey")
+      .select("planKey isActive accessType durationMonths")
       .lean();
     // DB stores planKey lowercased (schema `lowercase: true`); coupon ids may be mixed case.
     const planKeySet = new Set(
-      (planRows as { planKey: string }[]).map((p) =>
-        String(p.planKey).toLowerCase(),
-      ),
+      (
+        planRows as {
+          planKey: string;
+          isActive?: boolean;
+          accessType?: string;
+          durationMonths?: number;
+        }[]
+      )
+        .filter((p) => isSellablePlan(productType, p))
+        .map((p) => String(p.planKey).toLowerCase()),
     );
 
     const now = new Date();

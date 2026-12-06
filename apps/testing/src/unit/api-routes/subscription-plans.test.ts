@@ -72,14 +72,18 @@ describe("Public subscription-plans API", () => {
       data: [
         {
           productType: "DSA_YATRA",
-          planKey: "monthly",
+          planKey: "lifetime",
           amountInr: 499,
+          accessType: "ONE_TIME",
+          durationMonths: 0,
           isActive: true,
         },
         {
           productType: "DSA_YATRA",
           planKey: "legacy",
           amountInr: 299,
+          accessType: "ONE_TIME",
+          durationMonths: 0,
           isActive: false,
         },
         {
@@ -103,8 +107,10 @@ describe("Public subscription-plans API", () => {
     expect(body.data).toEqual([
       {
         productType: "DSA_YATRA",
-        planKey: "monthly",
+        planKey: "lifetime",
         amountInr: 499,
+        accessType: "ONE_TIME",
+        durationMonths: 0,
         isActive: true,
       },
     ]);
