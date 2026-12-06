@@ -89,6 +89,16 @@ export const hasAccessRecords = (value: unknown): boolean =>
 export const isCheckoutProduct = (value: unknown): boolean =>
   isCatalogProductType(value) && PRODUCT_CATALOG[value].checkout;
 
+/** App-wide one-time products (DSA Yatra, On-Campus): paid once, Lifetime Access held in Access Records. */
+export const isOneTimeAccessProduct = (value: unknown): boolean =>
+  isCatalogProductType(value) &&
+  PRODUCT_CATALOG[value].accessType === "ONE_TIME" &&
+  PRODUCT_CATALOG[value].fulfillment === "ACCESS_RECORD";
+
+export const ONE_TIME_ACCESS_PRODUCTS = (
+  Object.keys(PRODUCT_CATALOG) as ProductType[]
+).filter(isOneTimeAccessProduct);
+
 /**
  * A plan learners can see and buy: active and, for an app-wide one-time product
  * (DSA Yatra, On-Campus), a one-time plan with no duration. A time-limited plan
@@ -101,11 +111,7 @@ export const isSellablePlan = (
   if (plan.isActive !== true || !isCatalogProductType(productType)) {
     return false;
   }
-  const entry = PRODUCT_CATALOG[productType];
-  if (
-    entry.accessType !== "ONE_TIME" ||
-    entry.fulfillment !== "ACCESS_RECORD"
-  ) {
+  if (!isOneTimeAccessProduct(productType)) {
     return true;
   }
   return plan.accessType === "ONE_TIME" && (plan.durationMonths ?? 0) === 0;

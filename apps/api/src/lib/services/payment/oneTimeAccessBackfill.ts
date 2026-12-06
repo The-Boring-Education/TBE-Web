@@ -1,14 +1,11 @@
-import { PRODUCT_CATALOG } from "@tbe/constants";
+import {
+  isOneTimeAccessProduct,
+  ONE_TIME_ACCESS_PRODUCTS,
+} from "@tbe/constants";
 
 import { LIFETIME_EXPIRY } from "../../constants/database";
 
-/** App-wide one-time products (DSA Yatra, On-Campus): their Access Records are grandfathered and repaired. */
-export const ONE_TIME_ACCESS_PRODUCTS = Object.entries(PRODUCT_CATALOG)
-  .filter(
-    ([, entry]) =>
-      entry.accessType === "ONE_TIME" && entry.fulfillment === "ACCESS_RECORD",
-  )
-  .map(([productType]) => productType);
+export { ONE_TIME_ACCESS_PRODUCTS };
 
 export interface BackfillAccessRecord {
   id: string;
@@ -76,10 +73,7 @@ export const planOneTimeAccessBackfill = ({
   const learnersWithRecord = new Set<string>();
 
   for (const record of records) {
-    if (
-      !record.productType ||
-      !ONE_TIME_ACCESS_PRODUCTS.includes(record.productType)
-    ) {
+    if (!record.productType || !isOneTimeAccessProduct(record.productType)) {
       continue;
     }
     learnersWithRecord.add(`${record.userId}:${record.productType}`);
@@ -106,7 +100,7 @@ export const planOneTimeAccessBackfill = ({
     (a, b) => (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0),
   );
   for (const payment of oldestFirst) {
-    if (!ONE_TIME_ACCESS_PRODUCTS.includes(payment.productType)) continue;
+    if (!isOneTimeAccessProduct(payment.productType)) continue;
     const key = `${payment.userId}:${payment.productType}`;
     if (learnersWithRecord.has(key)) continue;
     learnersWithRecord.add(key);

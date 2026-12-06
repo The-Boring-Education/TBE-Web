@@ -1,4 +1,5 @@
 // Export all database queries (non-conflicting ones)
+export * from "./admin-purchases";
 export * from "./admin-user";
 export * from "./aptitude";
 export * from "./certificate";
