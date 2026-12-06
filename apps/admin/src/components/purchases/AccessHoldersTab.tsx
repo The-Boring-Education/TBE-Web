@@ -21,8 +21,8 @@ import {
   ONE_TIME_PRODUCT_LABELS,
   type OneTimeProductType,
 } from "@/types/payments";
+import { ALL, formatDateTime } from "@/utils/format";
 
-import { ALL, formatDateTime } from "./format";
 import GrantAccessDialog from "./GrantAccessDialog";
 import RevokeAccessDialog from "./RevokeAccessDialog";
 

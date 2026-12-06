@@ -20,8 +20,7 @@ import {
   type PaymentRow,
   type PaymentStatus,
 } from "@/types/payments";
-
-import { ALL, formatDateTime, formatInr } from "./format";
+import { ALL, formatDateTime, formatInr } from "@/utils/format";
 
 const PAGE_SIZE = 20;
 

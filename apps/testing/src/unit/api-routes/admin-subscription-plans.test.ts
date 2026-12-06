@@ -102,6 +102,99 @@ describe("Admin subscription-plans API", () => {
     expect(body.data).toHaveLength(1);
   });
 
+  it("GET flags whether learners can buy each plan", async () => {
+    mockListSubscriptionPlansFromDB.mockResolvedValue({
+      data: [
+        {
+          productType: "DSA_YATRA",
+          planKey: "lifetime",
+          accessType: "ONE_TIME",
+          durationMonths: 0,
+          isActive: true,
+        },
+        {
+          productType: "DSA_YATRA",
+          planKey: "3months",
+          accessType: "SUBSCRIPTION",
+          durationMonths: 3,
+          isActive: true,
+        },
+        {
+          productType: "ONCAMPUS",
+          planKey: "oncampus",
+          accessType: "ONE_TIME",
+          durationMonths: 0,
+          isActive: false,
+        },
+        {
+          productType: "PREPYATRA",
+          planKey: "3months",
+          accessType: "SUBSCRIPTION",
+          durationMonths: 3,
+          isActive: true,
+        },
+      ],
+    });
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+    });
+    await handler(req, res);
+
+    const body = JSON.parse(res._getData() as string);
+    expect(
+      body.data.map((plan: { planKey: string; isSellable: boolean }) => [
+        plan.planKey,
+        plan.isSellable,
+      ]),
+    ).toEqual([
+      ["lifetime", true],
+      ["3months", false],
+      ["oncampus", false],
+      ["3months", true],
+    ]);
+  });
+
+  it.each([
+    [{ amountInr: 0 }, "Price must be above 0"],
+    [{ amountInr: 499, originalAmountInr: 299 }, "Crossed-out price"],
+    [{ amountInr: 499, planKey: "Life time" }, "lowercase slug"],
+    [{ amountInr: 499, planKey: "one_time" }, "lowercase slug"],
+  ])("POST rejects an invalid plan %o", async (overrides, message) => {
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "POST",
+      body: {
+        plans: [{ productType: "ONCAMPUS", planKey: "oncampus", ...overrides }],
+      },
+    });
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(400);
+    expect(JSON.parse(res._getData() as string).message).toContain(message);
+    expect(mockUpsertSubscriptionPlansInDB).not.toHaveBeenCalled();
+  });
+
+  it("POST accepts a crossed-out price of 0 and a mixed-case key", async () => {
+    mockUpsertSubscriptionPlansInDB.mockResolvedValue({
+      data: { matched: 1, modified: 1, upserted: 0 },
+    });
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "POST",
+      body: {
+        plans: [
+          {
+            productType: "ONCAMPUS",
+            planKey: "OnCampus",
+            amountInr: 1199,
+            originalAmountInr: 0,
+          },
+        ],
+      },
+    });
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+  });
+
   it("POST upserts plans", async () => {
     mockUpsertSubscriptionPlansInDB.mockResolvedValue({
       data: { matched: 1, modified: 0, upserted: 1 },

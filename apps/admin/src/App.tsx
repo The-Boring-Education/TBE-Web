@@ -24,6 +24,7 @@ import LeaderboardPage from "./pages/LeaderboardPage";
 import LoginPage from "./pages/LoginPage";
 import MentorshipPage from "./pages/MentorshipPage";
 import PrepLogsPage from "./pages/PrepLogsPage";
+import PricingPage from "./pages/PricingPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import PurchasesPage from "./pages/PurchasesPage";
 import QuizzesPage from "./pages/QuizzesPage";
@@ -237,6 +238,15 @@ const App = () => {
                 element={
                   <MainLayout>
                     <CouponsPage />
+                  </MainLayout>
+                }
+              />
+
+              <Route
+                path="/pricing"
+                element={
+                  <MainLayout>
+                    <PricingPage />
                   </MainLayout>
                 }
               />

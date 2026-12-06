@@ -25,8 +25,7 @@ import {
   ONE_TIME_PRODUCT_LABELS,
   type OneTimeProductType,
 } from "@/types/payments";
-
-import { apiErrorMessage } from "./format";
+import { apiErrorMessage } from "@/utils/format";
 
 export const MAX_NOTE_LENGTH = 500;
 

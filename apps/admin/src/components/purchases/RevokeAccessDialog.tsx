@@ -18,8 +18,8 @@ import {
   type AccessRecordRow,
   ONE_TIME_PRODUCT_LABELS,
 } from "@/types/payments";
+import { apiErrorMessage } from "@/utils/format";
 
-import { apiErrorMessage } from "./format";
 import { MAX_NOTE_LENGTH } from "./GrantAccessDialog";
 
 interface RevokeAccessDialogProps {
