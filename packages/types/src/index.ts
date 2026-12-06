@@ -93,6 +93,9 @@ export * from "./subscriptionPlanCatalog";
 
 // Admin user types
 export * from "./admin";
+
+// Hall of Fame (Success Stories, Open Source Edu)
+export * from "./hallOfFame";
 // ================================
 // LEGACY EXPORTS (for backward compatibility)
 // ================================

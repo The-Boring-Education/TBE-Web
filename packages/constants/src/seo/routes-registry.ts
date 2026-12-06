@@ -217,6 +217,12 @@ const platformRoutes: SEORouteConfig[] = [
     description: "Open source contribution",
   },
   {
+    path: "/hall-of-fame",
+    priority: 0.8,
+    changefreq: "daily",
+    description: "Hall of Fame: Success Stories and Open Source Edu",
+  },
+  {
     path: "/terms-and-conditions",
     priority: 0.5,
     changefreq: "yearly",
@@ -377,6 +383,7 @@ export const SEO_REGISTRY: Record<AppIdentifier | "oncampus", AppSEOConfig> = {
       "/admin/*",
       "/user/*",
       "/onboarding",
+      "/hall-of-fame/share",
       "/_next/*",
       "/404",
       "/_error",
@@ -385,7 +392,13 @@ export const SEO_REGISTRY: Record<AppIdentifier | "oncampus", AppSEOConfig> = {
       {
         userAgent: "*",
         allow: ["/"],
-        disallow: ["/api/", "/admin/", "/user/", "/onboarding"],
+        disallow: [
+          "/api/",
+          "/admin/",
+          "/user/",
+          "/onboarding",
+          "/hall-of-fame/share",
+        ],
       },
     ],
   },

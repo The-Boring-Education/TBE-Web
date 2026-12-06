@@ -13,6 +13,7 @@ export { default as PeriodClose } from "./PeriodClose";
 export { default as PeriodScore } from "./PeriodScore";
 export { default as PointEvent } from "./PointEvent";
 export { default as SubscriptionPlan } from "./SubscriptionPlan";
+export { default as SuccessStory } from "./SuccessStory";
 export { default as User } from "./User";
 export { default as UserActivityLog } from "./UserActivityLog";
 export { default as UserInterest } from "./UserInterest";

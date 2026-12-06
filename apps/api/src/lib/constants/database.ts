@@ -48,6 +48,7 @@ const DATABASE_MODELS = {
   PERIOD_CLOSE: "PeriodClose",
   CONTRIBUTOR: "Contributor",
   CONTRIBUTION: "Contribution",
+  SUCCESS_STORY: "SuccessStory",
 };
 
 export {

@@ -1,3 +1,4 @@
+import type { SuccessStoryStatus } from "@tbe/types";
 import type { Document, Schema, Types } from "mongoose";
 
 import type {
@@ -1542,6 +1543,22 @@ export interface ContributionDocumentModel extends Document {
   adminFeedback?: string;
   reviewedBy?: string;
   reviewedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Success Story Model (Hall of Fame)
+export interface SuccessStoryModel {
+  userId: Types.ObjectId;
+  name: string;
+  email: string;
+  photoUrl?: string | null;
+  title: string;
+  story: string;
+  link?: string | null;
+  status: SuccessStoryStatus;
+  reviewedBy?: string | null;
+  reviewedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

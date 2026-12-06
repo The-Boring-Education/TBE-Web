@@ -13,6 +13,7 @@ import {
   Mail,
   Medal,
   Shield,
+  Sparkles,
   Target,
   Ticket,
   Trophy,
@@ -39,6 +40,11 @@ const Sidebar = () => {
       name: "Contributors",
       path: "/contributors",
       icon: <Award size={20} />,
+    },
+    {
+      name: "Success Stories",
+      path: "/success-stories",
+      icon: <Sparkles size={20} />,
     },
     {
       name: "User Interests",
