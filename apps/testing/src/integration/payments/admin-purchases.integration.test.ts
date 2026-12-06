@@ -2,7 +2,12 @@
  * Admin Purchases (integration, in-memory MongoDB): the payments list filters,
  * searches and pages in the database; admins grant and revoke access.
  */
-import { Payment, Subscription, User } from "@api/lib/database/models";
+import {
+  Payment,
+  Subscription,
+  SubscriptionPlan,
+  User,
+} from "@api/lib/database/models";
 import {
   getAdminAccessRecordsFromDB,
   getAdminPaymentsFromDB,
@@ -11,9 +16,26 @@ import {
 } from "@api/lib/database/queries/admin-purchases";
 import { checkPaymentStatusFromDB } from "@api/lib/database/queries/payment";
 import { fulfillPayment } from "@api/lib/services/payment/fulfillment";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import productsHandler from "@api/pages/api/v1/products";
+import type { NextApiRequest, NextApiResponse } from "next";
+import { createMocks } from "node-mocks-http";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { clearCollections, startMongo } from "../leaderboard/mongo";
+
+vi.mock("@/middleware/requestLogger", async () => {
+  const { withApiHandlerMock } =
+    await import("../../test-utils/api-handler-mock");
+  return { withApiHandler: withApiHandlerMock };
+});
 
 const createLearner = (name: string) =>
   User.create({ name, email: `${name.toLowerCase()}@example.com` });
@@ -296,6 +318,77 @@ describe("Admin purchases queries (integration)", () => {
         search: "arj",
       });
       expect(searched.data.total).toBe(1);
+    });
+  });
+
+  it("the coupon picker lists the sellable DSA Yatra and On-Campus plans as a Plans group", async () => {
+    await SubscriptionPlan.create([
+      {
+        productType: "DSA_YATRA",
+        planKey: "lifetime",
+        displayName: "Lifetime",
+        accessType: "ONE_TIME",
+        durationMonths: 0,
+        amountInr: 499,
+      },
+      {
+        productType: "DSA_YATRA",
+        planKey: "3months",
+        accessType: "SUBSCRIPTION",
+        durationMonths: 3,
+        amountInr: 499,
+      },
+      {
+        productType: "ONCAMPUS",
+        planKey: "oncampus",
+        accessType: "ONE_TIME",
+        durationMonths: 0,
+        amountInr: 1199,
+      },
+      {
+        productType: "ONCAMPUS",
+        planKey: "old",
+        accessType: "ONE_TIME",
+        durationMonths: 0,
+        amountInr: 999,
+        isActive: false,
+      },
+      {
+        productType: "PREPYATRA",
+        planKey: "6months",
+        accessType: "SUBSCRIPTION",
+        durationMonths: 6,
+        amountInr: 999,
+      },
+    ]);
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+    });
+
+    await productsHandler(req, res);
+
+    const { data } = JSON.parse(res._getData());
+    expect(data.plans).toEqual([
+      {
+        _id: "lifetime",
+        name: "DSA Yatra · Lifetime",
+        type: "DSA_YATRA",
+        price: 499,
+        isActive: true,
+      },
+      {
+        _id: "oncampus",
+        name: "On-Campus · oncampus",
+        type: "ONCAMPUS",
+        price: 1199,
+        isActive: true,
+      },
+    ]);
+    expect(data).toMatchObject({
+      interviewSheets: [],
+      courses: [],
+      projects: [],
+      webinars: [],
     });
   });
 });

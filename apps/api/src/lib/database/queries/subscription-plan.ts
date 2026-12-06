@@ -1,4 +1,4 @@
-import { isSellablePlan } from "@tbe/constants";
+import { isSellablePlan, ONE_TIME_ACCESS_PRODUCTS } from "@tbe/constants";
 import { v5 as uuidv5 } from "uuid";
 
 import type { ProductType } from "@/lib/constants/database";
@@ -110,6 +110,36 @@ export const listSubscriptionPlansFromDB =
         error: error instanceof Error ? error.message : String(error),
       });
       return { error: "Failed to list subscription plans" };
+    }
+  };
+
+/** Plans learners can buy for DSA Yatra and On-Campus, e.g. for the coupon picker. */
+export const getSellableOneTimePlansFromDB =
+  async (): Promise<DatabaseQueryResponseType> => {
+    try {
+      const plans = await SubscriptionPlan.find({
+        productType: { $in: ONE_TIME_ACCESS_PRODUCTS },
+        isActive: true,
+      })
+        .sort({ productType: 1, sortOrder: 1, planKey: 1 })
+        .select({
+          productType: 1,
+          planKey: 1,
+          displayName: 1,
+          amountInr: 1,
+          accessType: 1,
+          durationMonths: 1,
+          isActive: 1,
+        })
+        .lean();
+      return {
+        data: plans.filter((plan) => isSellablePlan(plan.productType, plan)),
+      };
+    } catch (error) {
+      logger.error("DB: getSellableOneTimePlansFromDB failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return { error: "Failed to list one-time plans" };
     }
   };
 

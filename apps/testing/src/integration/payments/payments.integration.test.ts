@@ -500,6 +500,42 @@ describe("Payments module (integration)", () => {
         "DSALIFE",
       ]);
     });
+
+    it("a coupon for the oncampus plan discounts On-Campus and is refused for DSA Yatra", async () => {
+      await seedOneTimePlan("ONCAMPUS", "oncampus", 1000);
+      await seedOneTimePlan("DSA_YATRA", "lifetime", 1000);
+      await Coupon.create({
+        code: "CAMPUS20",
+        description: "Campus partner",
+        discountPercentage: 20,
+        expiryDate: new Date(Date.now() + 7 * DAY_MS),
+        minimumAmount: 0,
+        createdBy: oid(),
+        applicableProducts: ["oncampus"],
+      });
+
+      const onCampus = await buy(
+        oid().toString(),
+        "ONCAMPUS",
+        "oncampus",
+        fakeGateway(),
+        "campus20",
+      );
+      expect(onCampus.amount).toBe(800);
+
+      expect(
+        await checkout(
+          oid().toString(),
+          "DSA_YATRA",
+          "lifetime",
+          fakeGateway(),
+          "CAMPUS20",
+        ),
+      ).toMatchObject({
+        ok: false,
+        message: "Coupon not applicable to this product",
+      });
+    });
   });
 
   describe("Cashfree webhook", () => {
