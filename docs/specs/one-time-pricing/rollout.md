@@ -43,7 +43,7 @@ pnpm --filter @tbe/api run seed:subscription-plans -- --env dev
 pnpm --filter @tbe/api run seed:subscription-plans -- --env prod --yes
 ```
 
-Seeding only adds or updates the plans in the file; it never deactivates plans that aren't listed. That's why the example lists On-Campus's old plans as inactive.
+Seeding only adds or updates the plans in the file; it never deactivates plans that aren't listed. That's why the example lists the old time-limited plans as inactive.
 
 ## Dev
 
@@ -57,6 +57,7 @@ Preconditions:
 2. **Admin → Pricing (Dev).** Do this right after the deploy: until `oncampus` exists, On-Campus pricing shows no plans.
    - DSA Yatra `lifetime`: ₹499, crossed out ₹1,999, one-time, active.
    - Create On-Campus `oncampus`: ₹1,199, crossed out ₹4,788, one-time, active, popular. Features: the old 12-month plan's list plus "Lifetime access".
+   - Deactivate DSA Yatra `3months` and `6months`.
    - Deactivate On-Campus `1months`, `3months`, `6months` and `12months`.
 3. **Admin → Coupons:** move On-Campus campus coupons from the old plan keys to "On-Campus · Lifetime" (`oncampus`).
 4. **Smoke checklist**, in Cashfree sandbox (below).
@@ -71,7 +72,7 @@ Preconditions:
 4. **Admin → Pricing (Prod):**
    - Set the final prices.
    - Create On-Campus `oncampus`.
-   - Deactivate On-Campus's four old plans.
+   - Deactivate DSA Yatra's two and On-Campus's four old time-limited plans.
    - Delete them after 24 hours, once any pending orders for them have expired.
 5. **Admin → Coupons:** move campus coupons to `oncampus`.
 6. **Optional:** if the business wants pricing hidden, switch off the Pricing Surface Site Setting (Site Settings work). Selling continues: locked content still leads to checkout.
@@ -87,7 +88,7 @@ Preconditions:
 ## Rollback
 
 - **Code:** revert the release. Access Records written by purchases, admin grants and the backfill are lifetime records, and the previous code still accepts them.
-- **Plans:** reactivate On-Campus's old plans in Admin → Pricing. This only matters if the code was rolled back; the new code ignores them.
+- **Plans:** reactivate the old time-limited plans in Admin → Pricing. This only matters if the code was rolled back; the new code ignores them.
 - **Grandfathering:** converted records keep their previous end date, so it can be restored if the business ever reverses this decision.
 
 ## Dev smoke checklist (Cashfree sandbox)
@@ -95,9 +96,9 @@ Preconditions:
 - [ ] A new learner buys On-Campus. The status page shows success, and aptitude, core subjects, the DSA section and premium interview sheets unlock.
 - [ ] A DSA Yatra owner buys On-Campus. Both products are unlocked.
 - [ ] An owner opens On-Campus pricing and sees "You own On-Campus". Opening the checkout link directly shows "You already own" with no pay button.
-- [ ] On-Campus checkout with `productId=3months` says the plan isn't available.
+- [ ] On-Campus checkout with `productId=3months` says the plan isn't available, and so does DSA Yatra checkout with `productId=6months`.
 - [ ] A campus coupon on `oncampus` discounts On-Campus checkout. The same code is rejected at DSA Yatra checkout.
-- [ ] A learner who bought a 1-month On-Campus plan before the change is still unlocked after the backfill.
+- [ ] Learners who bought a 1-month On-Campus plan or a 3-month DSA Yatra plan before the change are still unlocked after the backfill.
 - [ ] Signed out, the DSA grouped-by-topic listing returns no answers outside the free tier.
 - [ ] Prep Yatra pricing and checkout behave as before.
 
@@ -106,7 +107,7 @@ Preconditions:
 - [ ] **Pricing:**
   - plans are grouped by product
   - create, edit, switch on/off, and delete with confirmation
-  - "Not sellable" shows on the old On-Campus plans
+  - "Not sellable" shows on the old time-limited plans
   - validation messages appear
 - [ ] **Purchases → Payments:** filters, search by email and by order id, paging and total.
 - [ ] **Purchases → Access holders:**

@@ -37,20 +37,20 @@ graph LR
   S11 --> S12
 ```
 
-| #   | Slice                                                    | Type | Blocked by    |
-| --- | -------------------------------------------------------- | ---- | ------------- |
-| S1  | DSA Yatra and On-Campus become One-Time Products         | AFK  | #1412         |
-| S2  | Only one-time plans are sellable for One-Time Products   | AFK  | S1            |
-| S3  | Checkout tells owners they already own the product       | AFK  | S1            |
-| S4  | DSA grouped-by-topic listing respects the DSA paywall    | AFK  | #1412         |
-| S5  | One shared one-time pricing page                         | AFK  | S1            |
-| S6  | Admin Pricing page                                       | AFK  | S2            |
-| S7  | Admin Purchases page: Payments                           | AFK  | #1412         |
-| S8  | Access holders, admin grant and revoke                   | AFK  | S1, S7        |
-| S9  | Coupons can target the one-time plans                    | AFK  | S2            |
-| S10 | Backfill: grandfather On-Campus buyers and repair access | AFK  | none          |
-| S11 | Dev rollout                                              | HITL | S1–S10, #1412 |
-| S12 | Prod release and cleanup                                 | HITL | S11           |
+| #   | Slice                                                       | Type | Blocked by    |
+| --- | ----------------------------------------------------------- | ---- | ------------- |
+| S1  | DSA Yatra and On-Campus become One-Time Products            | AFK  | #1412         |
+| S2  | Only one-time plans are sellable for One-Time Products      | AFK  | S1            |
+| S3  | Checkout tells owners they already own the product          | AFK  | S1            |
+| S4  | DSA grouped-by-topic listing respects the DSA paywall       | AFK  | #1412         |
+| S5  | One shared one-time pricing page                            | AFK  | S1            |
+| S6  | Admin Pricing page                                          | AFK  | S2            |
+| S7  | Admin Purchases page: Payments                              | AFK  | #1412         |
+| S8  | Access holders, admin grant and revoke                      | AFK  | S1, S7        |
+| S9  | Coupons can target the one-time plans                       | AFK  | S2            |
+| S10 | Backfill: grandfather time-limited buyers and repair access | AFK  | none          |
+| S11 | Dev rollout                                                 | HITL | S1–S10, #1412 |
+| S12 | Prod release and cleanup                                    | HITL | S11           |
 
 ---
 
@@ -93,7 +93,7 @@ For DSA Yatra and On-Campus, a plan is sellable only if it is **active and one-t
 The example plan seed should describe the target catalog:
 
 - DSA Yatra `lifetime` and On-Campus `oncampus` as one-time plans
-- On-Campus's old `1months`, `3months`, `6months` and `12months` plans listed as inactive, because seeding never deactivates plans it isn't given
+- DSA Yatra's old `3months` and `6months` plans, and On-Campus's old `1months`, `3months`, `6months` and `12months` plans, listed as inactive, because seeding never deactivates plans it isn't given
 
 ### Acceptance criteria
 
@@ -256,7 +256,7 @@ The coupon form's product picker gets a Plans group listing the sellable plans o
 - [ ] The existing product groups (sheets, courses, projects, webinars) are unchanged.
 - [ ] Tests: the admin products endpoint returns the Plans group, and quotes apply or reject the coupon as above.
 
-## S10: Backfill: grandfather On-Campus buyers and repair access
+## S10: Backfill: grandfather time-limited buyers and repair access
 
 Type: AFK to build. Running it is part of S11 and S12. · Blocked by: none. It must be ready before #1412 reaches Prod. · User stories: 14, 15, 38, 39
 
@@ -264,7 +264,7 @@ Type: AFK to build. Running it is part of S11 and S12. · Blocked by: none. It m
 
 One script that can target local, dev or prod using the API's existing per-environment env files. It has a dry run and needs an explicit confirmation for production.
 
-- **Grandfathering:** gives every active On-Campus Access Record lifetime access. It keeps the start date, marks the source as "purchase" where it is missing, and remembers the previous end date so the change can be undone.
+- **Grandfathering:** gives every active DSA Yatra or On-Campus Access Record lifetime access. It keeps the start date, marks the source as "purchase" where it is missing, and remembers the previous end date so the change can be undone.
 - **Repair:** creates a lifetime Access Record (source "backfill", with the order reference) for every successful DSA Yatra or On-Campus purchase whose learner has no Access Record for that product.
 - **Safety:**
   - it never reactivates revoked records and never touches Prep Yatra
@@ -276,7 +276,7 @@ One script that can target local, dev or prod using the API's existing per-envir
 
 - [ ] A dry run prints counts and examples of records to convert and records to create, and writes nothing.
 - [ ] Production needs an explicit confirmation flag.
-- [ ] A real run converts active On-Campus Access Records to lifetime access and keeps their previous end date.
+- [ ] A real run converts active DSA Yatra and On-Campus Access Records to lifetime access and keeps their previous end date.
 - [ ] A real run creates one lifetime Access Record per learner and product for successful DSA Yatra and On-Campus purchases that have none.
 - [ ] Inactive (revoked) records are never reactivated. A learner with any record for the product gets no new one.
 - [ ] Prep Yatra records are untouched.
@@ -295,14 +295,14 @@ Follow the Dev section of [rollout.md](./rollout.md):
 2. In Admin → Pricing, set up the Dev plans:
    - DSA Yatra `lifetime` at ₹499 (crossed out ₹1,999)
    - create On-Campus `oncampus` at ₹1,199 (crossed out ₹4,788)
-   - deactivate On-Campus's four time-limited plans
+   - deactivate DSA Yatra's `3months` and `6months` and On-Campus's four time-limited plans
 3. Point campus coupons at `oncampus`.
 4. Run the smoke checklist in Cashfree sandbox, then sign off.
 
 ### Acceptance criteria
 
 - [ ] The backfill has run on Dev, and a second dry run shows zero changes.
-- [ ] The Dev catalog has exactly one sellable plan each for DSA Yatra and On-Campus, and the old On-Campus plans are inactive.
+- [ ] The Dev catalog has exactly one sellable plan each for DSA Yatra and On-Campus, and the old time-limited plans are inactive.
 - [ ] Campus coupons on Dev target `oncampus`.
 - [ ] Every item in the Dev smoke checklist passes.
 - [ ] Sign-off is recorded as a comment on PR #1426.
@@ -320,7 +320,7 @@ Follow the Prod section of [rollout.md](./rollout.md):
 3. In Admin → Pricing:
    - set the final Prod prices
    - create On-Campus `oncampus`
-   - deactivate the four old On-Campus plans, then delete them a day later
+   - deactivate the six old time-limited plans (two DSA Yatra, four On-Campus), then delete them a day later
 4. Point campus coupons at `oncampus`.
 5. If the business wants pricing hidden, switch off the Pricing Surface Site Setting.
 6. Run a real-money staff purchase and refund, then watch for errors for 48 hours.
@@ -328,7 +328,7 @@ Follow the Prod section of [rollout.md](./rollout.md):
 ### Acceptance criteria
 
 - [ ] The backfill ran in Prod before #1412 reached Prod. After this release it ran again with zero changes, or only new ones.
-- [ ] The Prod catalog has one sellable plan per product at final prices. The old On-Campus plans were deactivated, then deleted.
+- [ ] The Prod catalog has one sellable plan per product at final prices. The old time-limited plans were deactivated, then deleted.
 - [ ] Campus coupons target `oncampus`.
 - [ ] A staff purchase grants access. After a refund in Cashfree and a revoke with the refund reference, access is gone.
 - [ ] No new payment or access-granting errors for 48 hours, and no paid orders stuck without access.

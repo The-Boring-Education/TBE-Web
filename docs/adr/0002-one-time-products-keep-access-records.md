@@ -7,7 +7,7 @@ status: proposed
 DSA Yatra and On-Campus are sold as One-Time Products: one plan each, paid once, lifetime access. Unlike interview sheets and courses, their access is not inferred from a successful payment for a plan key; it is held in Access Records. We chose this for three reasons:
 
 - admins must be able to grant and revoke access without a payment
-- people who bought time-limited On-Campus plans must be grandfathered to lifetime access
+- people who bought time-limited DSA Yatra and On-Campus plans must be grandfathered to lifetime access
 - the On-Campus paywalls must not depend on which plan key a learner happened to buy
 
 The product catalog in code fixes each product's pricing model. The per-environment plan catalog only supplies prices and copy, so a time-limited plan left active can never sell lifetime access.

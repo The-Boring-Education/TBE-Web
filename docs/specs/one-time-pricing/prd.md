@@ -6,17 +6,17 @@ Status: proposed · Owner: @imsks · Tracked on PR #1426 · Depends on #1412 · 
 
 Learners pay for DSA Yatra and On-Campus in ways that don't match what we want to sell.
 
-- DSA Yatra promises "one-time payment, lifetime access", but its pricing page still says "Subscribe" and "Cancel anytime", and the server records a DSA purchase as a subscription.
+- DSA Yatra promises "one-time payment, lifetime access", but it also sells 3- and 6-month plans next to the lifetime one. Its pricing page still says "Subscribe" and "Cancel anytime", and the server records a DSA purchase as a subscription.
 - On-Campus sells four time-limited plans (1, 3, 6 and 12 months). Learners have to guess how long their placement season will last, campus coupons are tied to particular durations, and the copy talks about "duration-based access".
 - Admins can't see or change prices without running a script against each environment. They can't see who bought what, and they can't give or take away access when helping a learner, honouring a campus deal or processing a refund.
-- Once #1412 ships, time-limited On-Campus access really expires. Learners who bought a month of On-Campus in an earlier placement season would lose access, which is the opposite of the "pay once" story we want to tell.
+- Once #1412 ships, time-limited access really expires. Learners who bought a few months of DSA Yatra or On-Campus in an earlier placement season would lose access, which is the opposite of the "pay once" story we want to tell.
 
 ## Solution
 
 DSA Yatra and On-Campus each have one price, paid once, for lifetime access.
 
 - Each product's pricing page shows a single plan with a "pay once, keep it forever" message. Learners who already own the product see "You own this" instead of a buy button, and checkout refuses to charge them twice.
-- On-Campus's time-limited plans are retired. Everyone who already bought any On-Campus plan keeps access for life, and anyone whose past payment never turned into access gets it repaired.
+- Both products' time-limited plans are retired: DSA Yatra's 3 and 6 months, and On-Campus's 1, 3, 6 and 12 months. Everyone who already bought any of them keeps access for life, and anyone whose past payment never turned into access gets it repaired.
 - Admins get:
   - a Pricing page to set the price, crossed-out price, copy, features and whether a plan is active
   - a Purchases page listing every order and its status
@@ -44,7 +44,7 @@ Learner: after buying
 11. As an owner, I want the pricing page to show "You own this, go to dashboard" instead of a buy button, so that I don't pay twice by mistake.
 12. As an owner, I want checkout to tell me I already own the product and not charge me, so that I'm never charged twice.
 13. As an owner, I want my access never to expire, so that I can come back in any placement season.
-14. As a learner who bought a 1, 3, 6 or 12-month On-Campus plan earlier, I want lifetime access, so that I'm treated at least as well as someone buying today.
+14. As a learner who bought a time-limited DSA Yatra or On-Campus plan earlier, I want lifetime access, so that I'm treated at least as well as someone buying today.
 15. As a learner whose payment succeeded but who never got access, I want my access repaired, so that I get what I paid for.
 16. As a free learner, I want the free preview to stay as it is, so that I can try before I buy.
 17. As a free learner, I want lock banners and upsell prompts to say "unlock lifetime access" rather than "subscribe", so that every prompt matches the offer.
@@ -55,7 +55,7 @@ Admin: pricing
 19. As an admin, I want a Pricing page listing every plan grouped by product, so that I can see what each environment is selling.
 20. As an admin, I want to edit a plan's price, crossed-out price, name, description and features, so that I can change pricing without a release.
 21. As an admin, I want to create the On-Campus one-time plan from the Admin UI, so that rollout doesn't need scripts.
-22. As an admin, I want to deactivate a plan, so that I can retire On-Campus's old time-limited plans.
+22. As an admin, I want to deactivate a plan, so that I can retire the old time-limited plans.
 23. As an admin, I want to confirm before deleting a plan, so that I don't remove one by accident.
 24. As an admin, I want plans that learners can't buy flagged "Not sellable", so that an active-looking plan doesn't mislead me.
 25. As an admin, I want to point a coupon at the DSA Yatra or On-Campus plan from the coupon form, so that campus deals keep working after the switch.
@@ -140,7 +140,7 @@ Business and engineering
 **Backfill**
 
 - One script that can target local, dev or prod using the API's existing per-environment env files. It has a dry run, needs an explicit confirmation for production, and running it twice changes nothing.
-- It gives every active On-Campus Access Record lifetime access, keeping the start date and remembering the previous end date so the change can be undone.
+- It gives every active DSA Yatra and On-Campus Access Record lifetime access, keeping the start date and remembering the previous end date so the change can be undone.
 - For every successful DSA Yatra or On-Campus purchase whose learner has no Access Record for that product, it creates a lifetime Access Record with source "backfill" and the order reference.
 - It never reactivates revoked records and never touches Prep Yatra.
 - It works with both today's code and #1412, so it can run in Prod before #1412 is released there.
@@ -148,7 +148,7 @@ Business and engineering
 **Rollout**
 
 - No new environment variables. Each environment's plan catalog is the switch.
-- Dev first, then Prod after sign-off. On-Campus's time-limited plans are retired in each environment's Admin UI.
+- Dev first, then Prod after sign-off. Both products' time-limited plans are retired in each environment's Admin UI.
 - Hiding the Pricing Surface in Prod is a separate Site Setting, owned by the Site Settings work.
 
 ## Testing Decisions
@@ -190,28 +190,33 @@ Prior art: #1412's payments integration suite and signed-token route tests, the 
 
 The work ships as 12 thin slices. Each one's full scope and acceptance criteria are in [slices.md](./slices.md), and progress is ticked on PR #1426. There are no GitHub issues for them.
 
-| #   | Slice                                                                                                                               | Type | Blocked by    |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------- |
-| S1  | [DSA Yatra and On-Campus become One-Time Products](./slices.md#s1-dsa-yatra-and-on-campus-become-one-time-products)                 | AFK  | #1412         |
-| S2  | [Only one-time plans are sellable for One-Time Products](./slices.md#s2-only-one-time-plans-are-sellable-for-one-time-products)     | AFK  | S1            |
-| S3  | [Checkout tells owners they already own the product](./slices.md#s3-checkout-tells-owners-they-already-own-the-product)             | AFK  | S1            |
-| S4  | [DSA grouped-by-topic listing respects the DSA paywall](./slices.md#s4-dsa-grouped-by-topic-listing-respects-the-dsa-paywall)       | AFK  | #1412         |
-| S5  | [One shared one-time pricing page](./slices.md#s5-one-shared-one-time-pricing-page)                                                 | AFK  | S1            |
-| S6  | [Admin Pricing page](./slices.md#s6-admin-pricing-page)                                                                             | AFK  | S2            |
-| S7  | [Admin Purchases page: Payments](./slices.md#s7-admin-purchases-page-payments)                                                      | AFK  | #1412         |
-| S8  | [Access holders, admin grant and revoke](./slices.md#s8-access-holders-admin-grant-and-revoke)                                      | AFK  | S1, S7        |
-| S9  | [Coupons can target the one-time plans](./slices.md#s9-coupons-can-target-the-one-time-plans)                                       | AFK  | S2            |
-| S10 | [Backfill: grandfather On-Campus buyers and repair access](./slices.md#s10-backfill-grandfather-on-campus-buyers-and-repair-access) | AFK  | none          |
-| S11 | [Dev rollout](./slices.md#s11-dev-rollout)                                                                                          | HITL | S1–S10, #1412 |
-| S12 | [Prod release and cleanup](./slices.md#s12-prod-release-and-cleanup)                                                                | HITL | S11           |
+| #   | Slice                                                                                                                                     | Type | Blocked by    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------- |
+| S1  | [DSA Yatra and On-Campus become One-Time Products](./slices.md#s1-dsa-yatra-and-on-campus-become-one-time-products)                       | AFK  | #1412         |
+| S2  | [Only one-time plans are sellable for One-Time Products](./slices.md#s2-only-one-time-plans-are-sellable-for-one-time-products)           | AFK  | S1            |
+| S3  | [Checkout tells owners they already own the product](./slices.md#s3-checkout-tells-owners-they-already-own-the-product)                   | AFK  | S1            |
+| S4  | [DSA grouped-by-topic listing respects the DSA paywall](./slices.md#s4-dsa-grouped-by-topic-listing-respects-the-dsa-paywall)             | AFK  | #1412         |
+| S5  | [One shared one-time pricing page](./slices.md#s5-one-shared-one-time-pricing-page)                                                       | AFK  | S1            |
+| S6  | [Admin Pricing page](./slices.md#s6-admin-pricing-page)                                                                                   | AFK  | S2            |
+| S7  | [Admin Purchases page: Payments](./slices.md#s7-admin-purchases-page-payments)                                                            | AFK  | #1412         |
+| S8  | [Access holders, admin grant and revoke](./slices.md#s8-access-holders-admin-grant-and-revoke)                                            | AFK  | S1, S7        |
+| S9  | [Coupons can target the one-time plans](./slices.md#s9-coupons-can-target-the-one-time-plans)                                             | AFK  | S2            |
+| S10 | [Backfill: grandfather time-limited buyers and repair access](./slices.md#s10-backfill-grandfather-time-limited-buyers-and-repair-access) | AFK  | none          |
+| S11 | [Dev rollout](./slices.md#s11-dev-rollout)                                                                                                | HITL | S1–S10, #1412 |
+| S12 | [Prod release and cleanup](./slices.md#s12-prod-release-and-cleanup)                                                                      | HITL | S11           |
 
 ## Further Notes
 
 - **Dependencies:** #1412 must be merged before the slices start (the backfill is the exception). The Pricing Surface Site Setting is only needed if the business wants pricing hidden in Prod.
-- **Release gate:** run the backfill in Prod before #1412 is released to Prod. Otherwise learners whose On-Campus period has ended, and anyone whose payment never became access, lose access at deploy.
+- **Release gate:** run the backfill in Prod before #1412 is released to Prod. Otherwise learners whose DSA Yatra or On-Campus period has ended, and anyone whose payment never became access, lose access at deploy.
 - **Dev prices are placeholders:** DSA Yatra ₹499 (crossed out ₹1,999) and On-Campus ₹1,199 (crossed out ₹4,788). Final Prod prices are set in the Admin UI at release.
+- **Live catalog on 2026-12-06 (same on Dev and Prod):**
+  - DSA Yatra: `3months` ₹499, `6months` ₹999, `lifetime` ₹1,399 (crossed out ₹2,999)
+  - On-Campus: `1months` ₹199, `3months` ₹499, `6months` ₹999, `12months` ₹1,399 (crossed out ₹2,999)
+  - Prep Yatra: no plans
 - **Decisions made while the owner was away (to review on the spec PR):**
   - building on #1412
   - the backfill release gate
-  - "remove pricing from Prod" means retiring On-Campus's old plans here; hiding the Pricing Surface is left to the Site Settings work
+  - "remove pricing from Prod" means retiring the old plans here; hiding the Pricing Surface is left to the Site Settings work
   - Access Records alone decide access
+  - DSA Yatra's 3- and 6-month plans are retired as well, and their buyers are grandfathered like On-Campus's (found in the live catalog during implementation)

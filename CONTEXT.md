@@ -99,7 +99,7 @@ A Plan learners can see and buy right now. It must be active and, for a One-Time
 _Avoid_: Live plan
 
 **Retired Plan**:
-A Plan taken off sale for good, such as On-Campus's old 1, 3, 6 and 12-month Plans. Learners who bought it keep their access.
+A Plan taken off sale for good, such as DSA Yatra's old 3 and 6-month Plans and On-Campus's old 1, 3, 6 and 12-month Plans. Learners who bought it keep their access.
 _Avoid_: "Removing pricing" (that means hiding the Pricing Surface)
 
 **Purchase**:
@@ -134,7 +134,7 @@ An admin ending a learner's Access Records for a product, always with a note (fo
 _Avoid_: Refund (refunds happen in the payment gateway), ban
 
 **Grandfathering**:
-Giving Lifetime Access to everyone who bought a time-limited On-Campus Plan before On-Campus became a One-Time Product.
+Giving Lifetime Access to everyone who bought a time-limited DSA Yatra or On-Campus Plan before the product became a One-Time Product.
 _Avoid_: Migration
 
 ## Relationships
@@ -163,5 +163,5 @@ _Avoid_: Migration
 
 - "Leaderboard points" was used for both lifetime totals (legacy `/gamification/leaderboard` route) and period sums — resolved: rankings use **Period Score** only; **Lifetime Points** are never ranked in v1.
 - "Subscription" was used for every paid app (DSA Yatra, On-Campus, Prep Yatra). Resolved: only Prep Yatra is a **Subscription Product**; DSA Yatra and On-Campus are **One-Time Products** whose access lives in **Access Records**.
-- "Remove pricing" was used both for hiding the pricing pages and for taking On-Campus's old Plans off sale. Resolved: taking a Plan off sale is **Retiring** it; "remove pricing" only ever means hiding the Pricing Surface, and selling continues.
+- "Remove pricing" was used both for hiding the pricing pages and for taking the old time-limited Plans off sale. Resolved: taking a Plan off sale is **Retiring** it; "remove pricing" only ever means hiding the Pricing Surface, and selling continues.
 - "Lifetime" appears in **Lifetime Points** (gamification) and **Lifetime Access** (payments). The two are unrelated; always say which one you mean.
