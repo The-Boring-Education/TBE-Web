@@ -1,5 +1,6 @@
 import { PRODUCT_CATALOG } from "@tbe/constants";
 
+import { LIFETIME_EXPIRY } from "@/lib/constants/database";
 import {
   createSubscriptionForOrderInDB,
   enrollInACourse,
@@ -14,7 +15,7 @@ import { getPYSubscriptionFeaturesByType } from "@/lib/utils";
 
 export type FulfillmentResult = { ok: true } | { ok: false; error: string };
 
-export const LIFETIME_EXPIRY = new Date("2099-12-31T00:00:00.000Z");
+export { LIFETIME_EXPIRY };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

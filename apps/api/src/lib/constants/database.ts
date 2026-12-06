@@ -115,6 +115,9 @@ export const ACCESS_RECORD_SOURCES = [
 ] as const;
 export type AccessRecordSource = (typeof ACCESS_RECORD_SOURCES)[number];
 
+/** End date stored on Access Records that never end. */
+export const LIFETIME_EXPIRY = new Date("2099-12-31T00:00:00.000Z");
+
 export const APPLICATION_STATUS = [
   "Screening",
   "Interviewing",

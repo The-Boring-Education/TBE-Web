@@ -732,6 +732,7 @@ export interface PrepYatraSubscriptionModel extends Document {
   orderId?: string;
   planKey?: string;
   source?: AccessRecordSource;
+  grandfatheredFromExpiry?: Date;
   amount: number;
   duration: number;
   startDate: Date;

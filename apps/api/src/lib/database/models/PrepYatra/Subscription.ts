@@ -36,6 +36,10 @@ const SubscriptionSchema = new Schema<PrepYatraSubscriptionModel>(
       type: String,
       enum: ACCESS_RECORD_SOURCES,
     },
+    /** End date this record had before it was grandfathered to Lifetime Access. */
+    grandfatheredFromExpiry: {
+      type: Date,
+    },
     amount: {
       type: Number,
       required: [true, "Amount is required"],
