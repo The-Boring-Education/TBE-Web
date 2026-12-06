@@ -1,0 +1,464 @@
+/**
+ * Payments module (integration, in-memory MongoDB): order settlement is
+ * idempotent and order-independent, fulfillment runs once per order, coupon
+ * limits are counted, subscriptions follow the plan in the database and expire,
+ * and premium sheet answers are only served to buyers.
+ */
+import { vi } from "vitest";
+
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_PLATFORM_URL = "https://platform.test";
+  process.env.CASHFREE_SECRET_KEY = "cf_test_secret";
+});
+
+import {
+  Coupon,
+  Payment,
+  Subscription,
+  SubscriptionPlan,
+} from "@api/lib/database/models";
+import { checkPaymentStatusFromDB } from "@api/lib/database/queries/payment";
+import {
+  applyInterviewSheetPaywall,
+  LIFETIME_EXPIRY,
+  type PaymentGateway,
+  refreshOrder,
+  settleOrder,
+  startCheckout,
+} from "@api/lib/services/payment";
+import {
+  cashfreeGateway,
+  signCashfreeWebhook,
+} from "@api/lib/services/payment/cashfree";
+import mongoose from "mongoose";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { clearCollections, oid, startMongo } from "../leaderboard/mongo";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type FakeGateway = PaymentGateway & { checkouts: number };
+
+const fakeGateway = (): FakeGateway => {
+  const gateway: FakeGateway = {
+    name: "FAKE",
+    checkouts: 0,
+    createCheckout: async ({ orderId }) => {
+      gateway.checkouts += 1;
+      return {
+        ok: true,
+        paymentSessionId: `session_${orderId}`,
+        paymentLink: `https://pay.test/${orderId}`,
+      };
+    },
+    fetchOrderOutcome: async () => "SUCCESS",
+    readWebhook: () => ({ kind: "ignored" }),
+  };
+  return gateway;
+};
+
+const seedPlan = (
+  productType: string,
+  planKey: string,
+  durationMonths: number,
+  amountInr = 499,
+) =>
+  SubscriptionPlan.create({ productType, planKey, durationMonths, amountInr });
+
+const seedCoupon = (
+  code: string,
+  discountPercentage: number,
+  maxUsage?: number,
+) =>
+  Coupon.create({
+    code,
+    description: code,
+    discountPercentage,
+    expiryDate: new Date(Date.now() + 7 * DAY_MS),
+    minimumAmount: 0,
+    createdBy: oid(),
+    ...(maxUsage && { maxUsage }),
+  });
+
+const checkout = (
+  userId: string,
+  productType: "ONCAMPUS" | "PREPYATRA" | "GENERAL",
+  productId: string,
+  gateway: PaymentGateway = fakeGateway(),
+  couponCode?: string,
+) =>
+  startCheckout(
+    {
+      userId,
+      productType,
+      productId,
+      couponCode,
+      customer: { name: "Priya", email: "priya@example.com" },
+    },
+    gateway,
+  );
+
+const buy = async (...args: Parameters<typeof checkout>) => {
+  const result = await checkout(...args);
+  if (!result.ok) throw new Error(result.message);
+  return result;
+};
+
+const subscriptionsOf = (userId: string) =>
+  Subscription.find({ userId }).sort({ expiryDate: 1 }).lean();
+
+const hasAccess = async (
+  userId: string,
+  productId: string,
+  productType: string,
+) =>
+  (await checkPaymentStatusFromDB(userId, productId, productType)).data
+    ?.purchased === true;
+
+describe("Payments module (integration)", () => {
+  let stop: () => Promise<void>;
+
+  beforeAll(async () => {
+    stop = await startMongo("payments");
+    // Unique indexes (one payment per order id, one subscription per order) are part of the contract.
+    await Promise.all(
+      [Payment, Subscription, SubscriptionPlan, Coupon].map((model) =>
+        model.syncIndexes(),
+      ),
+    );
+  }, 180_000);
+
+  afterAll(async () => stop?.(), 30_000);
+
+  beforeEach(async () => clearCollections());
+
+  it("a late FAILED event never downgrades a paid order", async () => {
+    const userId = oid().toString();
+    await seedPlan("ONCAMPUS", "3months", 3);
+    const { orderId } = await buy(userId, "ONCAMPUS", "3months");
+
+    await settleOrder({ orderId, outcome: "SUCCESS", gatewayPaymentId: "p2" });
+    await settleOrder({ orderId, outcome: "FAILED", gatewayPaymentId: "p1" });
+
+    expect((await Payment.findOne({ orderId }).lean())?.status).toBe("SUCCESS");
+    expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(true);
+  });
+
+  it("a failed attempt can still be followed by a successful one", async () => {
+    const userId = oid().toString();
+    await seedPlan("ONCAMPUS", "1months", 1);
+    const { orderId } = await buy(userId, "ONCAMPUS", "1months");
+
+    await settleOrder({ orderId, outcome: "FAILED" });
+    expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(false);
+
+    await settleOrder({ orderId, outcome: "SUCCESS" });
+    expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(true);
+  });
+
+  it("concurrent webhook and status-page settlement fulfil once and count the coupon once", async () => {
+    const userId = oid().toString();
+    await seedPlan("PREPYATRA", "3months", 3, 1000);
+    const coupon = await seedCoupon("HALF", 50, 10);
+    const { orderId, amount } = await buy(
+      userId,
+      "PREPYATRA",
+      "3months",
+      fakeGateway(),
+      "half",
+    );
+    expect(amount).toBe(500);
+
+    await Promise.all(
+      [1, 2, 3].map(() => settleOrder({ orderId, outcome: "SUCCESS" })),
+    );
+
+    expect(await Subscription.countDocuments({ userId })).toBe(1);
+    expect((await Coupon.findById(coupon._id).lean())?.currentUsage).toBe(1);
+    expect((await Payment.findOne({ orderId }).lean())?.fulfillmentStatus).toBe(
+      "DONE",
+    );
+  });
+
+  it("stops selling a coupon once its usage limit is reached", async () => {
+    await seedPlan("ONCAMPUS", "1months", 1, 199);
+    await seedCoupon("ONCE", 10, 1);
+    const first = await buy(
+      oid().toString(),
+      "ONCAMPUS",
+      "1months",
+      fakeGateway(),
+      "ONCE",
+    );
+    await settleOrder({ orderId: first.orderId, outcome: "SUCCESS" });
+
+    const second = await checkout(
+      oid().toString(),
+      "ONCAMPUS",
+      "1months",
+      fakeGateway(),
+      "ONCE",
+    );
+    expect(second).toMatchObject({ ok: false, reason: "INVALID" });
+  });
+
+  it("takes the subscription length from the plan in the database, whatever the plan key's case", async () => {
+    const userId = oid().toString();
+    await seedPlan("ONCAMPUS", "quarterly", 3);
+    const { orderId } = await buy(userId, "ONCAMPUS", "Quarterly");
+    await settleOrder({ orderId, outcome: "SUCCESS" });
+
+    const [subscription] = await subscriptionsOf(userId);
+    const days =
+      (subscription.expiryDate.getTime() - subscription.startDate.getTime()) /
+      DAY_MS;
+    expect(Math.round(days)).toBe(90);
+    expect(subscription.orderId).toBe(orderId);
+  });
+
+  it("a 0-month plan is lifetime access", async () => {
+    const userId = oid().toString();
+    await seedPlan("PREPYATRA", "lifetime", 0);
+    const { orderId } = await buy(userId, "PREPYATRA", "lifetime");
+    await settleOrder({ orderId, outcome: "SUCCESS" });
+
+    const [subscription] = await subscriptionsOf(userId);
+    expect(subscription.expiryDate.toISOString()).toBe(
+      LIFETIME_EXPIRY.toISOString(),
+    );
+    expect(subscription.type).toBe("Lifetime");
+  });
+
+  it("renewing early adds the new period after the current one", async () => {
+    const userId = oid().toString();
+    await seedPlan("ONCAMPUS", "1months", 1);
+    for (let i = 0; i < 2; i += 1) {
+      const { orderId } = await buy(userId, "ONCAMPUS", "1months");
+      await settleOrder({ orderId, outcome: "SUCCESS" });
+    }
+
+    const [first, second] = await subscriptionsOf(userId);
+    expect(second.startDate.getTime()).toBe(first.expiryDate.getTime());
+  });
+
+  it("an active plan for one product never swallows a purchase of another", async () => {
+    const userId = oid().toString();
+    await seedPlan("ONCAMPUS", "3months", 3);
+    await seedPlan("PREPYATRA", "3months", 3);
+    for (const productType of ["ONCAMPUS", "PREPYATRA"] as const) {
+      const { orderId } = await buy(userId, productType, "3months");
+      await settleOrder({ orderId, outcome: "SUCCESS" });
+    }
+
+    expect(await hasAccess(userId, "prepyatra", "PREPYATRA")).toBe(true);
+    expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(true);
+  });
+
+  it("an expired subscription no longer grants access", async () => {
+    const userId = oid().toString();
+    await Subscription.create({
+      userId,
+      productType: "ONCAMPUS",
+      type: "3Months",
+      amount: 199,
+      duration: 1,
+      startDate: new Date(Date.now() - 40 * DAY_MS),
+      expiryDate: new Date(Date.now() - 10 * DAY_MS),
+      isActive: true,
+    });
+
+    expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(false);
+  });
+
+  it("an older abandoned order does not hide a later successful one", async () => {
+    const userId = oid().toString();
+    await seedPlan("GENERAL", "workshop", 0, 99);
+    await buy(userId, "GENERAL", "workshop"); // abandoned, stays PENDING
+    const paid = await buy(userId, "GENERAL", "workshop");
+    await settleOrder({ orderId: paid.orderId, outcome: "SUCCESS" });
+
+    expect(await hasAccess(userId, "workshop", "GENERAL")).toBe(true);
+  });
+
+  it("refuses to sell a one-time product the buyer already owns", async () => {
+    const userId = oid().toString();
+    await seedPlan("GENERAL", "workshop", 0, 99);
+    const { orderId } = await buy(userId, "GENERAL", "workshop");
+    await settleOrder({ orderId, outcome: "SUCCESS" });
+
+    const gateway = fakeGateway();
+    expect(
+      await checkout(userId, "GENERAL", "workshop", gateway),
+    ).toMatchObject({ ok: false, reason: "ALREADY_OWNED" });
+    expect(gateway.checkouts).toBe(0);
+  });
+
+  it("a 100% coupon completes the order without the gateway", async () => {
+    const userId = oid().toString();
+    await seedPlan("ONCAMPUS", "1months", 1, 199);
+    await seedCoupon("FREE", 100);
+    const gateway = fakeGateway();
+
+    const result = await buy(userId, "ONCAMPUS", "1months", gateway, "FREE");
+
+    expect(result).toMatchObject({ ok: true, free: true, amount: 0 });
+    expect(gateway.checkouts).toBe(0);
+    expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(true);
+  });
+
+  it("retries a failed fulfillment when the buyer revisits the status page", async () => {
+    const userId = oid().toString();
+    const plan = await seedPlan("ONCAMPUS", "6months", 6);
+    const { orderId } = await buy(userId, "ONCAMPUS", "6months");
+    await plan.deleteOne(); // fulfillment cannot find the plan terms
+
+    await settleOrder({ orderId, outcome: "SUCCESS" });
+    let payment = await Payment.findOne({ orderId });
+    expect(payment?.fulfillmentStatus).toBe("FAILED");
+    expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(false);
+
+    await seedPlan("ONCAMPUS", "6months", 6);
+    await refreshOrder(payment!, fakeGateway());
+
+    payment = await Payment.findOne({ orderId });
+    expect(payment?.fulfillmentStatus).toBe("DONE");
+    expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(true);
+  });
+
+  it("never re-fulfils payments that succeeded before fulfillment tracking", async () => {
+    const userId = oid().toString();
+    await seedPlan("ONCAMPUS", "3months", 3);
+    await Payment.create({
+      user: userId,
+      productId: "3months",
+      productType: "ONCAMPUS",
+      amount: 449,
+      orderId: "order_legacy",
+      status: "SUCCESS",
+    });
+
+    await settleOrder({ orderId: "order_legacy", outcome: "SUCCESS" });
+
+    expect(await Subscription.countDocuments({ userId })).toBe(0);
+  });
+
+  it("asks the gateway when the webhook has not arrived yet", async () => {
+    const userId = oid().toString();
+    await seedPlan("ONCAMPUS", "1months", 1);
+    const { orderId } = await buy(userId, "ONCAMPUS", "1months");
+    const pending = await Payment.findOne({ orderId });
+
+    const refreshed = await refreshOrder(pending!, fakeGateway());
+
+    expect(refreshed.status).toBe("SUCCESS");
+    expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(true);
+  });
+
+  describe("Cashfree webhook", () => {
+    const body = (paymentStatus: string, type = "PAYMENT_SUCCESS_WEBHOOK") =>
+      JSON.stringify({
+        type,
+        data: {
+          order: { order_id: "order_1" },
+          payment: { payment_status: paymentStatus, cf_payment_id: 42 },
+        },
+      });
+    const signed = (raw: string) => ({
+      "x-webhook-timestamp": "1700000000",
+      "x-webhook-signature": signCashfreeWebhook(
+        raw,
+        "1700000000",
+        "cf_test_secret",
+      ),
+    });
+
+    it("accepts a correctly signed payment event", () => {
+      const raw = body("SUCCESS");
+      expect(cashfreeGateway.readWebhook(raw, signed(raw))).toEqual({
+        kind: "payment",
+        event: {
+          orderId: "order_1",
+          outcome: "SUCCESS",
+          gatewayPaymentId: "42",
+        },
+      });
+    });
+
+    it("rejects a body that was changed after signing", () => {
+      const headers = signed(body("FAILED"));
+      expect(
+        cashfreeGateway.readWebhook(body("SUCCESS"), headers),
+      ).toMatchObject({ kind: "unauthorized" });
+    });
+
+    it("treats a dropped attempt as a failed attempt", () => {
+      const raw = body("USER_DROPPED", "PAYMENT_USER_DROPPED_WEBHOOK");
+      expect(cashfreeGateway.readWebhook(raw, signed(raw))).toMatchObject({
+        kind: "payment",
+        event: { outcome: "FAILED" },
+      });
+    });
+
+    it("acknowledges refund events instead of failing them", () => {
+      const raw = JSON.stringify({
+        type: "REFUND_STATUS_WEBHOOK",
+        data: { refund: { refund_id: "r1" } },
+      });
+      expect(cashfreeGateway.readWebhook(raw, signed(raw))).toEqual({
+        kind: "ignored",
+      });
+    });
+  });
+
+  describe("premium sheet paywall", () => {
+    const premiumSheet = () => ({
+      _id: new mongoose.Types.ObjectId(),
+      isPremium: true,
+      questions: Array.from({ length: 10 }, (_, i) => ({
+        title: `Q${i}`,
+        answer: `A${i}`,
+        content: { markdownContent: `M${i}` },
+      })),
+    });
+
+    it("hides answers past the free preview from anonymous viewers", async () => {
+      const view = await applyInterviewSheetPaywall(premiumSheet(), null);
+
+      expect(view.hasAccess).toBe(false);
+      expect(view.questions?.filter((q) => q.answer).length).toBe(3);
+      expect(view.questions?.[9]).toMatchObject({
+        isLocked: true,
+        answer: "",
+        content: { markdownContent: "" },
+      });
+    });
+
+    it("serves the full sheet to a buyer and to an OnCampus subscriber", async () => {
+      const sheet = premiumSheet();
+      const buyer = oid().toString();
+      await Payment.create({
+        user: buyer,
+        productId: String(sheet._id),
+        productType: "INTERVIEW_SHEET",
+        amount: 299,
+        orderId: "order_sheet",
+        status: "SUCCESS",
+      });
+      const subscriber = oid().toString();
+      await Subscription.create({
+        userId: subscriber,
+        productType: "ONCAMPUS",
+        type: "5Months",
+        amount: 449,
+        duration: 3,
+        expiryDate: new Date(Date.now() + 30 * DAY_MS),
+      });
+
+      for (const viewer of [buyer, subscriber]) {
+        const view = await applyInterviewSheetPaywall(sheet, viewer);
+        expect(view.hasAccess).toBe(true);
+        expect(view.questions?.[9].answer).toBe("A9");
+      }
+    });
+  });
+});
