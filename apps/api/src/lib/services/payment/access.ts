@@ -1,7 +1,21 @@
+import { PRODUCT_CATALOG } from "@tbe/constants";
+
+import type { ProductType } from "@/lib/constants/database";
 import { checkPaymentStatusFromDB } from "@/lib/database";
 
 /** Share of a premium sheet that stays readable without paying (the OnCampus preview). */
 export const PREMIUM_SHEET_FREE_PREVIEW_RATIO = 0.3;
+
+/** A one-time product can't be bought again while the buyer owns it. */
+export const ownsOneTimeProduct = async (
+  userId: string,
+  productType: ProductType,
+  productId: string,
+): Promise<boolean> => {
+  if (PRODUCT_CATALOG[productType].accessType !== "ONE_TIME") return false;
+  const owned = await checkPaymentStatusFromDB(userId, productId, productType);
+  return owned.data?.purchased === true;
+};
 
 /** A premium interview sheet unlocks with its own purchase or an OnCampus subscription. */
 export const hasInterviewSheetAccess = async (

@@ -8,7 +8,7 @@ import {
   routes,
 } from '@tbe/constants';
 import { useCashfreePayment, useUser } from '@tbe/hooks';
-import { sendRequest } from '@tbe/utils';
+import { resolvePaymentSuccessContinueHref, sendRequest } from '@tbe/utils';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -73,6 +73,7 @@ const CheckoutPage = () => {
 
   const {
     quote,
+    alreadyOwned,
     quoteError,
     couponApplyError,
     isQuoting,
@@ -108,6 +109,16 @@ const CheckoutPage = () => {
       ? window.location.pathname + window.location.search
       : routes.checkout,
   )}`;
+
+  const ownedContinueHref = useMemo(
+    () =>
+      resolvePaymentSuccessContinueHref({
+        nextQuery: nextPath,
+        productType,
+        platformFallbackPath: routes.user.dashboard,
+      }),
+    [nextPath, productType],
+  );
 
   const setCouponInUrl = useCallback(
     (code: string | null) => {
@@ -435,6 +446,40 @@ const CheckoutPage = () => {
                     />
                   )}
                 </Link>
+              </div>
+            ) : alreadyOwned ? (
+              <div
+                className='space-y-3 py-1 text-center'
+                data-testid='checkout-already-owned'
+              >
+                <Text
+                  level='p'
+                  className={`text-sm font-semibold ${isDark ? 'text-zinc-100' : 'text-slate-900'}`}
+                >
+                  You already own {productLabel}
+                </Text>
+                <Text
+                  level='p'
+                  className={`text-[11px] leading-relaxed ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}
+                >
+                  Your access never expires, so there is nothing to pay.
+                </Text>
+                <a href={ownedContinueHref} className='block'>
+                  {isDark ? (
+                    <span
+                      className='block w-full py-2 px-4 text-xs font-semibold rounded-lg text-white transition-all duration-200 active:scale-[0.98] cursor-pointer'
+                      style={{ backgroundColor: '#FF5757' }}
+                    >
+                      Go to dashboard
+                    </span>
+                  ) : (
+                    <Button
+                      text='Go to dashboard'
+                      variant='PRIMARY'
+                      className='w-full py-2 text-xs'
+                    />
+                  )}
+                </a>
               </div>
             ) : (
               <form className='space-y-2' onSubmit={onSubmitPay}>
