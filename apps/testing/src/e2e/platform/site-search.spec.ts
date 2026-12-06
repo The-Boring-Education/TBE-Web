@@ -63,8 +63,63 @@ const mockSiteSearchApis = async (page: Page, siteSearch: boolean) => {
   });
 };
 
+const courseProps = (slug: string, name: string) => ({
+  slug: `/shiksha/${slug}`,
+  meta: "",
+  seoMeta: {
+    title: `${name} | Shiksha | The Boring Education`,
+    siteName: "Shiksha The Boring Education",
+    description: `${name} on Shiksha`,
+    url: `/shiksha/${slug}`,
+    keywords: name,
+    type: "website",
+    robots: "follow, index",
+    image: "/images/og.png",
+    author: "The Boring Education Team",
+    publisher: "The Boring Education",
+  },
+  course: {
+    _id: `course-${slug}`,
+    name,
+    slug,
+    isEnrolled: false,
+    chapters: [
+      {
+        _id: `chapter-${slug}`,
+        name: `${name}: first steps`,
+        isCompleted: false,
+      },
+    ],
+  },
+});
+
+const COURSE_PAGE_PROPS: Record<string, ReturnType<typeof courseProps>> = {
+  "javascript-basics": courseProps("javascript-basics", "JavaScript Basics"),
+  "javascript-masterclass": courseProps(
+    "javascript-masterclass",
+    "JavaScript Masterclass",
+  ),
+};
+
+/**
+ * Same-app results navigate client-side, so course pages load their props from
+ * `/_next/data`; serving them here makes the destination independent of the API.
+ */
+const mockCoursePages = async (page: Page) => {
+  await page.route(/\/_next\/data\/[^/]+\/shiksha\/([^/?]+)\.json/, (route) => {
+    const slug = /\/shiksha\/([^/?]+)\.json/.exec(route.request().url())?.[1];
+    const pageProps = slug ? COURSE_PAGE_PROPS[slug] : undefined;
+    return pageProps
+      ? route.fulfill({ json: { pageProps, __N_SSP: true } })
+      : route.continue();
+  });
+};
+
 const searchDialog = (page: Page) =>
   page.getByRole("dialog", { name: "Search TBE" });
+
+const courseHeading = (page: Page, name: string) =>
+  page.getByRole("heading", { name: `Master ${name}` });
 
 test.describe("Site Search", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -73,6 +128,7 @@ test.describe("Site Search", () => {
     platformPage: page,
   }) => {
     await mockSiteSearchApis(page, true);
+    await mockCoursePages(page);
     await page.goto("/shiksha");
 
     await page.getByRole("button", { name: "Search TBE" }).click();
@@ -106,12 +162,20 @@ test.describe("Site Search", () => {
     await page.keyboard.press("ArrowUp");
     await expect(firstResult).toHaveAttribute("aria-selected", "true");
 
-    const navigation = page.waitForRequest((request) =>
-      request.url().includes("/shiksha/javascript-basics"),
-    );
     await page.keyboard.press("Enter");
-    await navigation;
+    await expect(page).toHaveURL(/\/shiksha\/javascript-basics$/);
     await expect(searchDialog(page)).toBeHidden();
+    await expect(courseHeading(page, "JavaScript Basics")).toBeVisible();
+
+    // Another course reuses the same page component; it must show the new course, not the previous one.
+    await page.keyboard.press("ControlOrMeta+K");
+    await page
+      .getByPlaceholder("Search courses, chapters, DSA questions…")
+      .fill("java");
+    await premiumResult.click();
+    await expect(page).toHaveURL(/\/shiksha\/javascript-masterclass$/);
+    await expect(courseHeading(page, "JavaScript Masterclass")).toBeVisible();
+    await expect(courseHeading(page, "JavaScript Basics")).toHaveCount(0);
   });
 
   test("stays hidden when Site Search is switched off", async ({

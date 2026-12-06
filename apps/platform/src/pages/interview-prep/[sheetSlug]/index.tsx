@@ -50,6 +50,10 @@ const SheetPage = ({
   const [currentQuestionId, setCurrentQuestionId] = useState(
     initialQuestionId || firstQuestionId,
   );
+  // Another question of this sheet arrives as a new prop without a remount, so follow it.
+  useEffect(() => {
+    if (initialQuestionId) setCurrentQuestionId(initialQuestionId);
+  }, [initialQuestionId]);
   const [isQuestionCompleted, setIsQuestionCompleted] = useState(
     questions.find((question) => question._id.toString() === currentQuestionId)
       ?.isCompleted,
@@ -667,4 +671,10 @@ const SheetPage = ({
 
 export const getServerSideProps = getSheetPageProps;
 
-export default SheetPage;
+// Client-side navigation to another sheet (e.g. a Site Search result) reuses this route's
+// component, so key it by the sheet to reset the state seeded from props.
+const SheetRoute = (props: SheetPageProps) => (
+  <SheetPage key={props.slug} {...props} />
+);
+
+export default SheetRoute;

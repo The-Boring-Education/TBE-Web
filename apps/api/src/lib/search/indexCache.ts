@@ -4,14 +4,19 @@ import { createSearchIndex, type SearchIndex } from "./searchIndex";
 import { loadSearchEntries } from "./sources";
 
 const INDEX_TTL_MS = 10 * 60 * 1000;
-/** After a failed rebuild, keep serving the last good index and retry no sooner than this. */
+/** After a failed or incomplete rebuild, keep serving the last good index and retry no sooner than this. */
 const RETRY_AFTER_FAILURE_MS = 60 * 1000;
 
 let current: SearchIndex | null = null;
 let nextRebuildAt = 0;
 let inFlightBuild: Promise<SearchIndex> | null = null;
 
-const buildIndex = async (): Promise<SearchIndex> => {
+interface IndexBuild {
+  index: SearchIndex;
+  failedSources: string[];
+}
+
+const buildIndex = async (): Promise<IndexBuild> => {
   const startedAt = Date.now();
   const { entries, failedSources } = await loadSearchEntries();
   if (entries.length === 0 && failedSources.length > 0) {
@@ -24,21 +29,33 @@ const buildIndex = async (): Promise<SearchIndex> => {
     failedSources,
     durationMs: Date.now() - startedAt,
   });
-  return index;
+  return { index, failedSources };
 };
 
 /**
  * The Site Search index for this server instance: built on first use, reused
  * for 10 minutes, rebuilt by a single in-flight build, and kept on failure.
+ * A rebuild missing any source never replaces an index; on a cold start its
+ * partial results are served until a retry a minute later.
  */
 export const getSearchIndex = async (): Promise<SearchIndex> => {
   if (current && Date.now() < nextRebuildAt) return current;
 
   if (!inFlightBuild) {
     inFlightBuild = buildIndex()
-      .then((index) => {
+      .then(({ index, failedSources }) => {
+        const isComplete = failedSources.length === 0;
+        if (!isComplete && current) {
+          nextRebuildAt = Date.now() + RETRY_AFTER_FAILURE_MS;
+          logger.warn(
+            "Site search rebuild incomplete; serving the last good index",
+            { failedSources },
+          );
+          return current;
+        }
         current = index;
-        nextRebuildAt = Date.now() + INDEX_TTL_MS;
+        nextRebuildAt =
+          Date.now() + (isComplete ? INDEX_TTL_MS : RETRY_AFTER_FAILURE_MS);
         return index;
       })
       .finally(() => {

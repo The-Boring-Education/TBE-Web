@@ -6,6 +6,9 @@ import { useRouter } from "next/router";
 
 import { DSA_DASHBOARD_NAV_ITEMS } from "@/config/dsaDashboardNavItems";
 
+// Inactive tabs meet WCAG AA contrast (4.5:1) for the 9px labels on both backdrops.
+const INACTIVE_TAB_COLOR = "text-slate-500 dark:text-[#8a8a8a]";
+
 export function MobileNav() {
   const router = useRouter();
   const siteSearch = useSiteSearch();
@@ -31,7 +34,7 @@ export function MobileNav() {
               href={item.href}
               className={cn(
                 "flex flex-col items-center justify-center gap-0.5 flex-1 h-full py-2 transition-all active:scale-95 duration-200",
-                isActive ? "text-[#ff5757]" : "text-slate-400 dark:text-[#555]",
+                isActive ? "text-[#ff5757]" : INACTIVE_TAB_COLOR,
               )}
             >
               <div
@@ -44,16 +47,14 @@ export function MobileNav() {
                     "w-[18px] h-[18px] transition-all duration-200",
                     isActive
                       ? "text-[#ff5757] drop-shadow-[0_0_10px_rgba(255,87,87,0.65)]"
-                      : "text-slate-400 dark:text-[#555]",
+                      : INACTIVE_TAB_COLOR,
                   )}
                 />
               </div>
               <span
                 className={cn(
                   "text-[9px] font-semibold tracking-wide leading-none whitespace-nowrap",
-                  isActive
-                    ? "text-[#ff5757]"
-                    : "text-slate-400 dark:text-[#555]",
+                  isActive ? "text-[#ff5757]" : INACTIVE_TAB_COLOR,
                 )}
               >
                 {item.name}
@@ -66,7 +67,10 @@ export function MobileNav() {
             type="button"
             aria-label="Search TBE"
             onClick={() => siteSearch.open("trigger")}
-            className="flex flex-col items-center justify-center gap-0.5 flex-1 h-full py-2 transition-all active:scale-95 duration-200 text-slate-400 dark:text-[#555]"
+            className={cn(
+              "flex flex-col items-center justify-center gap-0.5 flex-1 h-full py-2 transition-all active:scale-95 duration-200",
+              INACTIVE_TAB_COLOR,
+            )}
           >
             <div className="relative flex items-center justify-center w-9 h-7 rounded-xl">
               <Search className="w-[18px] h-[18px]" />
