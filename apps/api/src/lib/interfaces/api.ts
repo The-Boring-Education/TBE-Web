@@ -155,6 +155,7 @@ export type FeedbackType =
   | "CERTIFICATE";
 
 export type {
+  AccessRecordSource,
   PaymentFulfillmentStatusType,
   PaymentStatusType,
   ProductType,

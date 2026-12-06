@@ -1,11 +1,9 @@
-import { PRODUCT_CATALOG } from "@tbe/constants";
 import crypto from "crypto";
 
 import { envConfig } from "@/lib/constants";
 import type { ProductType } from "@/lib/constants/database";
 import {
   addPaymentToDB,
-  checkPaymentStatusFromDB,
   claimPaymentFulfillmentInDB,
   finishPaymentFulfillmentInDB,
   getPaymentByOrderIdFromDB,
@@ -16,6 +14,7 @@ import type { PaymentModel } from "@/lib/interfaces";
 import { logger } from "@/lib/utils/logger";
 import { captureAPIError } from "@/lib/utils/sentry";
 
+import { ownsOneTimeProduct } from "./access";
 import { cashfreeGateway } from "./cashfree";
 import { fulfillPayment } from "./fulfillment";
 import type { GatewayPaymentEvent, PaymentGateway } from "./gateway";
@@ -132,19 +131,12 @@ export const startCheckout = async (
 ): Promise<StartCheckoutResult> => {
   const { userId, productType, productId } = input;
 
-  if (PRODUCT_CATALOG[productType].accessType === "ONE_TIME") {
-    const owned = await checkPaymentStatusFromDB(
-      userId,
-      productId,
-      productType,
-    );
-    if (owned.data?.purchased) {
-      return {
-        ok: false,
-        reason: "ALREADY_OWNED",
-        message: "You already own this product",
-      };
-    }
+  if (await ownsOneTimeProduct(userId, productType, productId)) {
+    return {
+      ok: false,
+      reason: "ALREADY_OWNED",
+      message: "You already own this product",
+    };
   }
 
   const priced = await resolveAuthoritativeOrderAmount({

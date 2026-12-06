@@ -1,3 +1,4 @@
+import { isSellablePlan } from "@tbe/constants";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 import { apiStatusCodes } from "@/lib/constants";
@@ -48,7 +49,7 @@ const handler = async (
   const plans = Array.isArray(data) ? data : [];
   const filteredPlans = plans.filter(
     (plan) =>
-      plan.isActive === true &&
+      isSellablePlan(plan.productType, plan) &&
       (!productType || plan.productType === productType),
   );
 

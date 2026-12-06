@@ -30,12 +30,17 @@ vi.mock("framer-motion", () => ({
 
 describe("FreemiumLockBanner", () => {
   it("renders default freemium copy with unlocked count", () => {
-    render(<FreemiumLockBanner unlockedCount={3} onUpgradeClick={() => {}} />);
+    const { container } = render(
+      <FreemiumLockBanner unlockedCount={3} onUpgradeClick={() => {}} />,
+    );
 
     expect(
       screen.getByText(/Freemium preview — 3 questions unlocked/i),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: /view plans/i })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /get lifetime access/i }),
+    ).toBeVisible();
+    expect(container.textContent).not.toMatch(/subscribe/i);
   });
 
   it("renders custom message when provided", () => {

@@ -4,9 +4,12 @@
  * (@tbe/constants). See docs/payments.md.
  */
 export {
+  applyDsaTopicGroupsPaywall,
   applyInterviewSheetPaywall,
+  hasDsaAccess,
   hasInterviewSheetAccess,
   lockPremiumSheetQuestions,
+  ownsOneTimeProduct,
 } from "./access";
 export { cashfreeGateway } from "./cashfree";
 export { fulfillPayment, LIFETIME_EXPIRY } from "./fulfillment";

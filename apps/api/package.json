@@ -14,6 +14,7 @@
     "backfill:leaderboard": "tsx scripts/backfill-leaderboard.ts",
     "backfill:course-status": "tsx scripts/backfill-course-status.ts",
     "backfill:chapter-keys": "tsx scripts/backfill-chapter-keys.ts",
+    "backfill:one-time-access": "tsx scripts/backfill-one-time-access.ts",
     "migrate": "tsx scripts/migrate-content.ts",
     "seed:subscription-plans": "tsx scripts/seed-subscription-plans.ts",
     "seed:subscription-plans:dev": "tsx scripts/seed-subscription-plans.ts --env dev",

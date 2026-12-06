@@ -17,7 +17,17 @@ export interface ProductsResponse {
   courses: ProductInfo[];
   projects: ProductInfo[];
   webinars: ProductInfo[];
+  /** DSA Yatra and On-Campus plans on sale; `_id` is the plan key. */
+  plans: ProductInfo[];
 }
+
+const EMPTY_PRODUCTS: ProductsResponse = {
+  interviewSheets: [],
+  courses: [],
+  projects: [],
+  webinars: [],
+  plans: [],
+};
 
 export interface FlatProduct extends ProductInfo {
   category: string;
@@ -30,14 +40,7 @@ export const useProducts = () => {
     queryFn: async () => {
       try {
         const res = await api.get("/products");
-        return {
-          data: res.data?.data || {
-            interviewSheets: [],
-            courses: [],
-            projects: [],
-            webinars: [],
-          },
-        };
+        return { data: { ...EMPTY_PRODUCTS, ...res.data?.data } };
       } catch (error) {
         logApiError(error, "Fetch Products", false);
         throw error;
@@ -49,12 +52,7 @@ export const useProducts = () => {
 
   return {
     ...query,
-    data: (query.data?.data || {
-      interviewSheets: [],
-      courses: [],
-      projects: [],
-      webinars: [],
-    }) as ProductsResponse,
+    data: (query.data?.data || EMPTY_PRODUCTS) as ProductsResponse,
     isLoading: query.isLoading,
   };
 };
@@ -71,6 +69,7 @@ export const useFlatProducts = () => {
     ...products.courses.map((p) => ({ ...p, category: "Courses" })),
     ...products.projects.map((p) => ({ ...p, category: "Projects" })),
     ...products.webinars.map((p) => ({ ...p, category: "Webinars" })),
+    ...products.plans.map((p) => ({ ...p, category: "Plans" })),
   ];
 
   return {

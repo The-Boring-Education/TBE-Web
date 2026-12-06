@@ -141,9 +141,11 @@ const getAppSpecificSEOMeta = (
       [routes.dsayatra.pricing]: {
         title: "Pricing | DSAYatra",
         siteName: "DSAYatra",
-        description: "Choose a DSAYatra plan that suits your pace and goals.",
+        description:
+          "One-time payment, lifetime access to DSAYatra's problems, topic-wise sheets and revision tools.",
         url: routes.dsayatra.pricing,
-        keywords: "DSAYatra Pricing, DSA Plans, Interview Prep Plans",
+        keywords:
+          "DSAYatra Pricing, DSA Lifetime Access, One-Time Payment, Interview Prep",
         ...seoCommonMeta,
         image: appConfig.defaultImage || seoCommonMeta.image,
       },

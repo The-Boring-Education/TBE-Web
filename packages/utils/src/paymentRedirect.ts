@@ -1,4 +1,4 @@
-import { APP_CONFIGS, envConfig, isSubscriptionProduct } from "@tbe/constants";
+import { APP_CONFIGS, envConfig, hasAccessRecords } from "@tbe/constants";
 
 /** Local dev ports from each app’s `package.json` (`next dev -p`). */
 const DEV_APP_ORIGIN: Record<string, string> = {
@@ -94,11 +94,11 @@ export const resolvePaymentSuccessContinueHref = ({
   let path = sanitizeRelativeNextPath(nextQuery, "/dashboard");
 
   // Checkout used to default missing `next` to the platform path `/user/dashboard`; product apps use `/dashboard`.
-  if (isSubscriptionProduct(productType) && path === "/user/dashboard") {
+  if (hasAccessRecords(productType) && path === "/user/dashboard") {
     path = "/dashboard";
   }
 
-  if (productType && isSubscriptionProduct(productType)) {
+  if (productType && hasAccessRecords(productType)) {
     const origin = stripTrailingSlash(getSubscriptionAppOrigin(productType));
     return `${origin}${path}`;
   }

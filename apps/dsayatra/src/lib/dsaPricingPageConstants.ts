@@ -1,15 +1,20 @@
-import type { PricingFaqItem } from "@tbe/components";
-import type { LucideIcon } from "lucide-react";
-import { Shield, Star, Zap } from "lucide-react";
+import type {
+  OneTimePricingStat,
+  OneTimePricingTrustSignal,
+  PricingFaqItem,
+} from "@tbe/components";
+import { BookOpen, Code2, Layers, Shield, Star, Zap } from "lucide-react";
 
 export const DSA_YATRA_PRODUCT_TYPE = "DSA_YATRA" as const;
 
-export const DSA_PRICING_STATS = [
-  { value: "400+", label: "DSA Problems" },
-  { value: "26+", label: "Topics Covered" },
-  { value: "50+", label: "Company Patterns" },
-  { value: "10K+", label: "Learners" },
-] as const;
+/** Plan key whose purchase unlocks DSA Yatra. */
+export const DSA_YATRA_ACCESS_PLAN_KEY = "lifetime";
+
+export const DSA_PRICING_STATS: readonly OneTimePricingStat[] = [
+  { icon: Code2, value: "400+", label: "DSA Problems" },
+  { icon: BookOpen, value: "25+", label: "Curated Sheets" },
+  { icon: Layers, value: "Company", label: "Patterns & Tracks" },
+];
 
 export const DSA_PRICING_FAQS = [
   {
@@ -22,7 +27,7 @@ export const DSA_PRICING_FAQS = [
   },
   {
     q: "What do free users get?",
-    a: "Free users can access 3 Easy, 2 Medium, 1 Hard, and 1 Real-World problem from each topic. Upgrade to unlock the complete question bank with detailed solutions.",
+    a: "Free users can access 3 Easy, 2 Medium, 1 Hard, and 1 Real-World problem from each topic. Pay once to unlock the complete question bank with detailed solutions.",
   },
   {
     q: "What happens after payment?",
@@ -46,10 +51,7 @@ export const DSA_PRICING_FAQ_ITEMS: PricingFaqItem[] = DSA_PRICING_FAQS.map(
   }),
 );
 
-export const DSA_PRICING_TRUST_SIGNALS: ReadonlyArray<{
-  icon: LucideIcon;
-  text: string;
-}> = [
+export const DSA_PRICING_TRUST_SIGNALS: readonly OneTimePricingTrustSignal[] = [
   { icon: Shield, text: "Secure Payment via Cashfree" },
   { icon: Star, text: "Lifetime Access Guarantee" },
   { icon: Zap, text: "Instant Unlock After Payment" },

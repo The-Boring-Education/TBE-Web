@@ -28,8 +28,8 @@ const DsaUpsellModal = ({
   onViewPlans,
   onDismiss,
   title = "Unlock DSA Yatra",
-  description = "Subscribe to access all questions, solutions, and study guides. One plan, lifetime access.",
-  ctaLabel = "View Plans — Subscribe Now",
+  description = "Pay once for lifetime access to all questions, solutions, and study guides.",
+  ctaLabel = "Get lifetime access",
   dismissLabel = "Continue with free questions",
 }: DsaUpsellModalProps) => {
   if (!open) return null;
