@@ -4,7 +4,9 @@
  * (@tbe/constants). See docs/payments.md.
  */
 export {
+  applyDsaTopicGroupsPaywall,
   applyInterviewSheetPaywall,
+  hasDsaAccess,
   hasInterviewSheetAccess,
   lockPremiumSheetQuestions,
   ownsOneTimeProduct,
