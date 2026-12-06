@@ -1,6 +1,6 @@
 # PRD: Learner Emails: Completion Emails, Daily Nudges and Community Invites
 
-> **Status:** ready-for-agent · **Spec home:** this file, reviewed in the `feat/learner-emails` PR (repo-only, no GitHub issues) · **Slices:** [learner-emails-issues.md](./learner-emails-issues.md) · **Glossary:** [CONTEXT.md](../../CONTEXT.md): **Learner Email**, **Triggered Email** / **Scheduled Email**, **Completion Email**, **Daily Nudge**, **Next Step**, **Community Invite**, **Community Joined**, **Email Preference** · **Decision record:** [ADR 0002](../adr/0002-learner-emails-delivery-ledger.md)
+> **Status:** ready-for-agent · **Specs:** [docs/specs/learner-emails](../specs/learner-emails/README.md), one per slice plus shared contracts (repo-only, no GitHub issues; tracked on PR #1429) · **Glossary:** [CONTEXT.md](../../CONTEXT.md): **Learner Email**, **Triggered Email** / **Scheduled Email**, **Completion Email**, **Daily Nudge**, **Next Step**, **Community Invite**, **Community Joined**, **Email Preference** · **Decision record:** [ADR 0004](../adr/0004-learner-emails-delivery-ledger.md)
 
 ## Problem Statement
 
@@ -18,7 +18,7 @@ Three new kinds of **Learner Email**, built on one reusable foundation that make
 
 Learners control every kind from a new **Email preferences** section on their profile. The existing leaderboard email toggle moves there with its current value. Every Learner Email carries a one-click unsubscribe link for its kind and one for all Learner Emails, and neither needs a login. A learner never gets more than one Scheduled Email per IST day.
 
-Admins get three new **Site Settings** (Completion Emails, Daily Nudges, Community Invites), all off by default, so the release ships dark. They can preview any Learner Email for any learner without sending it, and dry-run each scheduled job to see how many learners it would reach before switching it on. Every send is claimed in a **Delivery Ledger** before it goes out, so retries, overlapping runs and double clicks can never send a duplicate ([ADR 0002](../adr/0002-learner-emails-delivery-ledger.md)). Outside production, Learner Emails only reach an explicit allowlist.
+Admins get three new **Site Settings** (Completion Emails, Daily Nudges, Community Invites), all off by default, so the release ships dark. They can preview any Learner Email for any learner without sending it, and dry-run each scheduled job to see how many learners it would reach before switching it on. Every send is claimed in a **Delivery Ledger** before it goes out, so retries, overlapping runs and double clicks can never send a duplicate ([ADR 0004](../adr/0004-learner-emails-delivery-ledger.md)). Outside production, Learner Emails only reach an explicit allowlist.
 
 ## User Stories
 
@@ -155,7 +155,7 @@ interface LearnerEmailDefinition<Context> {
 - **Course:** the chapter-toggle route already recomputes the learner's course completion after each toggle. Enrollment seeds every chapter, so "all chapters complete" is reliable. When a toggle marks a chapter complete and leaves the course complete, the route awaits a Completion Email for that course.
 - **Interview sheet:** both question-toggle routes already detect a finished sheet for the sheet-completion points. When a toggle marks a question complete, every question in the learner's progress is complete, and that progress covers every question in the sheet, the route awaits a Completion Email for that sheet.
 - Detection deliberately mirrors the gamification bonus logic: the state after the toggle plus the once-ever delivery key. Repeat clicks are harmless.
-- The send is inline and awaited, not fire-and-forget ([ADR 0002](../adr/0002-learner-emails-delivery-ledger.md)). The common path, where nothing has just been finished, adds no database work. A finishing click adds roughly one email round trip.
+- The send is inline and awaited, not fire-and-forget ([ADR 0004](../adr/0004-learner-emails-delivery-ledger.md)). The common path, where nothing has just been finished, adds no database work. A finishing click adds roughly one email round trip.
 - No backfill. Finishes from before launch, or from while Completion Emails were switched off, never get an email later.
 - Content: course emails have a "Get your certificate" button to the course's learn page, which generates the certificate automatically once every chapter is done, plus a link to explore more courses. Sheet emails link back to the sheet and to explore more sheets.
 
