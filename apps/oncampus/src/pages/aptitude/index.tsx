@@ -487,7 +487,7 @@ export default function AptitudePrepPage() {
       {hasLockedTopics && !selectedTopic && (
         <FreemiumLockBanner
           unlockedCount={unlockedCount}
-          message={`Freemium preview — ${unlockedCount} topics unlocked. Subscribe to access all ${topicsWithCounts.length} topics.`}
+          message={`Freemium preview — ${unlockedCount} topics unlocked. Pay once for lifetime access to all ${topicsWithCounts.length} topics.`}
           onUpgradeClick={() => router.push(routes.oncampus.pricing)}
         />
       )}
@@ -982,7 +982,7 @@ export default function AptitudePrepPage() {
         onViewPlans={() => router.push(routes.oncampus.pricing)}
         onDismiss={() => setShowPayment(false)}
         title="Unlock OnCampus Aptitude Preparation"
-        description="Subscribe to OnCampus to access all quantitative, logical, and verbal reasoning topics, complete study guides, and timed practice assessments."
+        description="Pay once for lifetime OnCampus access to all quantitative, logical, and verbal reasoning topics, complete study guides, and timed practice assessments."
       />
 
       {/* Content Feedback */}

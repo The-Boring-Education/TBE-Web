@@ -135,6 +135,9 @@ export { default as NotificationPopover } from "./common/Notification";
 export { default as Pill } from "./common/Pill";
 export { default as IconPill } from "./common/Pill/IconPill";
 export type {
+  OneTimePricingPageProps,
+  OneTimePricingStat,
+  OneTimePricingTrustSignal,
   PricingAccentTheme,
   PricingFaqAccordionProps,
   PricingFaqItem,
@@ -142,6 +145,7 @@ export type {
 } from "./common/pricing";
 export {
   getPricingPlanThemeClasses,
+  OneTimePricingPage,
   PricingFaqAccordion,
   pricingPlanCardClassName,
   SubscriptionPricingPlanCard,

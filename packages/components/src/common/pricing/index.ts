@@ -1,4 +1,10 @@
 export type {
+  OneTimePricingPageProps,
+  OneTimePricingStat,
+  OneTimePricingTrustSignal,
+} from "./OneTimePricingPage";
+export { OneTimePricingPage } from "./OneTimePricingPage";
+export type {
   PricingFaqAccordionProps,
   PricingFaqItem,
 } from "./PricingFaqAccordion";
