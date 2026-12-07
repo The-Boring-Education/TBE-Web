@@ -35,7 +35,7 @@ The same page has **Open Source Edu**: every **Code Contributor** to TBE's publi
   - `POST /hall-of-fame/stories`: logged-in learners only; saves a pending story.
   - `GET /admin/hall-of-fame/stories?status=` and `PATCH /admin/hall-of-fame/stories/{id}` with `{ "status": "approved" | "rejected" }`: admins only. The reviewing admin's email and the time are recorded.
   - `GET /hall-of-fame/code-contributors`: the Open Source Edu list.
-- **Platform**: `/hall-of-fame` is statically generated and re-rendered every 60 seconds, so an approved story appears within a minute. No on-demand revalidation and no shared secret are needed. If the API fails during a refresh in production, Next.js keeps serving the last good page. `/hall-of-fame/share` is the form (not indexed). The navbar links to the Hall of Fame.
+- **Platform**: `/hall-of-fame` is statically generated and re-rendered every 60 seconds, so an approved story appears within a minute. No on-demand revalidation and no shared secret are needed. If the API fails during a refresh in production, Next.js keeps serving the last good page. `/hall-of-fame/share` is the form (not indexed). The navbar and footer link to the Hall of Fame.
 - **Admin**: a Success Stories page with Pending, Approved and Rejected tabs, and Approve, Reject and Take down buttons.
 - **Code Contributors**: read from every public, non-fork repository in the GitHub organisation, merged by account, with bots and AI-agent accounts removed, and sorted by contributions. Cached for a day per API instance and on the CDN. A failed refresh keeps the last good list. An optional `GITHUB_API_TOKEN` (no scopes) raises GitHub's limit of 60 requests an hour.
 
