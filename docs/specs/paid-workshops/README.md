@@ -1,6 +1,6 @@
 # Paid Workshops: specs
 
-Rewire Workshop Integration. Contracts: [00-contracts.md](./00-contracts.md) · Decision: [ADR 0005](../../adr/0005-workshop-seats-live-on-the-webinar.md) · Glossary: [CONTEXT.md](../../../CONTEXT.md) · Builds on #1412 · Tracked on PR #TBD
+Rewire Workshop Integration. Contracts: [00-contracts.md](./00-contracts.md) · Decision: [ADR 0005](../../adr/0005-workshop-seats-live-on-the-webinar.md) · Glossary: [CONTEXT.md](../../../CONTEXT.md) · Builds on #1412 · Tracked on PR #1432
 
 ## Why
 
@@ -71,7 +71,7 @@ Fill these in when seeding (W2 on Dev, W9 on Production), and record them in the
 2. Branch from `development` as `feat/paid-workshops/wN-short-name`.
 3. Open a PR titled `Paid Workshops WN: <slice name>` and link the slice's spec.
 4. Meet every acceptance criterion, including the tests listed in the spec. If a decision changes, update the contracts or the spec in the same PR.
-5. When the PR merges, set the slice's status below to `done` and tick it on this PR's checklist.
+5. When the PR merges, set the slice's status below to `done` and tick it on PR #1432.
 
 ## Dependency graph
 
