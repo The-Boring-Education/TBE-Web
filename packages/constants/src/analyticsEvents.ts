@@ -63,6 +63,12 @@ export const ANALYTICS_EVENTS = {
   RESUME_BUILDER_COMPLETE: "RESUME_BUILDER_COMPLETE",
   RESUME_SHARE: "RESUME_SHARE",
 
+  // Site Search (`search` is GA4's recommended event name; keep it lowercase for GA4's search reports)
+  SITE_SEARCH_OPENED: "SITE_SEARCH_OPENED",
+  SEARCH: "search",
+  SITE_SEARCH_NO_RESULTS: "SITE_SEARCH_NO_RESULTS",
+  SITE_SEARCH_RESULT_CLICKED: "SITE_SEARCH_RESULT_CLICKED",
+
   // Legacy SCREAMING_SNAKE events (retained for GA4 historical continuity)
   USER_LOGIN: "USER_LOGIN",
   USER_LOGOUT: "USER_LOGOUT",
@@ -246,6 +252,18 @@ export interface AnalyticsEventParamsMap {
   };
   [ANALYTICS_EVENTS.RESUME_BUILDER_COMPLETE]: { score: number };
   [ANALYTICS_EVENTS.RESUME_SHARE]: { score?: number };
+  [ANALYTICS_EVENTS.SITE_SEARCH_OPENED]: {
+    source: "trigger" | "shortcut";
+    surface_app: string;
+  };
+  [ANALYTICS_EVENTS.SEARCH]: { search_term: string; result_count: number };
+  [ANALYTICS_EVENTS.SITE_SEARCH_NO_RESULTS]: { search_term: string };
+  [ANALYTICS_EVENTS.SITE_SEARCH_RESULT_CLICKED]: {
+    search_term: string;
+    result_kind: string;
+    result_rank: number;
+    destination_app: string;
+  };
 }
 
 export type AnalyticsEventParams<E extends AnalyticsEventName> =

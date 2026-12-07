@@ -1,0 +1,2 @@
+# Rewritten by scripts on every dev/build; formatting it would make each run dirty the tree.
+apps/api/src/lib/search/generated/

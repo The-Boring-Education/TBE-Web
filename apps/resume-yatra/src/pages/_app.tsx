@@ -2,12 +2,13 @@ import "@tbe/components/styles/common.css";
 import "@/styles/globals.css";
 
 import { AuthProvider } from "@tbe/auth";
+import { SiteSearchProvider } from "@tbe/components";
 import {
   RadixToaster,
   Toaster as SonnerToaster,
   TooltipProvider,
 } from "@tbe/components/ui";
-import { DEFAULT_OG_IMAGE } from "@tbe/constants";
+import { DEFAULT_OG_IMAGE, routes } from "@tbe/constants";
 import { useTracking } from "@tbe/hooks";
 import { TBEQueryProvider } from "@tbe/query";
 import type { AppProps } from "next/app";
@@ -16,7 +17,9 @@ import React from "react";
 
 import { OnboardingCheck } from "@/components/OnboardingCheck";
 
-export default function App({ Component, pageProps }: AppProps) {
+const SITE_SEARCH_EXCLUDED_PATHS = [routes.resumeYatra.login, "/auth/*"];
+
+export default function App({ Component, pageProps, router }: AppProps) {
   useTracking();
 
   return (
@@ -72,7 +75,14 @@ export default function App({ Component, pageProps }: AppProps) {
             <OnboardingCheck />
             <RadixToaster />
             <SonnerToaster />
-            <Component {...pageProps} />
+            <SiteSearchProvider
+              app="resume-yatra"
+              excludedPaths={SITE_SEARCH_EXCLUDED_PATHS}
+              pathname={router.pathname}
+              onNavigate={(href) => void router.push(href)}
+            >
+              <Component {...pageProps} />
+            </SiteSearchProvider>
           </TooltipProvider>
         </TBEQueryProvider>
       </AuthProvider>

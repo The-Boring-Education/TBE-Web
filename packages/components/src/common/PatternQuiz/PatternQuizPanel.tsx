@@ -19,6 +19,8 @@ import {
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 
+import { useSuppressSiteSearch } from "../../siteSearch";
+
 const PatternQuizPanel = ({
   questionsPerRound = 5,
   className = "",
@@ -40,6 +42,7 @@ const PatternQuizPanel = ({
     submitQuiz,
     resetQuiz,
   } = usePatternQuiz(questionsPerRound);
+  useSuppressSiteSearch(quizState === "in-progress");
 
   // States for completed review filters and expanded explanations
   const [filter, setFilter] = useState<"all" | "correct" | "incorrect">("all");

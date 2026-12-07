@@ -47,7 +47,7 @@ const REQUIRED_FIELDS_FOR_PUBLISH: Array<keyof CourseModel> = [
 // defaults only apply to new documents), so they are treated as published
 // until `backfill:course-status` has run. Drop the `$exists` arm once every
 // environment is backfilled.
-const buildCourseStatusFilter = (options?: CourseReadOptions) =>
+export const buildCourseStatusFilter = (options?: CourseReadOptions) =>
   options?.includeAllStatuses
     ? {}
     : {

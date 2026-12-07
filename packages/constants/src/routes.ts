@@ -240,6 +240,8 @@ const routes = {
     adminLeaderboard: "/admin/leaderboard",
     adminLeaderboardExclusion: "/admin/leaderboard/exclusion",
     closeLeaderboardPeriod: "/leaderboard/close-period",
+    siteSettings: "/site-settings",
+    siteSearch: "/search",
   },
 };
 
