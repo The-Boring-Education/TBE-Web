@@ -1,6 +1,6 @@
-# The Boring Education — Gamification
+# The Boring Education
 
-How TBE rewards learners for learning, and how that effort is ranked so learners stay motivated.
+How TBE rewards learners for learning, how that effort is ranked so learners stay motivated, and how learners book a seat in a paid live workshop.
 
 ## Language
 
@@ -76,11 +76,43 @@ The moment a Period ends (midnight IST). Closing freezes its **Champions** and n
 One of the top 3 Visible Learners of a closed Period. Weekly and Monthly Champions earn a **Champion Badge** shown on their dashboard; Daily Champions are recorded but not badged.
 _Avoid_: Winner, topper
 
+### Workshops
+
+**Webinar**:
+Any live session TBE lists on its Webinars page. A free webinar takes registrations through an outside form. A paid one is a **Workshop** or a **Cohort**, sold through TBE checkout.
+_Avoid_: Event, live class
+
+**Workshop** / **Cohort**:
+A paid webinar. A Workshop is one live session; a Cohort runs over several sessions that share one **Joining Link**. Learners book either by buying a **Seat**.
+_Avoid_: Paid webinar (in learner-facing copy), course (that's Shiksha), batch
+
+**Seat**:
+A learner's place in one Workshop or Cohort. A learner gets it when their payment succeeds, or when an admin gives them a **Free Seat**, and holds at most one per Workshop, however many times the payment is confirmed. A Seat always belongs to a TBE account.
+_Avoid_: Ticket, registration (that's the free-webinar form), enrollment (in learner-facing copy)
+
+**Attendee**:
+A learner who holds a Seat. Admins see each Attendee's name, email, phone, amount paid and coupon.
+_Avoid_: Registrant, participant
+
+**Free Seat**:
+A Seat an admin gives by email, without a payment, for example to a previous attendee. It counts toward **Capacity** like any other Seat.
+_Avoid_: Comp, complimentary ticket
+
+**Capacity**:
+How many Seats a Workshop sells. Checkout stops taking new orders once the Seats taken reach it, but an order already being paid still gets its Seat, so a Workshop can end a few Seats over. No Capacity means unlimited.
+_Avoid_: Slots, seat limit
+
+**Joining Link** / **Community Link**:
+A Workshop's private links: the URL of the live session, and the Attendees' group chat. Only Attendees see them, on their dashboard; no public page or API ever returns them.
+_Avoid_: Meeting link, registration URL (that's the free-webinar form)
+
 ## Relationships
 
 - A learner has many **Point Events**; their sum is **Lifetime Points**, which determines one **Level**.
 - A **Period Score** is derived from the subset of Point Events that are **Learning Actions** and fall inside that **Period**.
 - Each **Period** has exactly one global **Leaderboard**; each learner with a non-zero Period Score has one **Rank** on it.
+- A **Webinar** is free or paid. A paid one is a **Workshop** or a **Cohort**, and sells **Seats** up to its **Capacity**.
+- A learner holds at most one **Seat** per Workshop or Cohort. Holding one makes them an **Attendee** and shows them its **Joining Link** and **Community Link** on their dashboard.
 
 ## Example dialogue
 
@@ -88,7 +120,13 @@ _Avoid_: Winner, topper
 > **Domain expert:** No. Enrolling is an engagement Point Event; it raises her Lifetime Points and might level her up, but it isn't a Learning Action, so her Period Score is unchanged.
 > **Dev:** And if she completes a question and then un-completes it?
 > **Domain expert:** Two Point Events: +10 then −10. Her Period Score nets to zero.
+> **Dev:** Asha paid for the workshop. Cashfree sent the webhook twice and her status page checked the order too. How many Seats does she have?
+> **Domain expert:** One. A Seat is per learner per Workshop, however many times the payment is confirmed.
+> **Dev:** The workshop filled up while Ravi was on the payment page. Does his payment still count?
+> **Domain expert:** Yes, and he gets his Seat. Capacity stops new checkouts; it never takes a Seat from someone who has paid.
 
 ## Flagged ambiguities
 
 - "Leaderboard points" was used for both lifetime totals (legacy `/gamification/leaderboard` route) and period sums — resolved: rankings use **Period Score** only; **Lifetime Points** are never ranked in v1.
+- "Webinar" named both the free sessions and the paid workshop. Resolved: **Webinar** is the umbrella, and the record in code; the paid ones are **Workshops** or **Cohorts**, and only they have **Seats**.
+- "Registered" meant both filling in a free webinar's form and holding a paid seat. Resolved: free webinars have registrations; Workshops have **Seats** and **Attendees**.
