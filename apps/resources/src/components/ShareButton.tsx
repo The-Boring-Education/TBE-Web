@@ -1,9 +1,8 @@
 "use client";
 
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import { CopyButton } from "@tbe/components";
-import { ANALYTICS_EVENTS } from "@tbe/constants";
 import { useCopyLink } from "@tbe/hooks";
-import { trackEvent } from "@tbe/utils";
 import { useCallback, useState } from "react";
 
 type Props = {
@@ -15,10 +14,11 @@ export function ShareButton({ pageUrl, title }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const { copied, copyLink } = useCopyLink({
     onCopySuccess: () => {
-      trackEvent(ANALYTICS_EVENTS.SHARE_RESOURCE, {
+      trackEvent(ANALYTICS_EVENTS.SHARE, {
         method: "copy_link",
-        resource_url: pageUrl,
-        resource_title: title,
+        content_type: "resource",
+        item_id: title,
+        source: "resource_share_button",
       });
     },
   });
@@ -34,10 +34,11 @@ export function ShareButton({ pageUrl, title }: Props) {
       "_blank",
       "width=600,height=400",
     );
-    trackEvent(ANALYTICS_EVENTS.SHARE_RESOURCE, {
+    trackEvent(ANALYTICS_EVENTS.SHARE, {
       method: "twitter",
-      resource_url: pageUrl,
-      resource_title: title,
+      content_type: "resource",
+      item_id: title,
+      source: "resource_share_button",
     });
   }, [pageUrl, title]);
 
@@ -48,10 +49,11 @@ export function ShareButton({ pageUrl, title }: Props) {
       "_blank",
       "width=600,height=400",
     );
-    trackEvent(ANALYTICS_EVENTS.SHARE_RESOURCE, {
+    trackEvent(ANALYTICS_EVENTS.SHARE, {
       method: "linkedin",
-      resource_url: pageUrl,
-      resource_title: title,
+      content_type: "resource",
+      item_id: title,
+      source: "resource_share_button",
     });
   }, [pageUrl, title]);
 
@@ -62,10 +64,11 @@ export function ShareButton({ pageUrl, title }: Props) {
       "_blank",
       "width=600,height=400",
     );
-    trackEvent(ANALYTICS_EVENTS.SHARE_RESOURCE, {
+    trackEvent(ANALYTICS_EVENTS.SHARE, {
       method: "whatsapp",
-      resource_url: pageUrl,
-      resource_title: title,
+      content_type: "resource",
+      item_id: title,
+      source: "resource_share_button",
     });
   }, [pageUrl, title]);
 
@@ -73,10 +76,11 @@ export function ShareButton({ pageUrl, title }: Props) {
     if (navigator.share) {
       try {
         await navigator.share({ title, url: pageUrl });
-        trackEvent(ANALYTICS_EVENTS.SHARE_RESOURCE, {
+        trackEvent(ANALYTICS_EVENTS.SHARE, {
           method: "native",
-          resource_url: pageUrl,
-          resource_title: title,
+          content_type: "resource",
+          item_id: title,
+          source: "resource_share_button",
         });
       } catch {
         // User cancelled share

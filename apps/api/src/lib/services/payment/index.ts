@@ -6,6 +6,7 @@ export {
   ENROLLMENT_HANDLERS,
   executeEnrollmentHandler,
 } from "./enrollmentHandlers";
+export { readPaymentAnalyticsIds, trackPurchase } from "./purchaseAnalytics";
 
 // Export product configuration
 export { resolveAuthoritativeOrderAmount } from "./resolveOrderAmount";

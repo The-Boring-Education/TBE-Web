@@ -1,5 +1,6 @@
-import { ANALYTICS_EVENTS, isLearningAction, routes } from "@tbe/constants";
-import { useAnalytics, useUser } from "@tbe/hooks";
+import { ANALYTICS_EVENTS, trackEvent, trackEventInput } from "@tbe/analytics";
+import { isLearningAction, routes } from "@tbe/constants";
+import { useUser } from "@tbe/hooks";
 import { sendRequest } from "@tbe/utils";
 import { useCallback, useState } from "react";
 
@@ -37,7 +38,6 @@ const toEngagementSummary = (response: unknown): GamificationSummary | null => {
  */
 const useGamifiedAction = () => {
   const { user } = useUser();
-  const { trackEvent } = useAnalytics();
   const { triggerCelebration, showToast } = useGamificationContext();
   const { celebrate } = useGamificationFeedback();
 
@@ -50,10 +50,7 @@ const useGamifiedAction = () => {
       setIsLoading(true);
 
       try {
-        trackEvent({
-          ...event.analytics,
-          value: { userId: user.id, ...event.metadata },
-        });
+        if (event.analytics) trackEventInput(event.analytics);
 
         const action = event.gamificationAction;
         if (!action) return;
@@ -87,17 +84,11 @@ const useGamifiedAction = () => {
           celebrationType: event.celebrationType,
         });
 
-        trackEvent({
-          action: ANALYTICS_EVENTS.POINTS_EARNED,
-          category: "Gamification",
-          label: "Points Earned",
-          value: {
-            userId: user.id,
-            pointsEarned: summary.pointsEarned,
-            actionType: action,
-            totalPoints: summary.lifetimePoints,
-            weeklyRank: summary.weekly.rank,
-          },
+        trackEvent(ANALYTICS_EVENTS.POINTS_EARNED, {
+          points: summary.pointsEarned,
+          action_type: action,
+          total_points: summary.lifetimePoints,
+          source: "gamification",
         });
       } catch (error) {
         console.error("[Gamification] Action failed:", error);
@@ -105,7 +96,7 @@ const useGamifiedAction = () => {
         setIsLoading(false);
       }
     },
-    [user?.id, trackEvent, triggerCelebration, showToast, celebrate],
+    [user?.id, triggerCelebration, showToast, celebrate],
   );
 
   return { triggerGamifiedAction, isLoading };

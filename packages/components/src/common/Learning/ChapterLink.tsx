@@ -1,6 +1,4 @@
-import { ANALYTICS_EVENTS } from "@tbe/constants";
 import type { ChapterLinkProps } from "@tbe/interface";
-import { trackEvent } from "@tbe/utils";
 import { CheckCircle2, Circle, Lock } from "lucide-react";
 
 import LinkText from "../Typography/Link";
@@ -37,15 +35,6 @@ const ChapterLink = ({
         if (isLocked) {
           e.preventDefault();
           return;
-        }
-        try {
-          trackEvent(ANALYTICS_EVENTS.COURSE_CHAPTER_START, {
-            category: "Course",
-            label: name,
-            chapterId,
-          });
-        } catch {
-          /* ignore analytics errors */
         }
         handleChapterClick(content, chapterId);
       }}

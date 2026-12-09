@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockGetPaymentByOrderIdFromDB = vi.fn();
 const mockUpdatePaymentStatusToDB = vi.fn();
 const mockProcessPostPaymentEnrollment = vi.fn();
+const mockTrackPurchase = vi.fn();
 const mockVerifyWebhookSignature = vi.fn();
 const mockGetRawBody = vi.fn();
 
@@ -53,6 +54,7 @@ vi.mock("../../../../api/src/lib/database", () => ({
 vi.mock("../../../../api/src/lib/services/payment", () => ({
   processPostPaymentEnrollment: (...args: any[]) =>
     mockProcessPostPaymentEnrollment(...args),
+  trackPurchase: (...args: any[]) => mockTrackPurchase(...args),
 }));
 
 vi.mock("../../../../api/src/lib/utils", () => ({
@@ -305,6 +307,38 @@ describe("Payment Webhook API Route", () => {
 
     expect(res._getStatusCode()).toBe(200);
     expect(mockProcessPostPaymentEnrollment).toHaveBeenCalledWith(mockPayment);
+    expect(mockTrackPurchase).toHaveBeenCalledWith(
+      mockPayment,
+      "payment_webhook",
+    );
+  });
+
+  it("does not send a second GA purchase when Cashfree retries an already-successful payment", async () => {
+    const mockPayment = {
+      orderId: "order_123",
+      productType: "SHIKSHA",
+      user: "user_1",
+      status: "SUCCESS",
+    };
+    mockGetRawBody.mockResolvedValue(
+      Buffer.from(JSON.stringify(buildValidPayload())),
+    );
+    mockGetPaymentByOrderIdFromDB.mockResolvedValue({ data: mockPayment });
+    mockUpdatePaymentStatusToDB.mockResolvedValue({ data: mockPayment });
+    mockProcessPostPaymentEnrollment.mockResolvedValue({ success: true });
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "POST",
+      headers: {
+        "x-webhook-signature": "valid-sig",
+        "x-webhook-timestamp": "ts",
+      },
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(mockTrackPurchase).not.toHaveBeenCalled();
   });
 
   it("should return 200 even when enrollment fails (webhook must not fail)", async () => {

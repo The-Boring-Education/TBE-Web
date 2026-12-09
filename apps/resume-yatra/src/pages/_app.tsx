@@ -20,7 +20,7 @@ import { OnboardingCheck } from "@/components/OnboardingCheck";
 const SITE_SEARCH_EXCLUDED_PATHS = [routes.resumeYatra.login, "/auth/*"];
 
 export default function App({ Component, pageProps, router }: AppProps) {
-  useTracking();
+  useTracking("resume-yatra");
 
   return (
     <>

@@ -7,7 +7,10 @@ import {
   getPaymentByOrderIdFromDB,
   updatePaymentStatusToDB,
 } from "@/lib/database";
-import { processPostPaymentEnrollment } from "@/lib/services/payment";
+import {
+  processPostPaymentEnrollment,
+  trackPurchase,
+} from "@/lib/services/payment";
 import { sendAPIResponse, verifyWebhookSignature } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
 import { withApiHandler } from "@/middleware/requestLogger";
@@ -48,8 +51,7 @@ const validateAndExtract = (
 
   const order_id = order.order_id || order.orderId || null;
   const payment_status = (payment.payment_status || payment.status || null) as
-    | string
-    | null;
+    string | null;
   const payment_id =
     payment.cf_payment_id ||
     payment.gateway_payment_id ||
@@ -170,6 +172,10 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     }
 
     if (webhookEvent.payment_status === "SUCCESS") {
+      // Cashfree retries webhooks; only the first SUCCESS is a new purchase.
+      if (_payment.status !== "SUCCESS") {
+        await trackPurchase(_payment, "payment_webhook");
+      }
       const enrollmentResult = await processPostPaymentEnrollment(_payment);
       if (!enrollmentResult.success) {
         logger.error("Post-payment enrollment failed", {

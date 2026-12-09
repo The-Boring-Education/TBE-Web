@@ -1,9 +1,8 @@
 "use client";
 
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import { useAuth } from "@tbe/auth";
-import { ANALYTICS_EVENTS } from "@tbe/constants";
 import { useUser } from "@tbe/hooks";
-import { trackEvent } from "@tbe/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Lock, Search } from "lucide-react";
 import Link from "next/link";
@@ -23,8 +22,8 @@ export function ResourceSearch({ items }: { items: ResourceIndexEntry[] }) {
   const handleSignUp = () => {
     try {
       trackEvent(ANALYTICS_EVENTS.SIGNUP_CLICK, {
-        category: "auth",
-        label: "Resources Search Overlay",
+        content_type: "resource",
+        source: "resources_search_overlay",
       });
     } catch {
       // Ignore

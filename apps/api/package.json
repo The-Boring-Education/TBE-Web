@@ -27,6 +27,7 @@
   "dependencies": {
     "@google-analytics/data": "^5.1.0",
     "@sentry/nextjs": "^9.38.0",
+    "@tbe/analytics": "workspace:*",
     "@tbe/auth": "workspace:*",
     "@tbe/constants": "workspace:*",
     "@tbe/types": "workspace:*",

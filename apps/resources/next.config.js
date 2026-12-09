@@ -14,6 +14,7 @@ const nextConfig = {
     ],
   },
   transpilePackages: [
+    "@tbe/analytics",
     "@tbe/components",
     "@tbe/hooks",
     "@tbe/constants",

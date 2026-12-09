@@ -1,5 +1,5 @@
+import { ANALYTICS_EVENTS } from "@tbe/analytics";
 import { LoginWithGoogleButton } from "@tbe/components";
-import { ANALYTICS_EVENTS } from "@tbe/constants";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,14 +22,10 @@ vi.mock("@tbe/auth", () => ({
   }),
 }));
 
-vi.mock("@tbe/hooks", () => ({
-  useAnalytics: () => ({ trackEvent: mockTrackEvent }),
+vi.mock("@tbe/analytics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tbe/analytics")>()),
+  trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }));
-
-vi.mock("@tbe/utils", async (importOriginal) => {
-  const mod = (await importOriginal()) as Record<string, unknown>;
-  return { ...mod, trackEvent: vi.fn() };
-});
 
 vi.mock("framer-motion", () => ({
   motion: {
@@ -61,10 +57,11 @@ describe("LoginWithGoogleButton", () => {
     expect(btn).toHaveAttribute("data-tbe-analytics-skip-global");
     fireEvent.click(btn);
 
-    expect(mockTrackEvent).toHaveBeenCalledWith({
-      action: ANALYTICS_EVENTS.USER_LOGIN,
-      category: "User",
-      label: "User Logged In",
+    expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+    expect(mockTrackEvent).toHaveBeenCalledWith(ANALYTICS_EVENTS.LOGIN_CLICK, {
+      method: "google",
+      label: "Continue with Google",
+      source: "login_with_google_button",
     });
     expect(mockSignIn).toHaveBeenCalledWith("google");
   });

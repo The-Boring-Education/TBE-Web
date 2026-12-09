@@ -1,11 +1,10 @@
-import { ANALYTICS_EVENTS } from "@tbe/constants";
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import { useSiteSettings } from "@tbe/hooks";
 import type {
   SiteSearchOpenSource,
   SiteSearchProviderProps,
 } from "@tbe/interface";
 import type { TbeAppId } from "@tbe/types";
-import { trackEvent } from "@tbe/utils";
 import {
   createContext,
   useCallback,
@@ -74,9 +73,10 @@ const SiteSearchProvider = ({
   const open = useCallback(
     (source: SiteSearchOpenSource) => {
       setIsOpen(true);
-      trackEvent(ANALYTICS_EVENTS.SITE_SEARCH_OPENED, {
-        source,
+      trackEvent(ANALYTICS_EVENTS.SITE_SEARCH_OPEN, {
+        open_method: source,
         surface_app: app,
+        source: "site_search",
       });
     },
     [app],

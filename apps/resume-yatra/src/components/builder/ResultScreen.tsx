@@ -1,5 +1,4 @@
-import { ANALYTICS_EVENTS } from "@tbe/constants";
-import { trackEvent } from "@tbe/utils";
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import { motion } from "framer-motion";
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState } from "react";
@@ -166,6 +165,7 @@ export default function ResultScreen({ builder }: ResultScreenProps) {
     try {
       trackEvent(ANALYTICS_EVENTS.RESUME_BUILDER_COMPLETE, {
         score: calculateOverallScore(),
+        source: "resume_result_screen",
       });
     } catch {
       /* ignore analytics errors */
@@ -183,8 +183,10 @@ export default function ResultScreen({ builder }: ResultScreenProps) {
     const url = window.location.href;
     navigator.clipboard.writeText(url);
     try {
-      trackEvent(ANALYTICS_EVENTS.RESUME_SHARE, {
-        score: calculateOverallScore(),
+      trackEvent(ANALYTICS_EVENTS.SHARE, {
+        method: "copy_link",
+        content_type: "resume",
+        source: "resume_result_screen",
       });
     } catch {
       /* ignore analytics errors */

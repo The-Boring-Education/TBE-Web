@@ -16,8 +16,11 @@ vi.mock("@tbe/config", () => ({
 
 vi.mock("@tbe/utils", () => ({
   sendRequest: (...args: unknown[]) => mockSendRequest(...args),
+}));
+
+vi.mock("@tbe/analytics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tbe/analytics")>()),
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
-  trackUserActivated: (...args: unknown[]) => mockTrackEvent(...args),
 }));
 
 import useOnboarding from "@tbe/hooks/useOnboarding";

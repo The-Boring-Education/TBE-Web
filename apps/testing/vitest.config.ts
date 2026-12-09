@@ -120,6 +120,7 @@ export default defineConfig({
       ),
       "@test-utils": path.resolve(__dirname, "./src/test-utils"),
       // Map workspace packages to their source
+      "@tbe/analytics": path.resolve(__dirname, "../../packages/analytics/src"),
       "@tbe/components": path.resolve(
         __dirname,
         "../../packages/components/src",

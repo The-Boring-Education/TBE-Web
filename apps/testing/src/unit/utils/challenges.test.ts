@@ -6,11 +6,12 @@ vi.mock("@tbe/utils/api", () => ({
   sendRequest: vi.fn(),
 }));
 
-vi.mock("@tbe/utils/analytics", () => ({
+vi.mock("@tbe/analytics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tbe/analytics")>()),
   trackEvent: vi.fn(),
 }));
 
-import { trackEvent } from "@tbe/utils/analytics";
+import { trackEvent } from "@tbe/analytics";
 import { sendRequest } from "@tbe/utils/api";
 
 const mockSendRequest = vi.mocked(sendRequest);
@@ -93,11 +94,10 @@ describe("Challenges Utilities", () => {
         body: challengeData,
       });
       expect(result).toEqual(mockChallenge);
-      expect(mockTrackEvent).toHaveBeenCalledWith("CHALLENGE_CREATE", {
-        category: "challenge",
-        value: 30,
-        challengeName: "30 Day Challenge",
-        challengeCategory: "coding",
+      expect(mockTrackEvent).toHaveBeenCalledWith("challenge_create", {
+        total_days: 30,
+        challenge_category: "coding",
+        source: "challenges",
       });
     });
 
@@ -166,9 +166,9 @@ describe("Challenges Utilities", () => {
         url: "/prepyatra/challenges/challenge-123",
         method: "DELETE",
       });
-      expect(mockTrackEvent).toHaveBeenCalledWith("CHALLENGE_DELETE", {
-        category: "challenge",
-        challengeId: "challenge-123",
+      expect(mockTrackEvent).toHaveBeenCalledWith("challenge_delete", {
+        item_id: "challenge-123",
+        source: "challenges",
       });
     });
   });
@@ -217,11 +217,11 @@ describe("Challenges Utilities", () => {
         body: logData,
       });
       expect(result).toEqual(mockLog);
-      expect(mockTrackEvent).toHaveBeenCalledWith("CHALLENGE_LOG_CREATE", {
-        category: "challenge",
-        challengeId: "challenge-123",
+      expect(mockTrackEvent).toHaveBeenCalledWith("challenge_log_create", {
+        item_id: "challenge-123",
         day: 5,
-        hoursSpent: 2,
+        hours_spent: 2,
+        source: "challenges",
       });
     });
   });

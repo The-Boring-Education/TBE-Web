@@ -1,9 +1,8 @@
 "use client";
 
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import { useAuth } from "@tbe/auth";
-import { ANALYTICS_EVENTS } from "@tbe/constants";
 import { useUser } from "@tbe/hooks";
-import { trackEvent } from "@tbe/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Lock } from "lucide-react";
 import Link from "next/link";
@@ -26,8 +25,8 @@ export function RestrictedResourceList({ items }: RestrictedResourceListProps) {
   const handleSignUp = () => {
     try {
       trackEvent(ANALYTICS_EVENTS.SIGNUP_CLICK, {
-        category: "auth",
-        label: "Resources Blur Overlay",
+        content_type: "resource",
+        source: "resources_blur_overlay",
       });
     } catch {
       // Ignore analytics errors

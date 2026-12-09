@@ -16,6 +16,8 @@ const addPaymentToDB = async ({
   paymentLink,
   appliedCoupon,
   couponCode,
+  analyticsClientId,
+  analyticsSessionId,
 }: AddPaymentToDBRequestPayloadProps): Promise<DatabaseQueryResponseType> => {
   try {
     const payment = new Payment({
@@ -28,6 +30,8 @@ const addPaymentToDB = async ({
       status: "PENDING",
       ...(appliedCoupon && { appliedCoupon }),
       ...(couponCode && { couponCode }),
+      ...(analyticsClientId && { analyticsClientId }),
+      ...(analyticsSessionId && { analyticsSessionId }),
     });
 
     await payment.save();

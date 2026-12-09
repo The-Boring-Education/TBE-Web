@@ -32,9 +32,14 @@ vi.mock("../../../../api/src/lib/database", () => ({
   addPaymentToDB: (...args: unknown[]) => mockAddPaymentToDB(...args),
 }));
 
-vi.mock("../../../../api/src/lib/services/payment", () => ({
+vi.mock("../../../../api/src/lib/services/payment", async () => ({
   resolveAuthoritativeOrderAmount: (...args: unknown[]) =>
     mockResolveAuthoritativeOrderAmount(...args),
+  readPaymentAnalyticsIds: (
+    await vi.importActual<
+      typeof import("../../../../api/src/lib/services/payment/purchaseAnalytics")
+    >("../../../../api/src/lib/services/payment/purchaseAnalytics")
+  ).readPaymentAnalyticsIds,
 }));
 
 vi.mock("../../../../api/src/lib/utils", () => ({
@@ -297,7 +302,9 @@ describe("Payment Create Order API Route", () => {
       type: "access",
       sub: "user_abc",
     });
-    mockAddPaymentToDB.mockResolvedValue({ error: "Failed to save payment to DB" });
+    mockAddPaymentToDB.mockResolvedValue({
+      error: "Failed to save payment to DB",
+    });
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
@@ -316,5 +323,30 @@ describe("Payment Create Order API Route", () => {
       }),
     );
     expect(captureAPIError).toHaveBeenCalled();
+  });
+
+  it("stores the browser's GA client/session ids for the server-side purchase event, dropping malformed ones", async () => {
+    mockVerifyToken.mockReturnValue({
+      type: "access",
+      sub: "user_abc",
+      email: "test@example.com",
+      name: "Test",
+    });
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "POST",
+      headers: { authorization: "Bearer valid.access.jwt" },
+      body: {
+        ...validBody,
+        analytics: { clientId: "1234.5678", sessionId: "<script>" },
+      },
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const saved = mockAddPaymentToDB.mock.calls[0]?.[0];
+    expect(saved).toMatchObject({ analyticsClientId: "1234.5678" });
+    expect(saved).not.toHaveProperty("analyticsSessionId");
   });
 });

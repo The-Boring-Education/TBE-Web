@@ -1,9 +1,23 @@
 import "@/styles/globals.css";
 
+import { useAnalyticsShell } from "@tbe/analytics/react";
 import { AuthProvider, getAccessToken, useAuth } from "@tbe/auth";
 import { TBEQueryProvider } from "@tbe/query";
 import type { AppProps } from "next/app";
+import { useRouter } from "next/router";
 import { useEffect } from "react";
+
+function AnalyticsShell() {
+  const router = useRouter();
+  const { user, isLoading } = useAuth();
+  useAnalyticsShell({
+    appId: "contributor",
+    url: router.isReady ? router.asPath : undefined,
+    userId: user?.id ?? null,
+    isUserLoading: isLoading,
+  });
+  return null;
+}
 
 function CrossTabAuthSync() {
   const { isAuthenticated, refreshSession, signOut } = useAuth();
@@ -44,6 +58,7 @@ export default function App({ Component, pageProps }: AppProps) {
     <AuthProvider>
       <TBEQueryProvider>
         <CrossTabAuthSync />
+        <AnalyticsShell />
         <Component {...pageProps} />
       </TBEQueryProvider>
     </AuthProvider>

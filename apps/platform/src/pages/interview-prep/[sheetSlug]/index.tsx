@@ -1,3 +1,4 @@
+import { ANALYTICS_EVENTS, trackEvent } from '@tbe/analytics';
 import {
   Button,
   ContentFeedbackWidget,
@@ -13,12 +14,7 @@ import {
 } from '@tbe/components';
 import { routes } from '@tbe/constants';
 import { useGamificationFeedback, useGamifiedAction } from '@tbe/gamification';
-import {
-  useAnalytics,
-  usePaymentAccess,
-  useQuestionStarred,
-  useUser,
-} from '@tbe/hooks';
+import { usePaymentAccess, useQuestionStarred, useUser } from '@tbe/hooks';
 import type { SheetPageProps } from '@tbe/interface';
 import { queryKeys, useMutation, useQueryClient } from '@tbe/query';
 import { getSheetPageProps, sendRequest } from '@tbe/utils';
@@ -103,17 +99,16 @@ const SheetPage = ({
       gamifiedAction.triggerGamifiedAction({
         gamificationAction: 'COMPLETE_INTERVIEW_SHEET',
         analytics: {
-          action: 'INTERVIEW_SHEET_COMPLETE',
-          category: 'Achievement',
-          label: 'Interview Sheet Completed',
+          event: ANALYTICS_EVENTS.INTERVIEW_SHEET_COMPLETE,
+          params: {
+            sheet_id: sheet?._id,
+            sheet_name: sheet?.name,
+            total_questions: questions.length,
+            source: 'interview_prep_sheet',
+          },
         },
         celebrationType: 'achievement',
         customMessage: "Interview sheet completed! You're ready!",
-        metadata: {
-          sheetId: sheet?._id,
-          sheetName: sheet?.name,
-          totalQuestions: questions.length,
-        },
       });
     }
 
@@ -125,7 +120,6 @@ const SheetPage = ({
       sendRequest(params),
   });
   const { user } = useUser();
-  const { trackEvent } = useAnalytics();
   const gamifiedAction = useGamifiedAction();
   const queryClient = useQueryClient();
   const { celebrate } = useGamificationFeedback();
@@ -194,28 +188,15 @@ const SheetPage = ({
         },
       });
 
-      trackEvent({
-        action: 'INTERVIEW_SHEET_ENROLL',
-        category: 'InterviewSheet',
-        label: 'Interview Sheet Enrolled',
-        value: {
-          userId: user?.id,
-          sheetId: sheet._id,
-        },
+      trackEvent(ANALYTICS_EVENTS.INTERVIEW_SHEET_ENROLL, {
+        sheet_id: sheet._id,
+        sheet_name: sheet.name,
+        source: 'interview_prep_sheet',
       });
 
       await gamifiedAction.triggerGamifiedAction({
         gamificationAction: 'ENROLL_SHEET',
-        analytics: {
-          action: 'INTERVIEW_SHEET_ENROLL',
-          category: 'InterviewSheet',
-          label: 'Interview Sheet Enrolled',
-        },
         customMessage: 'Interview sheet enrolled! Time to practice!',
-        metadata: {
-          sheetId: sheet._id,
-          sheetName: sheet.name,
-        },
       });
 
       handleEnrollSuccess();
@@ -258,30 +239,20 @@ const SheetPage = ({
           celebrate(response?.gamification, {
             message: 'Question solved! Great work!',
           });
-          trackEvent({
-            action: 'QUESTION_COMPLETE',
-            category: 'Learning',
-            label: 'Question Completed',
-            value: {
-              userId: user?.id,
-              sheetId: sheet._id,
-              questionId: currentQuestionId,
-              sheetName: sheet.name,
-            },
+          trackEvent(ANALYTICS_EVENTS.QUESTION_COMPLETE, {
+            sheet_id: sheet._id,
+            sheet_name: sheet.name,
+            question_id: currentQuestionId,
+            source: 'interview_prep_sheet',
           });
         } else {
           await queryClient.invalidateQueries({
             queryKey: queryKeys.gamification.points(user?.id ?? ''),
           });
-          trackEvent({
-            action: 'INTERVIEW_SHEET_PROGRESS',
-            category: 'InterviewSheet',
-            label: 'Interview Sheet Progress',
-            value: {
-              userId: user?.id,
-              sheetId: sheet._id,
-              questionId: currentQuestionId,
-            },
+          trackEvent(ANALYTICS_EVENTS.QUESTION_UNCOMPLETE, {
+            sheet_id: sheet._id,
+            question_id: currentQuestionId,
+            source: 'interview_prep_sheet',
           });
         }
 

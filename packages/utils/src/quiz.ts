@@ -1,7 +1,5 @@
-import { ANALYTICS_EVENTS } from "@tbe/constants";
 import type { QuizResult, QuizSession } from "@tbe/types";
 
-import { trackEvent } from "./analytics";
 import { sendRequest } from "./api";
 
 /**
@@ -81,18 +79,6 @@ export const quizService = {
         throw new Error("Failed to start quiz session");
       }
 
-      // Analytics
-      try {
-        trackEvent(ANALYTICS_EVENTS.QUIZ_SESSION_START, {
-          action: "quiz_session_start",
-          category: "quiz",
-          label: quizId,
-          value: questionCount,
-        });
-      } catch {
-        /* Ignore tracking errors */
-      }
-
       return response.data;
     } catch (error) {
       console.error("Error starting quiz session:", error);
@@ -119,18 +105,6 @@ export const quizService = {
 
       if (!response.success) {
         throw new Error("Failed to submit answer");
-      }
-
-      // Analytics
-      try {
-        trackEvent(ANALYTICS_EVENTS.QUIZ_ANSWER_SUBMIT, {
-          action: "quiz_answer_submit",
-          category: "quiz",
-          value: selectedOption,
-          sessionId,
-        });
-      } catch {
-        /* Ignore tracking errors */
       }
 
       return response.data;
@@ -169,17 +143,6 @@ export const quizService = {
 
       if (!response.success) {
         throw new Error("Failed to complete quiz session");
-      }
-
-      // Analytics
-      try {
-        trackEvent(ANALYTICS_EVENTS.QUIZ_SESSION_COMPLETE, {
-          action: "quiz_session_complete",
-          category: "quiz",
-          sessionId,
-        });
-      } catch {
-        /* Ignore tracking errors */
       }
 
       return response.data;

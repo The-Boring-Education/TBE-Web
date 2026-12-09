@@ -1,12 +1,11 @@
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import { toPng } from "html-to-image";
 import { useRef } from "react";
 
-import useAnalytics from "./useAnalytics";
 import useUser from "./useUser";
 
 const useCertificate = () => {
   const { user } = useUser();
-  const { trackEvent } = useAnalytics();
 
   const certificateRef = useRef<HTMLDivElement>(null);
 
@@ -14,14 +13,9 @@ const useCertificate = () => {
     if (!user) return;
     if (certificateRef.current) {
       try {
-        trackEvent({
-          action: "CERTIFICATE_DOWNLOAD",
-          category: "User",
-          label: "Certificate Download",
-          value: {
-            user: user.name,
-            certificate: label,
-          },
+        trackEvent(ANALYTICS_EVENTS.CERTIFICATE_DOWNLOAD, {
+          certificate_name: label,
+          source: "certificate_page",
         });
 
         const dataUrl = await toPng(certificateRef.current, { quality: 1 });

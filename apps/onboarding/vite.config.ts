@@ -60,6 +60,7 @@ export default defineConfig({
         root,
         "../../packages/config/src/onboarding.ts",
       ),
+      "@tbe/analytics": path.resolve(root, "../../packages/analytics/src"),
       "@tbe/hooks": path.resolve(root, "../../packages/hooks/src"),
       "@tbe/utils": path.resolve(root, "../../packages/utils/src"),
       // The virtual:sentry-stub module is served by sentryStubPlugin above
@@ -71,6 +72,12 @@ export default defineConfig({
     // not bundled artefacts. Let Vite resolve them via the aliases above.
     // The sentryStubPlugin handles any @sentry/nextjs imports found during
     // the optimizeDeps scan.
-    exclude: ["@tbe/query", "@tbe/config", "@tbe/hooks", "@tbe/utils"],
+    exclude: [
+      "@tbe/analytics",
+      "@tbe/query",
+      "@tbe/config",
+      "@tbe/hooks",
+      "@tbe/utils",
+    ],
   },
 });
