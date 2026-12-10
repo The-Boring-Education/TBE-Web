@@ -101,6 +101,12 @@ const TOP_NAVIGATION: TopNavbarContainerProps = {
   ],
   links: [
     {
+      id: "link-hall-of-fame",
+      name: "Hall of Fame",
+      description: "Success Stories and the people building TBE",
+      href: toPlatformUrl(routes.hallOfFame),
+    },
+    {
       id: "link-tech-mentorship",
       name: "Tech Mentorship",
       description: "Book personalized mentorship sessions",

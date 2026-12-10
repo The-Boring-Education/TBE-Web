@@ -19,6 +19,7 @@ module.exports = {
     '/admin/*',
     '/user/*',
     '/onboarding',
+    '/hall-of-fame/share',
     '/_next/*',
     '/404',
     '/_error',

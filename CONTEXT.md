@@ -1,6 +1,6 @@
 # The Boring Education
 
-How TBE rewards learners for learning, how that effort is ranked so learners stay motivated, and how learners find what to learn across every TBE app.
+How TBE rewards learners for learning, how that effort is ranked so learners stay motivated, how learners find what to learn across every TBE app, and how learners' real-world wins are celebrated so others get inspired.
 
 ## Language
 
@@ -76,6 +76,28 @@ The moment a Period ends (midnight IST). Closing freezes its **Champions** and n
 One of the top 3 Visible Learners of a closed Period. Weekly and Monthly Champions earn a **Champion Badge** shown on their dashboard; Daily Champions are recorded but not badged.
 _Avoid_: Winner, topper
 
+### Hall of Fame
+
+**Hall of Fame**:
+TBE's public page of approved **Success Stories**, so other learners get inspired, together with **Open Source Edu**. Anyone can read it, logged in or not.
+_Avoid_: Wall of fame, wall of love
+
+**Success Story**:
+A real-world win a learner shares in their own words, such as a job, internship, hackathon win or open-source milestone: a title, the story, and an optional link. Any logged-in learner can share one; it shows their account name and photo.
+_Avoid_: Achievement (names in-app unlocks such as level-up and streak achievements), testimonial (a hand-picked quote about TBE, not a win)
+
+**Story Review**:
+An admin's check of a **Success Story** before anyone else sees it. Every story waits as pending until an admin approves it (it goes on the Hall of Fame) or rejects it (it stays hidden). An admin can later take an approved story down by rejecting it.
+_Avoid_: Verification (TBE judges plausibility; it never confirms employment)
+
+**Open Source Edu**:
+The Hall of Fame section that credits everyone building TBE in the open: every **Code Contributor**, and how to become one.
+_Avoid_: Open source (on its own it means the practice, not this section)
+
+**Code Contributor**:
+A person whose work was merged into one of TBE's public GitHub repositories. Bots and AI-agent accounts are not Code Contributors.
+_Avoid_: Contributor on its own (the Contributor Program uses it for its members)
+
 ### Site Search
 
 **Site Search**:
@@ -107,6 +129,7 @@ _Avoid_: Feature flag (TBE does not target individual learners or run experiment
 - A learner has many **Point Events**; their sum is **Lifetime Points**, which determines one **Level**.
 - A **Period Score** is derived from the subset of Point Events that are **Learning Actions** and fall inside that **Period**.
 - Each **Period** has exactly one global **Leaderboard**; each learner with a non-zero Period Score has one **Rank** on it.
+- A learner has many **Success Stories**; only those approved in **Story Review** are on the **Hall of Fame**.
 - **Site Search** returns **Search Entries**; a Search Entry for a chapter or question points at exactly one piece of content that contains it.
 
 ## Example dialogue

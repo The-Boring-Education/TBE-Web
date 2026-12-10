@@ -92,6 +92,8 @@ const routes = {
   termsAndConditions: "/terms-and-conditions",
   contribute: "/contribute",
   leaderboard: "/leaderboard",
+  hallOfFame: "/hall-of-fame",
+  hallOfFameShare: "/hall-of-fame/share",
   user: {
     profile: "/user/profile",
     dashboard: "/dashboard",
@@ -240,6 +242,8 @@ const routes = {
     adminLeaderboard: "/admin/leaderboard",
     adminLeaderboardExclusion: "/admin/leaderboard/exclusion",
     closeLeaderboardPeriod: "/leaderboard/close-period",
+    hallOfFameStories: "/hall-of-fame/stories",
+    hallOfFameCodeContributors: "/hall-of-fame/code-contributors",
     siteSettings: "/site-settings",
     siteSearch: "/search",
   },

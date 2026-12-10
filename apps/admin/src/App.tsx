@@ -27,6 +27,7 @@ import PrepLogsPage from "./pages/PrepLogsPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import QuizzesPage from "./pages/QuizzesPage";
 import SiteSettingsPage from "./pages/SiteSettingsPage";
+import SuccessStoriesPage from "./pages/SuccessStoriesPage";
 import UserInterestsPage from "./pages/UserInterestsPage";
 import UsersPage from "./pages/UsersPage";
 
@@ -75,6 +76,15 @@ const App = () => {
                 element={
                   <MainLayout>
                     <ContributorsPage />
+                  </MainLayout>
+                }
+              />
+
+              <Route
+                path="/success-stories"
+                element={
+                  <MainLayout>
+                    <SuccessStoriesPage />
                   </MainLayout>
                 }
               />
