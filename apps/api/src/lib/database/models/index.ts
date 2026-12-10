@@ -12,6 +12,7 @@ export { default as Payment } from "./Payment";
 export { default as PeriodClose } from "./PeriodClose";
 export { default as PeriodScore } from "./PeriodScore";
 export { default as PointEvent } from "./PointEvent";
+export { default as SiteSetting } from "./SiteSetting";
 export { default as SubscriptionPlan } from "./SubscriptionPlan";
 export { default as SuccessStory } from "./SuccessStory";
 export { default as User } from "./User";

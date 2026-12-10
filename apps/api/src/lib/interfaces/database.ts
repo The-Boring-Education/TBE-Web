@@ -1,4 +1,8 @@
-import type { SuccessStoryStatus } from "@tbe/types";
+import type {
+  SiteSettingActor,
+  SiteSettingKey,
+  SuccessStoryStatus,
+} from "@tbe/types";
 import type { Document, Schema, Types } from "mongoose";
 
 import type {
@@ -1559,6 +1563,15 @@ export interface SuccessStoryModel {
   status: SuccessStoryStatus;
   reviewedBy?: string | null;
   reviewedAt?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Site Setting Model — one document per key; missing keys use SITE_SETTING_DEFAULTS
+export interface SiteSettingModel {
+  key: SiteSettingKey;
+  value: boolean;
+  updatedBy: SiteSettingActor;
   createdAt: Date;
   updatedAt: Date;
 }

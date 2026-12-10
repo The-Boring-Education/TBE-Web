@@ -48,6 +48,7 @@ const DATABASE_MODELS = {
   PERIOD_CLOSE: "PeriodClose",
   CONTRIBUTOR: "Contributor",
   CONTRIBUTION: "Contribution",
+  SITE_SETTING: "SiteSetting",
   SUCCESS_STORY: "SuccessStory",
 };
 

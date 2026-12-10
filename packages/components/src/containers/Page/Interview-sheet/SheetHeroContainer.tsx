@@ -12,6 +12,7 @@ import { ArrowLeft, CheckCircle2, Rocket } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import useTrackEnrollment from "../../../common/Enrollment/useTrackEnrollment";
+import { SiteSearchTrigger } from "../../../siteSearch";
 
 const SheetHeroContainer = ({
   id,
@@ -26,6 +27,7 @@ const SheetHeroContainer = ({
   theme,
   onEnrollSuccess,
   onCustomEnroll,
+  showSiteSearch = false,
 }: SheetHeroContainerProps) => {
   const { user, isAuth } = useUser();
   const [isEnrolled, setIsEnrolled] = useState(initialIsEnrolled);
@@ -111,7 +113,7 @@ const SheetHeroContainer = ({
       <div className="w-full max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 font-primary">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2.5">
-            <div>
+            <div className="flex items-center gap-[8px]">
               <Link
                 href={backHref ?? routes.learn}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/80 bg-card hover:bg-muted/70 text-muted-foreground hover:text-foreground text-xs font-medium transition-all shadow-2xs group cursor-pointer"
@@ -119,6 +121,12 @@ const SheetHeroContainer = ({
                 <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-150 group-hover:-translate-x-0.5" />
                 <span>{backText}</span>
               </Link>
+              {showSiteSearch && (
+                <SiteSearchTrigger
+                  theme={theme === "dark" ? "dark" : "light"}
+                  variant="ICON"
+                />
+              )}
             </div>
             <div className="space-y-1">
               <Text

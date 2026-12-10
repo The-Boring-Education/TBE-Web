@@ -21,6 +21,7 @@ import {
   isProgramActive,
   isUserAuthenticated,
 } from ".";
+import { encodeInterviewQuestionTitleForUrl } from "./interviewSheetUrl";
 
 /**
  * Get pre-fetch props for Next.js pages with SEO support
@@ -343,14 +344,6 @@ const getCoursePageProps = async (context: any) => {
   };
 };
 
-const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/[\s_-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
 const getSheetPageProps = async (context: any) => {
   const { req, query } = context;
   const { sheetSlug: rawSheetSlug, topic, question: questionParams } = query;
@@ -394,7 +387,8 @@ const getSheetPageProps = async (context: any) => {
       // Resolve currentQuestionId based on URL slug or default to first question
       if (urlQuestionSlug) {
         const found = sheet.questions?.find(
-          (q) => slugify(q.title) === urlQuestionSlug,
+          (q) =>
+            encodeInterviewQuestionTitleForUrl(q.title) === urlQuestionSlug,
         );
         if (found) {
           currentQuestionId = found._id.toString();

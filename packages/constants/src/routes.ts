@@ -244,6 +244,8 @@ const routes = {
     closeLeaderboardPeriod: "/leaderboard/close-period",
     hallOfFameStories: "/hall-of-fame/stories",
     hallOfFameCodeContributors: "/hall-of-fame/code-contributors",
+    siteSettings: "/site-settings",
+    siteSearch: "/search",
   },
 };
 

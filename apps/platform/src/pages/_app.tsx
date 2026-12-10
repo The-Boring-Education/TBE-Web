@@ -3,7 +3,7 @@ import '@/styles/globals.css';
 import '@/styles/colors.css';
 
 import { AuthProvider, getAccessToken } from '@tbe/auth';
-import { Layout } from '@tbe/components';
+import { Layout, SiteSearchProvider } from '@tbe/components';
 // import { envConfig, googleAnalyticsScript, gtag, routes } from '@tbe/constants';
 import { envConfig, routes } from '@tbe/constants';
 import { GamificationProvider } from '@tbe/gamification';
@@ -13,6 +13,15 @@ import { getRedirectUrl } from '@tbe/utils';
 import type { AppProps } from 'next/app';
 import { useRouter } from 'next/router';
 import { Fragment, useEffect, useState } from 'react';
+
+/** Checkout, sign-in and in-progress quizzes stay free of Site Search. */
+const SITE_SEARCH_EXCLUDED_PATHS = [
+  routes.checkout,
+  routes.paymentStatus,
+  routes.login,
+  '/quizzes/[id]',
+  '/quizzes/quiz/[id]',
+];
 
 const AppContent = ({
   Component,
@@ -222,9 +231,16 @@ const AppContent = ({
   return (
     <TBEQueryProvider>
       <GamificationProvider>
-        <Layout>
-          <Component {...pageProps} />
-        </Layout>
+        <SiteSearchProvider
+          app='platform'
+          excludedPaths={SITE_SEARCH_EXCLUDED_PATHS}
+          pathname={router.pathname}
+          onNavigate={(href) => void router.push(href)}
+        >
+          <Layout>
+            <Component {...pageProps} />
+          </Layout>
+        </SiteSearchProvider>
       </GamificationProvider>
     </TBEQueryProvider>
   );

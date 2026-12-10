@@ -417,6 +417,8 @@ export interface SheetHeroContainerProps {
   theme?: "dark" | "light";
   onEnrollSuccess?: () => void;
   onCustomEnroll?: () => Promise<void> | void;
+  /** Shows a Site Search icon beside the back link, for pages without a navbar. */
+  showSiteSearch?: boolean;
 }
 
 export interface AccordionProps {
@@ -1236,6 +1238,7 @@ import type {
   StudyGuideNavProps,
   StudyGuideReaderProps,
   StudyGuideSection,
+  TbeAppId,
 } from "@tbe/types";
 
 export type {
@@ -1295,4 +1298,40 @@ export interface CodeContributorsGridProps {
   contributors: CodeContributor[];
   /** How many show before "Show all". */
   previewCount?: number;
+}
+
+// ── Site Search ──
+
+export type SiteSearchOpenSource = "trigger" | "shortcut";
+
+export interface SiteSearchProviderProps {
+  /** App the provider is mounted in; results from other apps open on their origin. */
+  app: TbeAppId;
+  /** Current route pattern or path (e.g. Next's `router.pathname`). */
+  pathname?: string;
+  /** Routes where search is unavailable; a trailing `*` matches the prefix (e.g. `/quizzes/quiz/*`). */
+  excludedPaths?: readonly string[];
+  /** Client-side navigation for same-app results (e.g. `router.push`); defaults to a full page load. */
+  onNavigate?: (href: string) => void;
+  /** Palette theme: "page" follows the page's `dark` class; "dark" is for always-dark apps that don't set it. */
+  theme?: SiteSearchPaletteTheme;
+  children: ReactNode;
+}
+
+export type SiteSearchPaletteTheme = "page" | "dark";
+
+export interface SiteSearchTriggerProps {
+  variant?: "BAR" | "ICON";
+  theme?: "light" | "dark";
+  /** BAR placeholder text; narrow placements (e.g. sidebars) pass a shorter one. */
+  label?: string;
+  className?: string;
+}
+
+export interface SiteSearchPaletteProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  app: TbeAppId;
+  onNavigate?: (href: string) => void;
+  theme?: SiteSearchPaletteTheme;
 }

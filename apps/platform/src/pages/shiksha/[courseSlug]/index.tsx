@@ -181,4 +181,10 @@ const CourseLandingPage = ({
 
 export const getServerSideProps = getCoursePageProps;
 
-export default CourseLandingPage;
+// Client-side navigation to another course (e.g. a Site Search result) reuses this route's
+// component, so key it by the course to reset the state seeded from props.
+const CourseLandingRoute = (props: CoursePageProps) => (
+  <CourseLandingPage key={props.slug} {...props} />
+);
+
+export default CourseLandingRoute;
