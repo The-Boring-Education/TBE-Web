@@ -84,7 +84,7 @@ const routes = {
     pricing: "/pricing",
     baseUrl: "https://resumeyatra.theboringeducation.com",
   },
-  devRels: "https://devrel.theboringeducation.com/",
+  devRels: "https://contributor.theboringeducation.com/",
 
   certificate: "/certificate",
   contactUs: "/contact",

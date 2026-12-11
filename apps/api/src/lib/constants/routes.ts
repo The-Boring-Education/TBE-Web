@@ -38,7 +38,7 @@ const routes = {
   },
   // PrepYatra
   prepYatra: "https://prepyatra.theboringeducation.com/",
-  devRels: "https://devrel.theboringeducation.com/",
+  devRels: "https://contributor.theboringeducation.com/",
 
   certificate: "/certificate",
   contactUs: "/contact",
