@@ -1,12 +1,11 @@
-import type { DelegatedInteractiveAnalyticsProps } from "@tbe/interface";
-
 import {
   TBE_ANALYTICS_ATTR_ID,
   TBE_ANALYTICS_ATTR_LABEL,
   TBE_ANALYTICS_ATTR_MARKER,
   TBE_ANALYTICS_ATTR_SKIP_GLOBAL,
   TBE_ANALYTICS_ATTR_SURFACE,
-} from "./analytics";
+} from "@tbe/analytics";
+import type { DelegatedInteractiveAnalyticsProps } from "@tbe/interface";
 
 const MAX_SEGMENT = 120;
 
@@ -14,7 +13,7 @@ const truncate = (s: string): string =>
   s.length <= MAX_SEGMENT ? s : `${s.slice(0, MAX_SEGMENT)}…`;
 
 /**
- * Flatten analytics props onto DOM attributes consumed by delegated GA capture (`installGlobalAnalyticsListeners`).
+ * Flatten analytics props onto DOM attributes consumed by the delegated GA capture in `@tbe/analytics`.
  */
 export const buildDelegatedInteractiveAnalyticsDOMProps = (
   opts: DelegatedInteractiveAnalyticsProps,

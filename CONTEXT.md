@@ -118,6 +118,23 @@ _Avoid_: Quick link, nav link
 The learner-visible places that present plans and prices to choose from: the Pricing nav links, the `/pricing` pages, and the "View plans" / "Upgrade" calls-to-action that lead to them. Hiding it never stops selling; locked content still leads to checkout.
 _Avoid_: "Pricing" on its own (ambiguous with what we charge)
 
+### Analytics
+
+**Analytics Event**:
+A named product action sent to GA4 from the one catalog in `@tbe/analytics` (`ANALYTICS_EVENTS`), with flat, typed params. Names are snake_case.
+_Avoid_: Tracking call, log, action (overloaded with Point Events)
+
+**Origin**:
+Where an Analytics Event came from: the app (`app_id`, fixed per app), the page (`page_path`) and the component or surface (`source`). Marketing origin (campaign, referrer) is GA4's session source.
+_Avoid_: Surface on its own (it is just how delegated clicks set `source`)
+
+**Funnel**:
+An ordered list of Analytics Events in `ANALYTICS_FUNNELS` (e.g. checkout: `begin_checkout` → `add_payment_info` → `purchase`), reported by the admin growth-analytics API.
+_Avoid_: Flow, journey
+
+**Server Event**:
+An Analytics Event sent by the API through the GA4 Measurement Protocol rather than the browser, used when the server is the source of truth (e.g. `purchase` on a confirmed payment).
+
 ### Site control
 
 **Site Setting**:

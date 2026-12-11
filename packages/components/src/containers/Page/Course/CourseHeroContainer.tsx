@@ -1,3 +1,4 @@
+import { ANALYTICS_EVENTS } from "@tbe/analytics";
 import {
   Button,
   LinerProgressBar,
@@ -8,7 +9,7 @@ import {
 } from "@tbe/components";
 import { routes } from "@tbe/constants";
 import { useGamifiedAction } from "@tbe/gamification";
-import { useAnalytics, useApi, useUser } from "@tbe/hooks";
+import { useApi, useUser } from "@tbe/hooks";
 import type { CourseHeroContainerProps } from "@tbe/interface";
 import { Award, BookOpen, GraduationCap, Play } from "lucide-react";
 import { useMemo } from "react";
@@ -86,7 +87,6 @@ const CourseHeroContainer = ({
   startLearningHref,
 }: CourseHeroContainerProps) => {
   const { user, isAuth } = useUser();
-  const { trackEvent } = useAnalytics();
   const gamifiedAction = useGamifiedAction();
 
   const { urls: techIconUrls, isMathLogo } = useMemo(
@@ -111,15 +111,10 @@ const CourseHeroContainer = ({
       await gamifiedAction.triggerGamifiedAction({
         gamificationAction: "ENROLL_COURSE",
         analytics: {
-          action: "COURSE_ENROLL",
-          category: "User",
-          label: "Course Enrolled",
+          event: ANALYTICS_EVENTS.COURSE_ENROLL,
+          params: { course_id: id, course_name: name, source: "course_hero" },
         },
         customMessage: "Welcome to the course! Let's start learning!",
-        metadata: {
-          courseId: id,
-          courseName: name,
-        },
       });
 
       if (onEnrollSuccess) {

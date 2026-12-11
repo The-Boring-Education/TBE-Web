@@ -1,3 +1,4 @@
+import { ANALYTICS_EVENTS, trackEvent } from '@tbe/analytics';
 import {
   AboutTBE,
   BackgroundImage,
@@ -15,7 +16,7 @@ import {
   WebinarHeroContainer,
 } from '@tbe/components';
 import { routes, TESTIMONIALS } from '@tbe/constants';
-import { useAnalytics, useUser } from '@tbe/hooks';
+import { useUser } from '@tbe/hooks';
 import type {
   AddCertificateRequestPayloadProps,
   WebinarPageProps,
@@ -46,7 +47,6 @@ const WebinarPage = ({
   recordedVideoUrl,
 }: WebinarPageProps) => {
   const { user, isAuth } = useUser();
-  const { trackEvent } = useAnalytics();
   const router = useRouter();
   const [userName, setUserName] = useState('');
   const [userEmail, setUserEmail] = useState('');
@@ -105,14 +105,10 @@ const WebinarPage = ({
         });
 
         if (status) {
-          trackEvent({
-            action: 'CERTIFICATE_GENERATED',
-            category: 'Webinar',
-            label: 'Certificate Generated',
-            value: {
-              userId: user?.id,
-              webinarId,
-            },
+          trackEvent(ANALYTICS_EVENTS.CERTIFICATE_GENERATE, {
+            content_type: 'webinar',
+            content_id: webinarId,
+            source: 'webinar_page',
           });
 
           setIsModalOpen(false); // Close modal on success

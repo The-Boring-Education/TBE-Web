@@ -1,3 +1,4 @@
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import { quizApi } from "@tbe/services";
 import { cleanOptionText } from "@tbe/utils";
 import React, {
@@ -159,6 +160,18 @@ export const QuizPlaySpace: React.FC<QuizPlaySpaceProps> = ({
     };
   }, [quizId]);
 
+  const trackedStartRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (isLoading || questions.length === 0) return;
+    if (trackedStartRef.current === quizId) return;
+    trackedStartRef.current = quizId;
+    trackEvent(ANALYTICS_EVENTS.QUIZ_START, {
+      quiz_id: quizId,
+      question_count: questions.length,
+      source: "learn_quiz_play",
+    });
+  }, [quizId, isLoading, questions.length]);
+
   // Overall timer
   useEffect(() => {
     if (gameState !== "playing") return;
@@ -245,6 +258,15 @@ export const QuizPlaySpace: React.FC<QuizPlaySpaceProps> = ({
     recordQuestionTime();
     setIsSubmitting(true);
     setGameState("submitting");
+    trackEvent(ANALYTICS_EVENTS.QUIZ_COMPLETE, {
+      quiz_id: quizId,
+      question_count: questions.length,
+      correct_count: questions.filter(
+        (q, idx) => selectedAnswers[idx] === q.correctAnswer,
+      ).length,
+      time_spent_sec: totalSeconds,
+      source: "learn_quiz_play",
+    });
 
     const effectiveUserId = user?.id || user?._id || "guest";
     const answers = questions.map((q, idx) => ({
@@ -427,6 +449,11 @@ export const QuizPlaySpace: React.FC<QuizPlaySpaceProps> = ({
                 setTotalSeconds(0);
                 setQuestionStartTime(Date.now());
                 setGameState("playing");
+                trackEvent(ANALYTICS_EVENTS.QUIZ_START, {
+                  quiz_id: quizId,
+                  question_count: questions.length,
+                  source: "learn_quiz_play",
+                });
               }}
               className={`px-4 py-2 rounded-xl ${LEARN_TYPOGRAPHY.control} border border-slate-200 dark:border-[#2C2C34] hover:bg-slate-50 dark:hover:bg-[#222228] text-slate-700 dark:text-slate-300 transition-all flex items-center gap-1.5 cursor-pointer`}
             >

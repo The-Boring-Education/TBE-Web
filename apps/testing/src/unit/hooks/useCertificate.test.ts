@@ -12,8 +12,9 @@ vi.mock("@tbe/hooks/useUser", () => ({
 }));
 
 const mockTrackEvent = vi.fn();
-vi.mock("@tbe/hooks/useAnalytics", () => ({
-  default: () => ({ trackEvent: mockTrackEvent }),
+vi.mock("@tbe/analytics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tbe/analytics")>()),
+  trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }));
 
 import useCertificate from "@tbe/hooks/useCertificate";
@@ -65,16 +66,10 @@ describe("useCertificate", () => {
       await result.current.handleDownload("dsa-sheet");
     });
 
-    expect(mockTrackEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: "CERTIFICATE_DOWNLOAD",
-        category: "User",
-        value: expect.objectContaining({
-          user: "Ada Lovelace",
-          certificate: "dsa-sheet",
-        }),
-      }),
-    );
+    expect(mockTrackEvent).toHaveBeenCalledWith("certificate_download", {
+      certificate_name: "dsa-sheet",
+      source: "certificate_page",
+    });
     expect(mockToPng).toHaveBeenCalled();
     expect(clickSpy).toHaveBeenCalled();
 

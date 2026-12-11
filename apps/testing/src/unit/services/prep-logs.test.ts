@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockTrackEvent = vi.fn();
-vi.mock("@tbe/utils", async (importOriginal) => {
-  const m = await importOriginal<typeof import("@tbe/utils")>();
+vi.mock("@tbe/analytics", async (importOriginal) => {
+  const m = await importOriginal<typeof import("@tbe/analytics")>();
   return { ...m, trackEvent: (...a: unknown[]) => mockTrackEvent(...a) };
 });
 
@@ -67,8 +67,8 @@ describe("prepLogsService", () => {
     });
     expect(out).toEqual(created);
     expect(mockTrackEvent).toHaveBeenCalledWith(
-      "PREP_LOG_CREATE",
-      expect.objectContaining({ category: "prep_log" }),
+      "prep_log_create",
+      expect.objectContaining({ source: "prep_logs" }),
     );
   });
 
@@ -83,7 +83,7 @@ describe("prepLogsService", () => {
     const out = await prepLogsService.update({ prepLogId: "1", title: "X" });
     expect(out).toEqual(updated);
     expect(mockTrackEvent).toHaveBeenCalledWith(
-      "PREP_LOG_UPDATE",
+      "prep_log_update",
       expect.anything(),
     );
   });
@@ -101,7 +101,7 @@ describe("prepLogsService", () => {
       expect.objectContaining({ method: "DELETE" }),
     );
     expect(mockTrackEvent).toHaveBeenCalledWith(
-      "PREP_LOG_DELETE",
+      "prep_log_delete",
       expect.anything(),
     );
   });

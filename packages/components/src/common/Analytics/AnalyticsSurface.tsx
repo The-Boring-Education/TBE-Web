@@ -1,11 +1,11 @@
-import { TBE_ANALYTICS_ATTR_SURFACE } from "@tbe/utils/analytics";
+import { TBE_ANALYTICS_ATTR_SURFACE } from "@tbe/analytics";
 import type { HTMLAttributes } from "react";
 
 export type AnalyticsSurfaceProps = Omit<
   HTMLAttributes<HTMLDivElement>,
   "dangerouslySetInnerHTML"
 > & {
-  /** GA segmentation; maps to delegated attribute `data-tbe-surface`. */
+  /** Becomes the `source` param of delegated ui_click events inside. */
   surface: string;
   children: React.ReactNode;
 };

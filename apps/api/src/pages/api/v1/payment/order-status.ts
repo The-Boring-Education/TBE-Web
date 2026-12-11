@@ -6,7 +6,10 @@ import {
   updatePaymentStatusToDB,
 } from "@/lib/database";
 import type { PaymentModel } from "@/lib/interfaces";
-import { processPostPaymentEnrollment } from "@/lib/services/payment";
+import {
+  processPostPaymentEnrollment,
+  trackPurchase,
+} from "@/lib/services/payment";
 import { fetchCashfreeOrderByOrderId, sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
 import { withApiHandler } from "@/middleware/requestLogger";
@@ -63,6 +66,7 @@ const syncPaymentStatusIfPending = async (
   const updatedPayment = updated as PaymentModel;
 
   if (mappedStatus === "SUCCESS") {
+    await trackPurchase(updatedPayment, "payment_order_status");
     const enrollmentResult = await processPostPaymentEnrollment(updatedPayment);
     if (!enrollmentResult.success) {
       logger.error("order-status: post-payment enrollment failed", {

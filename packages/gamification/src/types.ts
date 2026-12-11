@@ -1,4 +1,4 @@
-import type { AnalyticsCategory, LegacyAnalyticsAction } from "@tbe/constants";
+import type { AnalyticsEventInput } from "@tbe/analytics";
 import type { UserPointsActionType } from "@tbe/interface";
 import type { LeaderboardType } from "@tbe/types";
 
@@ -38,14 +38,10 @@ export interface GamificationContextType {
 
 export interface GamificationEvent {
   gamificationAction?: UserPointsActionType;
-  analytics: {
-    action: LegacyAnalyticsAction | string;
-    category: AnalyticsCategory | string;
-    label: string;
-  };
+  /** Catalog event sent with the action. Omit when the caller already tracked it. */
+  analytics?: AnalyticsEventInput;
   celebrationType?: CelebrationType;
   customMessage?: string;
-  metadata?: Record<string, unknown>;
   /**
    * Outcome returned by the API that awarded a Learning Action. Learning Actions
    * are never posted from the browser; pass this to celebrate the server's result.

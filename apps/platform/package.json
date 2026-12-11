@@ -16,6 +16,7 @@
   "dependencies": {
     "@heroicons/react": "^2.0.17",
     "@sentry/nextjs": "^9.47.1",
+    "@tbe/analytics": "workspace:*",
     "@tbe/auth": "workspace:*",
     "@tbe/components": "workspace:*",
     "@tbe/config": "workspace:*",

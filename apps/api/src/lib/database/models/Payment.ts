@@ -54,6 +54,12 @@ const PaymentSchema: Schema<PaymentModel> = new Schema(
       type: String,
       default: null,
     },
+    analyticsClientId: {
+      type: String,
+    },
+    analyticsSessionId: {
+      type: String,
+    },
   },
   {
     timestamps: true,

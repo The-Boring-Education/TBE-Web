@@ -12,15 +12,7 @@ const GamificationDemo = () => {
   const testPointsEarning = async () => {
     await gamifiedAction.triggerGamifiedAction({
       gamificationAction: "COMPLETE_QUESTION",
-      analytics: {
-        action: "QUESTION_COMPLETE",
-        category: "Learning",
-        label: "Question Completed",
-      },
       customMessage: "Demo: Question completed!",
-      metadata: {
-        demo: true,
-      },
     });
   };
 

@@ -1,6 +1,5 @@
-import { ANALYTICS_EVENTS } from "@tbe/constants";
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 
-import { trackEvent } from "./analytics";
 import { sendRequest } from "./api";
 
 /**
@@ -74,9 +73,8 @@ export const prepLogsService = {
       // Analytics
       try {
         trackEvent(ANALYTICS_EVENTS.PREP_LOG_CREATE, {
-          category: "prep_yatra",
-          value: data.timeSpent,
-          title: data.title,
+          time_spent_min: data.timeSpent,
+          source: "prep_logs",
         });
       } catch {
         /* Ignore tracking errors */
@@ -110,8 +108,8 @@ export const prepLogsService = {
       // Analytics
       try {
         trackEvent(ANALYTICS_EVENTS.PREP_LOG_UPDATE, {
-          category: "prep_yatra",
-          logId: data.logId,
+          item_id: data.logId,
+          source: "prep_logs",
         });
       } catch {
         /* Ignore tracking errors */
@@ -139,8 +137,8 @@ export const prepLogsService = {
       // Analytics
       try {
         trackEvent(ANALYTICS_EVENTS.PREP_LOG_DELETE, {
-          category: "prep_yatra",
-          logId,
+          item_id: logId,
+          source: "prep_logs",
         });
       } catch {
         /* Ignore tracking errors */

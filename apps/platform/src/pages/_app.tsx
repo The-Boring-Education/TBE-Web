@@ -4,7 +4,6 @@ import '@/styles/colors.css';
 
 import { AuthProvider, getAccessToken } from '@tbe/auth';
 import { Layout, SiteSearchProvider } from '@tbe/components';
-// import { envConfig, googleAnalyticsScript, gtag, routes } from '@tbe/constants';
 import { envConfig, routes } from '@tbe/constants';
 import { GamificationProvider } from '@tbe/gamification';
 import { useTracking, useUser } from '@tbe/hooks';
@@ -46,7 +45,7 @@ const AppContent = ({
     setIsClient(true);
   }, []);
 
-  useTracking();
+  useTracking('platform');
 
   const [isSyncingSession, setIsSyncingSession] = useState(false);
 

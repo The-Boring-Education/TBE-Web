@@ -457,6 +457,9 @@ export interface PaymentModel extends Document {
   gateway: string;
   appliedCoupon?: typeof Schema.Types.ObjectId;
   couponCode?: string;
+  /** Browser GA4 client/session ids captured at checkout for server-side `purchase`. */
+  analyticsClientId?: string;
+  analyticsSessionId?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -1202,6 +1205,8 @@ export interface AddPaymentToDBRequestPayloadProps {
   paymentLink: string;
   appliedCoupon?: string;
   couponCode?: string;
+  analyticsClientId?: string;
+  analyticsSessionId?: string;
 }
 
 export interface BuildOrderPayloadProps {

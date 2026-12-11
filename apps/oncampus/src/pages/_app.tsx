@@ -36,7 +36,7 @@ const AppContent = ({
 }) => {
   const router = useRouter();
   useUser();
-  useTracking();
+  useTracking("oncampus");
 
   useEffect(() => {
     if (typeof document !== "undefined") {

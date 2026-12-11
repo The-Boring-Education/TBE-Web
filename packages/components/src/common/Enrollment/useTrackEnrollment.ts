@@ -1,6 +1,7 @@
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import { routes } from "@tbe/constants";
 import { useGamifiedAction } from "@tbe/gamification";
-import { useAnalytics, useUser } from "@tbe/hooks";
+import { useUser } from "@tbe/hooks";
 import { useMutation } from "@tbe/query";
 import { sendRequest } from "@tbe/utils";
 import { useCallback, useState } from "react";
@@ -33,7 +34,6 @@ const useTrackEnrollment = ({
   trackType = "sheet",
 }: UseTrackEnrollmentParams): UseTrackEnrollmentResult => {
   const { user } = useUser();
-  const { trackEvent } = useAnalytics();
   const { triggerGamifiedAction } = useGamifiedAction();
   const [isEnrolling, setIsEnrolling] = useState(false);
 
@@ -67,32 +67,25 @@ const useTrackEnrollment = ({
 
       // Only award gamification points and track analytics for new enrollments
       if (isNewEnrollment) {
-        const actionName = isCourse
-          ? "COURSE_ENROLL"
-          : "INTERVIEW_SHEET_ENROLL";
-        const categoryName = isCourse ? "Course" : "InterviewSheet";
-        const labelName = isCourse
-          ? "Course Enrolled"
-          : "Interview Sheet Enrolled";
-
-        trackEvent({
-          action: actionName,
-          category: categoryName,
-          label: labelName,
-          value: { userId: user?.id, id },
-        });
+        if (isCourse) {
+          trackEvent(ANALYTICS_EVENTS.COURSE_ENROLL, {
+            course_id: id,
+            course_name: name,
+            source: "track_enrollment",
+          });
+        } else {
+          trackEvent(ANALYTICS_EVENTS.INTERVIEW_SHEET_ENROLL, {
+            sheet_id: id,
+            sheet_name: name,
+            source: "track_enrollment",
+          });
+        }
 
         await triggerGamifiedAction({
           gamificationAction: isCourse ? "ENROLL_COURSE" : "ENROLL_SHEET",
-          analytics: {
-            action: actionName,
-            category: categoryName,
-            label: labelName,
-          },
           customMessage: isCourse
             ? "Course enrolled! Happy learning!"
             : "Interview sheet enrolled! Time to practice!",
-          metadata: { id, name },
         });
       }
 
@@ -100,15 +93,7 @@ const useTrackEnrollment = ({
     } finally {
       setIsEnrolling(false);
     }
-  }, [
-    id,
-    makeRequest,
-    name,
-    trackEvent,
-    trackType,
-    triggerGamifiedAction,
-    user?.id,
-  ]);
+  }, [id, makeRequest, name, trackType, triggerGamifiedAction, user?.id]);
 
   return { enroll, isEnrolling };
 };

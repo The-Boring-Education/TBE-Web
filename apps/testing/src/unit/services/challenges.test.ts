@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@tbe/utils", () => ({ trackEvent: vi.fn() }));
+vi.mock("@tbe/analytics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tbe/analytics")>()),
+  trackEvent: vi.fn(),
+}));
 
 global.fetch = vi.fn();
 
+import { trackEvent } from "@tbe/analytics";
 import { challengesService } from "@tbe/services";
-import { trackEvent } from "@tbe/utils";
 
 const mockFetch = vi.mocked(global.fetch);
 const mockTrackEvent = vi.mocked(trackEvent);
@@ -92,11 +95,10 @@ describe("challengesService", () => {
       const result = await challengesService.create(createData);
 
       expect(result).toEqual(mockData);
-      expect(mockTrackEvent).toHaveBeenCalledWith("CHALLENGE_CREATE", {
-        category: "challenge",
-        value: 30,
-        challengeName: "New Challenge",
-        challengeCategory: "coding",
+      expect(mockTrackEvent).toHaveBeenCalledWith("challenge_create", {
+        total_days: 30,
+        challenge_category: "coding",
+        source: "challenges",
       });
     });
 
@@ -202,10 +204,9 @@ describe("challengesService", () => {
         totalDays: 60,
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("CHALLENGE_UPDATE", {
-        category: "challenge",
-        challengeId: "ch-1",
-        updatedFields: ["name", "totalDays"],
+      expect(mockTrackEvent).toHaveBeenCalledWith("challenge_update", {
+        item_id: "ch-1",
+        source: "challenges",
       });
     });
   });
@@ -223,9 +224,9 @@ describe("challengesService", () => {
         "https://api.test.com/v1/prepyatra/challenges/ch-1",
         { method: "DELETE", headers: { "Content-Type": "application/json" } },
       );
-      expect(mockTrackEvent).toHaveBeenCalledWith("CHALLENGE_DELETE", {
-        category: "challenge",
-        challengeId: "ch-1",
+      expect(mockTrackEvent).toHaveBeenCalledWith("challenge_delete", {
+        item_id: "ch-1",
+        source: "challenges",
       });
     });
 
@@ -281,11 +282,11 @@ describe("challengesService", () => {
       const result = await challengesService.createLog(createData);
 
       expect(result).toEqual(mockLog);
-      expect(mockTrackEvent).toHaveBeenCalledWith("CHALLENGE_LOG_CREATE", {
-        category: "challenge",
-        challengeId: "ch-1",
+      expect(mockTrackEvent).toHaveBeenCalledWith("challenge_log_create", {
+        item_id: "ch-1",
         day: 1,
-        hoursSpent: 2,
+        hours_spent: 2,
+        source: "challenges",
       });
     });
   });

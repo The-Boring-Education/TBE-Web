@@ -6,15 +6,9 @@ vi.mock("@tbe/utils/api", () => ({
   sendRequest: vi.fn(),
 }));
 
-vi.mock("@tbe/utils/analytics", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@tbe/utils/analytics";
 import { sendRequest } from "@tbe/utils/api";
 
 const mockSendRequest = vi.mocked(sendRequest);
-const mockTrackEvent = vi.mocked(trackEvent);
 
 describe("Quiz Utilities", () => {
   let consoleErrorSpy: any;
@@ -179,27 +173,6 @@ describe("Quiz Utilities", () => {
         },
       });
       expect(result).toEqual(mockSession);
-      expect(mockTrackEvent).toHaveBeenCalledWith("QUIZ_SESSION_START", {
-        action: "quiz_session_start",
-        category: "quiz",
-        label: "quiz-123",
-        value: 10,
-      });
-    });
-
-    it("should handle tracking errors gracefully", async () => {
-      mockSendRequest.mockResolvedValue({
-        success: true,
-        data: { sessionId: "session-123" },
-      });
-      mockTrackEvent.mockImplementation(() => {
-        throw new Error("Tracking error");
-      });
-
-      const result = await quizService.startSession("quiz-123", "medium", 10);
-
-      // Should still return result even if tracking fails
-      expect(result).toBeDefined();
     });
   });
 
@@ -226,7 +199,6 @@ describe("Quiz Utilities", () => {
         },
       });
       expect(result).toEqual(mockResult);
-      expect(mockTrackEvent).toHaveBeenCalled();
     });
   });
 
@@ -249,11 +221,6 @@ describe("Quiz Utilities", () => {
         method: "POST",
       });
       expect(result).toEqual(mockResult);
-      expect(mockTrackEvent).toHaveBeenCalledWith("QUIZ_SESSION_COMPLETE", {
-        action: "quiz_session_complete",
-        category: "quiz",
-        sessionId: "session-123",
-      });
     });
   });
 

@@ -6,7 +6,10 @@ import { apiStatusCodes, isDevelopmentEnv } from "@/lib/constants";
 import type { ProductType } from "@/lib/constants/database";
 import { isValidProductType } from "@/lib/constants/products";
 import { addPaymentToDB } from "@/lib/database";
-import { resolveAuthoritativeOrderAmount } from "@/lib/services/payment";
+import {
+  readPaymentAnalyticsIds,
+  resolveAuthoritativeOrderAmount,
+} from "@/lib/services/payment";
 import {
   buildCashfreeHostedCheckoutLink,
   buildOrderPayload,
@@ -97,6 +100,7 @@ const handleCreateOrder = async (req: NextApiRequest, res: NextApiResponse) => {
       customerName,
       customerEmail,
       couponCode,
+      analytics,
     } = req.body;
 
     // Ensure the caller can only create orders for themselves
@@ -229,6 +233,7 @@ const handleCreateOrder = async (req: NextApiRequest, res: NextApiResponse) => {
       paymentLink,
       ...(appliedCoupon && { appliedCoupon }),
       ...(resolvedCoupon && { couponCode: resolvedCoupon }),
+      ...readPaymentAnalyticsIds(analytics),
     });
 
     if (error) {

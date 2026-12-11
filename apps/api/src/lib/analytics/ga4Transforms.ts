@@ -1,5 +1,5 @@
 import type { protos } from "@google-analytics/data";
-import { ANALYTICS_EVENTS } from "@tbe/constants";
+import { ANALYTICS_EVENTS } from "@tbe/analytics";
 
 import { formatGa4Date } from "./ga4Config";
 
@@ -79,7 +79,7 @@ export const transformActivationReport = (
     const users = readMetric(row, 0);
 
     const entry = cohortMap.get(date) ?? { signups: 0, activated: 0 };
-    if (eventName === ANALYTICS_EVENTS.SIGNUP_SUCCESS) {
+    if (eventName === ANALYTICS_EVENTS.SIGN_UP) {
       entry.signups += users;
     } else if (eventName === ANALYTICS_EVENTS.USER_ACTIVATED) {
       entry.activated += users;

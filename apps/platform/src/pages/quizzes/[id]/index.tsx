@@ -1,3 +1,4 @@
+import { ANALYTICS_EVENTS, trackEvent } from '@tbe/analytics';
 import { ProtectedRoute, useAuth } from '@tbe/auth';
 import { LoadingSpinner } from '@tbe/components';
 import { CodeRenderer } from '@tbe/components/quizes';
@@ -265,6 +266,11 @@ const QuizContent = () => {
         });
         setGameState('playing');
         setQuestionStartTime(Date.now());
+        trackEvent(ANALYTICS_EVENTS.QUIZ_START, {
+          quiz_id: quizId,
+          question_count: questions.length,
+          source: 'quiz_page',
+        });
       } catch (error) {
         console.error('Failed to load quiz questions:', error);
         router.push('/quizzes/dashboard');
@@ -317,6 +323,19 @@ const QuizContent = () => {
   ) => {
     if (isSubmitting) return;
     setIsSubmitting(true);
+
+    if (quiz) {
+      const finalAnswers = answersSnapshot ?? selectedAnswersRef.current;
+      trackEvent(ANALYTICS_EVENTS.QUIZ_COMPLETE, {
+        quiz_id: quizId,
+        question_count: quiz.questions.length,
+        correct_count: quiz.questions.filter(
+          (question, index) => finalAnswers[index] === question.correctAnswer,
+        ).length,
+        time_spent_sec: Math.floor((Date.now() - quizStartTime) / 1000),
+        source: 'quiz_page',
+      });
+    }
 
     const effectiveUserId = user?.id || (user as any)?._id || resolvedUserId;
 

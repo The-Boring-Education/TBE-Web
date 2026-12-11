@@ -1,5 +1,6 @@
 "use client";
 
+import { ANALYTICS_EVENTS } from "@tbe/analytics";
 import {
   Button,
   FlexContainer,
@@ -41,15 +42,14 @@ const FeedbackPopup = ({
     await gamifiedAction.triggerGamifiedAction({
       gamificationAction: "FEEDBACK_SUBMIT",
       analytics: {
-        action: "FEEDBACK_SUBMITTED",
-        category: "User",
-        label: "Feedback Submitted",
+        event: ANALYTICS_EVENTS.FEEDBACK_SUBMIT,
+        params: {
+          content_type: type,
+          content_id: refId,
+          source: "feedback_popup",
+        },
       },
       customMessage: "Thanks for your feedback! 🎉",
-      metadata: {
-        refId,
-        type,
-      },
     });
     await new Promise((resolve) => setTimeout(resolve, 1500));
     if (onSubmit) {

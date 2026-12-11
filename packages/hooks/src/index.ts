@@ -1,10 +1,8 @@
 // Export all hooks
 export { useAdmin } from "./useAdmin";
 export { useAdminData } from "./useAdmin";
-export { default as useAnalytics } from "./useAnalytics";
 export { default as useApi } from "./useApi";
 export { default as useAPIResponseMapper } from "./useAPIResponseMapper";
-export { default as useAuthAnalytics } from "./useAuthAnalytics";
 export { default as useCashfreePayment } from "./useCashfreePayment";
 export { default as useCertificate } from "./useCertificate";
 export type {
@@ -63,7 +61,6 @@ export type { UseSiteSettingsResult } from "./useSiteSettings";
 export { useSiteSettings } from "./useSiteSettings";
 export { default as useSkillPlaylist } from "./useSkillPlaylist";
 export { useStudyGuideTopic } from "./useStudyGuide";
-export type { TrackingEventParams } from "./useTracking";
 export { default as useTracking } from "./useTracking";
 export { default as useUnskilledGraphData } from "./useUnskilledGraphData";
 export { default as useUser } from "./useUser";

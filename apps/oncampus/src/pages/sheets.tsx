@@ -1,3 +1,4 @@
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import {
   DsaUpsellModal,
   LoadingSpinner,
@@ -7,7 +8,6 @@ import {
 import { DSA_STUDY_GUIDE_CONFIGS, routes, TOPIC_LABELS } from "@tbe/constants";
 import { useGamification, useGamificationFeedback } from "@tbe/gamification";
 import {
-  useAnalytics,
   useDsaCompletedQuestions,
   useDsaQuestionsForTopic,
   useDsaTopicSummaries,
@@ -823,7 +823,6 @@ function SheetsClient() {
   const { user } = useUser();
   const { celebrate } = useGamificationFeedback();
   const { refetch: refetchGamification } = useGamification();
-  const { trackEvent } = useAnalytics();
 
   const [expandedTopic, setExpandedTopic] = useState<string | null>("ARRAY");
   const [searchQuery, setSearchQuery] = useState("");
@@ -877,16 +876,22 @@ function SheetsClient() {
         celebrate(gamification, {
           message: "DSA question solved! Great work!",
         });
-        trackEvent({
-          action: "DSA_QUESTION_COMPLETED",
-          category: "OnCampus",
-          label: idStr,
+        trackEvent(ANALYTICS_EVENTS.QUESTION_COMPLETE, {
+          question_id: idStr,
+          topic: expandedTopic ?? undefined,
+          source: "oncampus_sheets",
         });
       }
 
       await refetchGamification();
     },
-    [completedIds, toggleComplete, refetchGamification, celebrate, trackEvent],
+    [
+      completedIds,
+      toggleComplete,
+      refetchGamification,
+      celebrate,
+      expandedTopic,
+    ],
   );
 
   useEffect(() => {
@@ -946,6 +951,11 @@ function SheetsClient() {
       closedQuestionSlugRef.current = null;
       setSelectedQuestion(question);
       const activeTopic = topicKey || expandedTopic || "ARRAY";
+      trackEvent(ANALYTICS_EVENTS.DSA_QUESTION_VIEW, {
+        question_id: String(question._id ?? question.id ?? question.name),
+        topic: activeTopic,
+        source: "oncampus_sheets",
+      });
       void router.replace(
         {
           pathname: "/sheets",

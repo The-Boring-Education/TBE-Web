@@ -2,6 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   transpilePackages: [
+    "@tbe/analytics",
     "@tbe/auth",
     "@tbe/constants",
     "@tbe/query",

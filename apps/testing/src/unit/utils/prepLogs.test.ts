@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@tbe/utils/analytics", () => ({
+vi.mock("@tbe/analytics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tbe/analytics")>()),
   trackEvent: vi.fn(),
 }));
 vi.mock("@tbe/utils/api", () => ({
   sendRequest: vi.fn(),
 }));
 
-import { trackEvent } from "@tbe/utils/analytics";
+import { trackEvent } from "@tbe/analytics";
 import { sendRequest } from "@tbe/utils/api";
 import { prepLogsService } from "@tbe/utils/prepLogs";
 

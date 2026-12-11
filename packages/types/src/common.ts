@@ -119,20 +119,6 @@ export interface PaginatedResponse<T> {
   };
 }
 
-// ================================
-// ANALYTICS & TRACKING TYPES
-// ================================
-
-export interface TrackEventProps {
-  action: string;
-  category?: string;
-  label?: string;
-  // Accept numeric values for GA-style events and
-  // structured payloads for custom analytics pipelines
-  value?: number | Record<string, any>;
-  [key: string]: any;
-}
-
 export interface AnalyticsEvent {
   event: string;
   properties?: Record<string, any>;
