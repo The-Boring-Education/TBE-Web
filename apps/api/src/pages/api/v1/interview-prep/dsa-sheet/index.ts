@@ -15,6 +15,7 @@ import {
 } from "@/lib/validation";
 import { matchesAdminSecret } from "@/middleware/adminSecret";
 import { withApiHandler } from "@/middleware/requestLogger";
+import { getOptionalUserId } from "@/middleware/userAuth";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   switch (req.method) {
@@ -76,9 +77,12 @@ const handleGetQuestion = async (req: NextApiRequest, res: NextApiResponse) => {
     );
   }
 
+  // Paid access and progress follow the signed-in viewer; a `userId` query param is ignored.
+  const viewerId = getOptionalUserId(req) ?? undefined;
+
   if (parsed.value.mode === "topics") {
     const { data, error } = await getDSATopicSummariesFromDB(
-      parsed.value.userId,
+      viewerId,
       parsed.value.productType,
     );
     if (error)
@@ -110,13 +114,12 @@ const handleGetQuestion = async (req: NextApiRequest, res: NextApiResponse) => {
   // Check subscription status for freemium gating.
   // Pass productType so the Subscription short-circuit in
   // checkPaymentStatusFromDB runs; productId is the one-time-purchase SKU.
-  const userId = filters.userId;
   const isPaidUser = isAdminListRequest
     ? true
-    : userId
+    : viewerId
       ? isUserPurchasedFromPaymentCheck(
           await checkPaymentStatusFromDB(
-            userId,
+            viewerId,
             "lifetime",
             filters.productType,
           ),
@@ -132,7 +135,7 @@ const handleGetQuestion = async (req: NextApiRequest, res: NextApiResponse) => {
     ...(filters.topics?.length ? { topics: filters.topics } : {}),
     page: filters.page,
     limit: filters.limit,
-    ...(filters.userId ? { userId: filters.userId } : {}),
+    ...(viewerId ? { userId: viewerId } : {}),
     productType: filters.productType,
     ...(filters.realWorld ? { realWorld: filters.realWorld } : {}),
     isPaidUser,
@@ -147,4 +150,7 @@ const handleGetQuestion = async (req: NextApiRequest, res: NextApiResponse) => {
     .json(sendAPIResponse({ status: true, data }));
 };
 
-export default withApiHandler(handler, { admin: { methods: ["POST"] } });
+// Boring Agents pushes generated questions here with x-admin-secret.
+export default withApiHandler(handler, {
+  admin: { methods: ["POST"], allowSecret: true },
+});

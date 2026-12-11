@@ -2,13 +2,9 @@
 export * from "./analytics";
 export * from "./api";
 export * from "./array";
-export * from "./delegatedInteractiveAnalyticsAttrs";
-// NOTE: auth.ts is NOT exported here because it imports next-auth/react
-// which uses Babel regenerator runtime and breaks Edge Runtime (middleware)
-// If you need auth functions, import directly: import { ... } from "@tbe/utils/src/auth"
-// export * from "./auth"
 export * from "./challenges";
 export * from "./chapter-key";
+export * from "./delegatedInteractiveAnalyticsAttrs";
 // Mongoose schema helper (server / API only — pulls in `mongoose`).
 export * from "./content-id";
 export * from "./courseBundle";

@@ -3,7 +3,7 @@ import {
   PricingFaqAccordion,
   SubscriptionPricingPlanCard,
 } from "@tbe/components";
-import { getProductConfig, routes } from "@tbe/constants";
+import { buildCheckoutUrl, getProductConfig, routes } from "@tbe/constants";
 import { useUser } from "@tbe/hooks";
 import type { SubscriptionPlanCatalogRow } from "@tbe/types";
 import {
@@ -152,11 +152,16 @@ const PrepYatraPricingPage = () => {
         return;
       }
       const returnToDashboard = `${window.location.origin}${routes.prepYatra.dashboard}`;
-      const primaryCoupon =
+      const coupon =
         !bannerDismissed && pricingBanners[0]
-          ? `&coupon=${encodeURIComponent(pricingBanners[0].code)}`
-          : "";
-      window.location.href = `${platformBase}${routes.checkout}?productType=${PREPYATRA_PRODUCT_TYPE}&productId=${planKey}&next=${encodeURIComponent(returnToDashboard)}${primaryCoupon}`;
+          ? pricingBanners[0].code
+          : undefined;
+      window.location.href = `${platformBase}${buildCheckoutUrl({
+        productType: PREPYATRA_PRODUCT_TYPE,
+        productId: planKey,
+        next: returnToDashboard,
+        coupon,
+      })}`;
     },
     [user, bannerDismissed, pricingBanners],
   );
@@ -250,8 +255,7 @@ const PrepYatraPricingPage = () => {
               transition={{ delay: 0.1 }}
               className="text-3xl md:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight leading-tight"
             >
-              One plan for{" "}
-              <span className="text-[#e53935]">everything.</span>
+              One plan for <span className="text-[#e53935]">everything.</span>
             </motion.h1>
 
             <motion.p
@@ -272,22 +276,31 @@ const PrepYatraPricingPage = () => {
             >
               <div className="hidden sm:flex flex-row items-center justify-center gap-4 lg:gap-8 max-w-4xl mx-auto text-xs font-medium whitespace-nowrap">
                 {PREPYATRA_PRICING_STATS.map((stat, i) => (
-                  <div key={i} className="flex items-center gap-2 text-gray-600">
-                    {i > 0 && <div className="w-[1px] h-3.5 bg-gray-200 mr-2 shrink-0" />}
-                    <span className="font-bold text-gray-900">{stat.value}</span> {stat.label}
+                  <div
+                    key={i}
+                    className="flex items-center gap-2 text-gray-600"
+                  >
+                    {i > 0 && (
+                      <div className="w-[1px] h-3.5 bg-gray-200 mr-2 shrink-0" />
+                    )}
+                    <span className="font-bold text-gray-900">
+                      {stat.value}
+                    </span>{" "}
+                    {stat.label}
                   </div>
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-2 sm:hidden text-[11px] font-medium text-gray-600 px-2 text-center">
                 {PREPYATRA_PRICING_STATS.map((stat, i) => (
                   <div key={i}>
-                    <span className="font-bold text-gray-900">{stat.value}</span> {stat.label}
+                    <span className="font-bold text-gray-900">
+                      {stat.value}
+                    </span>{" "}
+                    {stat.label}
                   </div>
                 ))}
               </div>
             </motion.div>
-
-
           </div>
         </section>
 
@@ -395,7 +408,6 @@ const PrepYatraPricingPage = () => {
               />
             </section>
 
-
             <div className="pb-12">
               <p className="text-center text-gray-400 text-[11px]">
                 Secure payment powered by{" "}
@@ -411,4 +423,3 @@ const PrepYatraPricingPage = () => {
 };
 
 export default PrepYatraPricingPage;
-

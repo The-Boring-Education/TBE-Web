@@ -155,7 +155,6 @@ const routes = {
     interviewPrep: "/interview-prep",
     coreSubjects: "/interview-prep/core-subjects",
     dsaSheet: "/interview-prep/dsa-sheet",
-    dsaSync: "/interview-prep/dsa-sheet/sync",
     dsaQuestionNote: "/interview-prep/dsa-sheet/question/note",
     studyGuide: (topicId: string) =>
       `/interview-prep/dsa-sheet/study-guide?topic=${encodeURIComponent(topicId)}`,

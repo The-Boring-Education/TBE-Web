@@ -1,6 +1,11 @@
 import { type Model, model, models, Schema } from "mongoose";
 
-import { DATABASE_MODELS, PAYMENT_STATUS, PRODUCT_TYPE } from "@/lib/constants";
+import {
+  DATABASE_MODELS,
+  PAYMENT_FULFILLMENT_STATUS,
+  PAYMENT_STATUS,
+  PRODUCT_TYPE,
+} from "@/lib/constants";
 import type { PaymentModel } from "@/lib/interfaces";
 
 const PaymentSchema: Schema<PaymentModel> = new Schema(
@@ -32,9 +37,9 @@ const PaymentSchema: Schema<PaymentModel> = new Schema(
     paymentId: {
       type: String,
     },
+    /** Hosted checkout URL; absent for free (100% coupon) orders. */
     paymentLink: {
       type: String,
-      required: true,
     },
     status: {
       type: String,
@@ -54,6 +59,25 @@ const PaymentSchema: Schema<PaymentModel> = new Schema(
       type: String,
       default: null,
     },
+    /**
+     * Set to PENDING by the same atomic update that marks the payment SUCCESS, so
+     * enrollment runs once per order and is retried after a failure. Payments that
+     * succeeded before this field existed have no value and are never re-fulfilled.
+     */
+    fulfillmentStatus: {
+      type: String,
+      enum: PAYMENT_FULFILLMENT_STATUS,
+    },
+    fulfilledAt: {
+      type: Date,
+    },
+    fulfillmentError: {
+      type: String,
+    },
+    /** Claim held by the process currently fulfilling; expires so a crash cannot block retries. */
+    fulfillmentLockedUntil: {
+      type: Date,
+    },
   },
   {
     timestamps: true,
@@ -64,6 +88,7 @@ PaymentSchema.index({ user: 1, productId: 1 });
 PaymentSchema.index({ status: 1 });
 PaymentSchema.index({ createdAt: -1 });
 PaymentSchema.index({ paymentId: 1 }, { sparse: true });
+PaymentSchema.index({ fulfillmentStatus: 1 }, { sparse: true });
 
 const Payment: Model<PaymentModel> =
   models?.Payment ||

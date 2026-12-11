@@ -2,10 +2,20 @@ import type { NextApiRequest, NextApiResponse } from "next";
 
 import type { AccessTokenPayload } from "@/lib/auth/jwt";
 import { verifyToken } from "@/lib/auth/jwt";
-import { extractBearerToken } from "@/lib/auth/token";
+import { extractBearerToken, verifyAccessToken } from "@/lib/auth/token";
 import { apiStatusCodes } from "@/lib/constants";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
+
+/**
+ * The signed-in viewer's userId, or null for anonymous requests. Never responds.
+ * Use for decisions that must not trust a client-supplied userId, such as
+ * unlocking paid content.
+ */
+export const getOptionalUserId = (req: NextApiRequest): string | null => {
+  const token = extractBearerToken(req);
+  return token ? (verifyAccessToken(token)?.sub ?? null) : null;
+};
 
 /**
  * Extracts and verifies the authenticated user from the request.

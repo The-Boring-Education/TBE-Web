@@ -1,0 +1,64 @@
+# Payments
+
+How TBE sells things, and how to plug a new product into checkout.
+
+## How a purchase flows
+
+```
+Product app (pricing page / PaymentCard)
+  └─ buildCheckoutUrl({ productType, productId, coupon?, next }) ──► Platform /checkout
+        └─ POST /api/v1/payment/create-order   (signed-in buyer only)
+              └─ startCheckout()  ── prices on the server, then:
+                    ├─ ₹0 after coupon → order settles immediately (no gateway)
+                    └─ otherwise → Cashfree hosted checkout
+Cashfree ──► POST /api/v1/payment/webhook ──► settleOrder()
+Buyer returns to Platform /payment/status ──► GET /api/v1/payment/order-status ──► refreshOrder()
+```
+
+Everything after the browser lives in one module, [`apps/api/src/lib/services/payment`](../apps/api/src/lib/services/payment/index.ts):
+
+| Function                          | Job                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolveAuthoritativeOrderAmount` | Price from the database (sheet price, course price or `SubscriptionPlan`), coupon applied, rounded to paise. Never trusts the client. |
+| `startCheckout`                   | Refuses one-time products the buyer already owns, prices the order, creates the gateway session (or settles a free order).            |
+| `settleOrder`                     | The only way an order changes state. Safe to call any number of times, in any order.                                                  |
+| `refreshOrder`                    | For the status page: asks the gateway when the webhook is late, and retries a failed fulfillment.                                     |
+| `checkPaymentStatusFromDB`        | "Does this user have paid access?" Subscriptions must be active and unexpired; one-time products need a `SUCCESS` payment.            |
+| `applyInterviewSheetPaywall`      | Server-side paywall for interview sheets; every endpoint that returns sheet questions must use it.                                    |
+
+Cashfree sits behind the `PaymentGateway` interface (`gateway.ts`); `cashfree.ts` is the only file that knows Cashfree's API. Tests pass a fake gateway.
+
+## Order rules
+
+- An order moves `PENDING → SUCCESS`, `PENDING → FAILED` or `FAILED → SUCCESS` (a failed attempt can be retried on the same order). `SUCCESS` is final: a late or replayed `FAILED` webhook never takes access away.
+- The update that marks an order `SUCCESS` also sets `fulfillmentStatus: PENDING`. Fulfillment (enrollment or subscription) is claimed with a short lock, so the webhook and the status page can race without enrolling twice. A failure is stored as `fulfillmentStatus: FAILED` and retried the next time the order is settled or refreshed.
+- Coupon usage (`currentUsage`) is counted once, when the order first becomes `SUCCESS`. `maxUsage` is checked when the order is created.
+- A subscription order creates one `Subscription` row (keyed by `orderId`). Its length comes from `SubscriptionPlan.durationMonths` (`0` = lifetime). Renewing early starts the new period when the current one ends.
+- Payments that succeeded before fulfillment tracking existed have no `fulfillmentStatus` and are never re-fulfilled.
+
+## Add a product
+
+1. Add the product type to `PRODUCT_TYPE` in `packages/constants/src/database.ts` (and the API copy in `apps/api/src/lib/constants/database.ts`; TypeScript flags a mismatch).
+2. Add one entry to [`PRODUCT_CATALOG`](../packages/constants/src/productCatalog.ts):
+   - `accessType`: `ONE_TIME` (owned forever) or `SUBSCRIPTION` (expires).
+   - `pricing`: where the server reads the price. Plan-priced products use `SUBSCRIPTION_PLAN`.
+   - `fulfillment`: what a successful payment grants. Most new products are `SUBSCRIPTION` or `NONE`.
+   - `checkout: true` to sell it on Platform `/checkout`.
+3. For plan-priced products, create the plans in the admin panel (or `pnpm --filter @tbe/api run seed:subscription-plans`). `planKey` is the `productId` the app sends.
+4. Link to checkout from the product app:
+
+   ```ts
+   window.location.href = `${getPlatformCheckoutOrigin()}${buildCheckoutUrl({
+     productType: "MY_PRODUCT",
+     productId: planKey,
+     next: `${window.location.origin}/dashboard`,
+   })}`;
+   ```
+
+5. Gate content on the server with `checkPaymentStatusFromDB(viewerId, productId, productType)`, where `viewerId` comes from the verified token (`getOptionalUserId(req)` or `getAuthenticatedUserId(req, res)`), never from a `userId` query parameter. In the browser, `usePaymentStatus` / `usePaymentAccess` only decide what to show.
+6. Optional: add marketing copy to `PRODUCT_CONFIGS` in `packages/constants/src/productConfigs.ts`, and the app's origin to `packages/utils/src/paymentRedirect.ts` if buyers should return to that app.
+
+## Operations
+
+- Orders paid but not fulfilled: `db.payments.find({ status: "SUCCESS", fulfillmentStatus: "FAILED" })`. The error is in `fulfillmentError`; the buyer's next visit to `/payment/status` retries it.
+- Webhook signature: HMAC-SHA256 of `x-webhook-timestamp + raw body` with `CASHFREE_SECRET_KEY`, compared in constant time. There is no development bypass; use the status page (which polls Cashfree) when testing on localhost.

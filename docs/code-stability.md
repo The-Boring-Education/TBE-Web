@@ -55,7 +55,7 @@ Parallel work tracker: pick an unchecked `[ ]` item, branch, implement, PR, then
 - [ ] **Projects / webinar / youfocus / unskilled**: greenfield tests per handler group.
 - [ ] **Interview prep** sub-routes: study-guide, aptitude, sheet CRUD, company-types, upload — fill gaps beyond [interview-prep-index](../apps/testing/src/unit/api-routes/interview-prep-index.test.ts) / [dsa-sheet](../apps/testing/src/unit/api-routes/dsa-sheet.test.ts).
 - [ ] **Shiksha** nested chapter/bulk routes.
-- [ ] **Payment**: extend edge-case coverage for webhook idempotency and signature checks ([apps/api/src/pages/api/v1/payment/webhook.ts](../apps/api/src/pages/api/v1/payment/webhook.ts)).
+- [x] **Payment**: webhook signature, idempotency, out-of-order events, coupon limits, subscription terms and the sheet paywall run against in-memory MongoDB in [payments.integration.test.ts](../apps/testing/src/integration/payments/payments.integration.test.ts); see [payments.md](./payments.md).
 
 ---
 
@@ -84,7 +84,16 @@ Parallel work tracker: pick an unchecked `[ ]` item, branch, implement, PR, then
 
 ---
 
-## 6. Observability & stability (optional follow-ups)
+## 6. Security follow-ups
+
+- [ ] **One API proxy**: replace the six drifted `apps/*/src/pages/api/proxy/[...path].ts` copies with one shared handler (drop the catch-all `path` param and hop-by-hop headers everywhere, no URL logging, no localhost fallback in production, a timeout).
+- [ ] **Revocable sessions**: refresh tokens live 30 days and logout cannot revoke them; add a per-user token version checked on refresh.
+- [ ] **One-time auth codes**: `/auth/token` accepts the same auth code until it expires; bind it with PKCE or store used code ids.
+- [ ] **Shared rate limits**: `lib/utils/rateLimit.ts` counts per process, so it does little on serverless; move counters to a shared store if limits matter.
+- [ ] **Remaining `?userId=` reads**: routes such as `/gamification?userId=` still read another user's data by id; derive the user from the token.
+- [ ] **Platform type errors**: `apps/platform` has ~115 pre-existing `tsc` errors, so only `@tbe/api` is type-checked in CI so far.
+
+## 7. Observability & stability (optional follow-ups)
 
 - [ ] **Flake policy**: document retry limits, timeouts ([playwright.config.ts](../apps/testing/playwright.config.ts)), and Vitest `hookTimeout` for CI.
 - [ ] **Sentry/source maps**: verify release mapping for production apps (if applicable).

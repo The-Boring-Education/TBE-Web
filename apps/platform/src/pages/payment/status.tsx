@@ -1,3 +1,4 @@
+import { getAccessToken } from '@tbe/auth';
 import { Button, LoadingSpinner, Text } from '@tbe/components';
 import { routes } from '@tbe/constants';
 import { useUser } from '@tbe/hooks';
@@ -37,9 +38,11 @@ const PaymentStatusPage = () => {
 
     const run = async () => {
       setState('loading');
+      const token = getAccessToken();
       const res = await sendRequest({
         method: 'GET',
-        url: `${routes.api.paymentOrderStatus}?orderId=${encodeURIComponent(orderId)}&userId=${encodeURIComponent(user.id)}`,
+        url: `${routes.api.paymentOrderStatus}?orderId=${encodeURIComponent(orderId)}`,
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
 
       if (!res.status || !res.data) {

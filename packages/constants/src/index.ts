@@ -50,6 +50,7 @@ export * from "./patternQuizData";
 export * from "./paymentConfig";
 export { getPlatformOrigin, toPlatformUrl } from "./platformUrl";
 export * from "./prepYatra";
+export * from "./productCatalog";
 export * from "./productConfigs";
 export * from "./routes";
 export * from "./seo";

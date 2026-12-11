@@ -9,6 +9,7 @@ import {
 import { sendAPIResponse } from "@/lib/utils";
 import { verifyAdminSecret } from "@/middleware/adminSecret";
 import { withApiHandler } from "@/middleware/requestLogger";
+import { getOptionalUserId } from "@/middleware/userAuth";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   switch (req.method) {
@@ -28,7 +29,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
 // GET /api/v1/interview-prep/aptitude/study-guide?topic=<slug>
 const handleGet = async (req: NextApiRequest, res: NextApiResponse) => {
-  const { topic, userId } = req.query;
+  const { topic } = req.query;
 
   if (!topic || typeof topic !== "string") {
     return res.status(apiStatusCodes.BAD_REQUEST).json(
@@ -39,11 +40,11 @@ const handleGet = async (req: NextApiRequest, res: NextApiResponse) => {
     );
   }
 
-  const isPaidUser =
-    typeof userId === "string"
-      ? (await checkPaymentStatusFromDB(userId, "oncampus", "ONCAMPUS")).data
-          ?.purchased === true
-      : false;
+  const viewerId = getOptionalUserId(req);
+  const isPaidUser = viewerId
+    ? (await checkPaymentStatusFromDB(viewerId, "oncampus", "ONCAMPUS")).data
+        ?.purchased === true
+    : false;
 
   const { data, error } = await getAptitudeStudyGuideByTopicFromDB(
     topic,
