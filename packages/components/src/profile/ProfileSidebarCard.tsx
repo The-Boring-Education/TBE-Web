@@ -1,6 +1,6 @@
 import { USER_ROLE_OPTIONS } from "@tbe/constants";
 import type { UserProfile } from "@tbe/interface";
-import React from "react";
+import React, { useState } from "react";
 import {
   LuBriefcase,
   LuCalendar,
@@ -10,6 +10,13 @@ import {
   LuPencil,
   LuPhone,
 } from "react-icons/lu";
+
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "../ui/tooltip";
 
 interface ProfileSidebarCardProps {
   userProfile?: UserProfile | null;
@@ -67,6 +74,8 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
   onEditClick,
   isDark = false,
 }) => {
+  const [isEmailTooltipOpen, setIsEmailTooltipOpen] = useState(false);
+
   const displayName =
     userProfile?.name || currentUser?.name || currentUser?.userName || "User";
 
@@ -138,14 +147,16 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
         <h2
           className={`text-xl sm:text-2xl font-bold ${
             isDark ? "text-white" : "text-slate-900"
-          } text-center tracking-tight leading-snug`}
+          } text-center tracking-tight leading-snug max-w-full break-words`}
+          title={displayName}
         >
           {displayName}
         </h2>
         <p
           className={`text-xs sm:text-sm font-medium ${
             isDark ? "text-neutral-400" : "text-slate-500"
-          } text-center mt-0.5`}
+          } text-center mt-0.5 max-w-full break-all`}
+          title={`@${resolvedUserName}`}
         >
           @{resolvedUserName}
         </p>
@@ -154,7 +165,7 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
         <p
           className={`text-xs sm:text-sm ${
             isDark ? "text-neutral-300" : "text-slate-600"
-          } text-center mt-3 leading-relaxed px-2 font-normal`}
+          } text-center mt-3 leading-relaxed px-2 font-normal max-w-full break-words`}
         >
           {headline}
         </p>
@@ -169,7 +180,7 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
         {/* Info Rows */}
         <div className="w-full space-y-4 text-xs sm:text-sm">
           {/* Email */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 w-full min-w-0">
             <div
               className={`w-8 h-8 rounded-full ${
                 isDark
@@ -179,15 +190,49 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
             >
               <LuMail className="w-4 h-4" />
             </div>
-            <div className="flex flex-col min-w-0 flex-1">
-              <span
-                className={`${
-                  isDark ? "text-neutral-100" : "text-slate-900"
-                } font-semibold text-xs sm:text-sm truncate`}
-                title={displayEmail}
-              >
-                {displayEmail}
-              </span>
+            <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
+              {displayEmail ? (
+                <TooltipProvider delayDuration={200}>
+                  <Tooltip
+                    open={isEmailTooltipOpen}
+                    onOpenChange={setIsEmailTooltipOpen}
+                  >
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={displayEmail}
+                        onClick={() => setIsEmailTooltipOpen((prev) => !prev)}
+                        className={`${
+                          isDark ? "text-neutral-100" : "text-slate-900"
+                        } font-semibold text-xs sm:text-sm block w-full min-w-0 truncate text-left bg-transparent border-0 p-0 cursor-default focus:outline-none focus-visible:underline`}
+                      >
+                        {displayEmail}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent
+                      side="top"
+                      align="start"
+                      sideOffset={6}
+                      collisionPadding={12}
+                      className={`max-w-[min(22rem,calc(100vw-2rem))] whitespace-normal break-all text-left text-xs font-medium px-2.5 py-1.5 rounded-lg shadow-md ${
+                        isDark
+                          ? "border-neutral-700 bg-neutral-900 text-neutral-100"
+                          : "border-slate-200 bg-white text-slate-900"
+                      }`}
+                    >
+                      {displayEmail}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              ) : (
+                <span
+                  className={`${
+                    isDark ? "text-neutral-100" : "text-slate-900"
+                  } font-semibold text-xs sm:text-sm block w-full min-w-0 truncate`}
+                >
+                  Not added
+                </span>
+              )}
               <span className="text-[11px] text-neutral-500 font-medium">
                 Email
               </span>
@@ -195,7 +240,7 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
           </div>
 
           {/* Occupation */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 w-full min-w-0">
             <div
               className={`w-8 h-8 rounded-full ${
                 isDark
@@ -209,11 +254,12 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
                 <LuBriefcase className="w-4 h-4" />
               )}
             </div>
-            <div className="flex flex-col min-w-0 flex-1">
+            <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
               <span
                 className={`${
                   isDark ? "text-neutral-100" : "text-slate-900"
-                } font-semibold text-xs sm:text-sm`}
+                } font-semibold text-xs sm:text-sm block w-full min-w-0 truncate`}
+                title={formatOccupation(occupation)}
               >
                 {formatOccupation(occupation)}
               </span>
@@ -224,7 +270,7 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
           </div>
 
           {/* Contact Number */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 w-full min-w-0">
             <div
               className={`w-8 h-8 rounded-full ${
                 isDark
@@ -234,11 +280,12 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
             >
               <LuPhone className="w-4 h-4" />
             </div>
-            <div className="flex flex-col min-w-0 flex-1">
+            <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
               <span
                 className={`${
                   isDark ? "text-neutral-100" : "text-slate-900"
-                } font-semibold text-xs sm:text-sm`}
+                } font-semibold text-xs sm:text-sm block w-full min-w-0 truncate`}
+                title={contactNo || undefined}
               >
                 {contactNo || "Not added"}
               </span>
@@ -249,7 +296,7 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
           </div>
 
           {/* Joined TBE */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 w-full min-w-0">
             <div
               className={`w-8 h-8 rounded-full ${
                 isDark
@@ -259,11 +306,11 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
             >
               <LuCalendar className="w-4 h-4" />
             </div>
-            <div className="flex flex-col min-w-0 flex-1">
+            <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
               <span
                 className={`${
                   isDark ? "text-neutral-100" : "text-slate-900"
-                } font-semibold text-xs sm:text-sm`}
+                } font-semibold text-xs sm:text-sm block w-full min-w-0 truncate`}
               >
                 {joinedDate}
               </span>
@@ -274,7 +321,7 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
           </div>
 
           {/* Location */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 w-full min-w-0">
             <div
               className={`w-8 h-8 rounded-full ${
                 isDark
@@ -284,11 +331,12 @@ export const ProfileSidebarCard: React.FC<ProfileSidebarCardProps> = ({
             >
               <LuMapPin className="w-4 h-4" />
             </div>
-            <div className="flex flex-col min-w-0 flex-1">
+            <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
               <span
                 className={`${
                   isDark ? "text-neutral-100" : "text-slate-900"
-                } font-semibold text-xs sm:text-sm`}
+                } font-semibold text-xs sm:text-sm block w-full min-w-0 truncate`}
+                title={location}
               >
                 {location}
               </span>
