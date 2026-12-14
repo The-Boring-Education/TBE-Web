@@ -123,7 +123,9 @@ decideCourseAccess(course, viewer, facts): CourseAccess;
 /** Pure. Removes every "never" field of §3 from LOCKED steps, and solutionUrl unless submitted. */
 redactCourseForViewer(course, access, progress?): PublicCourse;
 /** Loads facts and returns both. Every course read in the API goes through this. */
-loadCourseForViewer({ courseId | slug, viewer, statusFilter }): Promise<{ data?: { course: PublicCourse; access: PublicCourseAccess }; error?: string }>;
+loadCourseForViewer({ courseId | slug, viewer, allowEnrolledWhenUnpublished? }): Promise<{ data: PublicCourse } | { error: string; notFound: boolean }>;
+// PublicCourse is the course as before (progress merged for enrolled learners) plus `isPaid` and `access: PublicCourseAccess`,
+// so existing readers (Platform, Admin, the /learn dashboard) keep working unchanged.
 ```
 
 Rules:
@@ -134,7 +136,9 @@ Rules:
 - **Admin** (an admin token, or a C11 preview token for that course): every step is `OPEN`, and nothing is redacted, including `solutionUrl`. The Admin editor reads courses this way.
 - An Owner who isn't enrolled yet (fulfillment pending or failed) is treated as enrolled. C4's fulfillment enrolls them.
 
-`PublicCourseAccess` is `{ isEnrolled, hasFullAccess, fullAccessReason, lockedStepIds: string[] }`.
+`PublicCourseAccess` is `{ isEnrolled, isPaid, hasFullAccess, fullAccessReason, lockedStepIds: string[] }`.
+
+It lives in `apps/api/src/lib/services/shiksha/courseAccess.ts`. The two old read queries (`getCourseBySlugWithUserFromDB`, `getACourseForUserFromDB`) return content unredacted and must not be used by routes.
 
 ## 6. Course Progress
 
@@ -320,20 +324,20 @@ Themes are designed to pass WCAG AA for text on `bg` and `surface`. Admin shows 
 
 Every route uses `withApiHandler`, `sendAPIResponse` and `apiStatusCodes`, and takes the viewer from the verified token. Admin writes stay admin-only.
 
-| Method & path                                                                                                    | Who     | Change                                                                                                              | Slice  |
-| ---------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- | ------ |
-| `GET /api/v1/shiksha?slug=` and `GET /api/v1/shiksha/[courseId]`                                                 | anyone  | Return `{ course: PublicCourse, access: PublicCourseAccess }` via `loadCourseForViewer`.                            | C1     |
-| `GET /api/v1/shiksha`                                                                                            | anyone  | List unchanged (no step content). Adds `price`, `compareAtPrice` and `isPaid`.                                      | C1     |
-| `POST /api/v1/user/shiksha/enroll`                                                                               | learner | Sets `enrolledWhileFree`. Paid Courses can be enrolled in without paying.                                           | C1     |
-| `PATCH /api/v1/user/shiksha/course`                                                                              | learner | Refuses a `LOCKED` step with `403` (C1) and a Mini Project with `400` (C9).                                         | C1, C9 |
-| `PUT /api/v1/user/shiksha/course/submission`                                                                     | learner | `{ courseId, stepId, repoUrl, liveUrl? }` records a Project Submission.                                             | C9     |
-| `PUT /api/v1/shiksha/[courseId]`                                                                                 | admin   | **Becomes admin-only.** Today only `PATCH` and `DELETE` are guarded, so anyone can `PUT` a course.                  | C1     |
-| `POST /api/v1/certificate` (type `SHIKSHA`)                                                                      | learner | The viewer comes from the token, and the certificate is issued only when `getCourseProgress(...).isCourseComplete`. | C9     |
-| `PUT /api/v1/shiksha/[courseId]/chapter/order`                                                                   | admin   | `{ stepIds: string[] }`, which must be exactly the current set of ids.                                              | C2     |
-| `POST /api/v1/admin/shiksha/[courseId]/preview-token`                                                            | admin   | Returns a 15-minute signed token, scoped to the course, for Platform preview.                                       | C11    |
-| `POST /api/v1/admin/shiksha/[courseId]/coupons` and `DELETE /api/v1/admin/shiksha/[courseId]/coupons/[couponId]` | admin   | Attach and detach ([§8](#attaching)).                                                                               | C6     |
-| `GET /api/v1/admin/shiksha/[courseId]/learners`                                                                  | admin   | Learners, Full Access reason, progress and submissions; `?format=csv` exports them.                                 | C9     |
-| `POST /api/v1/admin/shiksha/compile`                                                                             | admin   | `{ content, format }` returns a `CompileResult`, for live preview.                                                  | C7     |
+| Method & path                                                                                                    | Who     | Change                                                                                                                                      | Slice  |
+| ---------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `GET /api/v1/shiksha?slug=` and `GET /api/v1/shiksha/[courseId]`                                                 | anyone  | Return the `PublicCourse` (with `access`) via `loadCourseForViewer`. A `userId` query is ignored.                                           | C1     |
+| `GET /api/v1/shiksha`                                                                                            | anyone  | List unchanged (no step content). Adds `isPaid`; `isPremium` follows the price. Enrollment marks come from the token, not a `userId` query. | C1     |
+| `POST /api/v1/user/shiksha/enroll`                                                                               | learner | Sets `enrolledWhileFree`. Paid Courses can be enrolled in without paying.                                                                   | C1     |
+| `PATCH /api/v1/user/shiksha/course`                                                                              | learner | Refuses a `LOCKED` step with `403` (C1) and a Mini Project with `400` (C9).                                                                 | C1, C9 |
+| `PUT /api/v1/user/shiksha/course/submission`                                                                     | learner | `{ courseId, stepId, repoUrl, liveUrl? }` records a Project Submission.                                                                     | C9     |
+| `PUT /api/v1/shiksha/[courseId]`                                                                                 | admin   | **Becomes admin-only.** Today only `PATCH` and `DELETE` are guarded, so anyone can `PUT` a course.                                          | C1     |
+| `POST /api/v1/certificate` (type `SHIKSHA`)                                                                      | learner | The viewer comes from the token, and the certificate is issued only when `getCourseProgress(...).isCourseComplete`.                         | C9     |
+| `PUT /api/v1/shiksha/[courseId]/chapter/order`                                                                   | admin   | `{ stepIds: string[] }`, which must be exactly the current set of ids.                                                                      | C2     |
+| `POST /api/v1/admin/shiksha/[courseId]/preview-token`                                                            | admin   | Returns a 15-minute signed token, scoped to the course, for Platform preview.                                                               | C11    |
+| `POST /api/v1/admin/shiksha/[courseId]/coupons` and `DELETE /api/v1/admin/shiksha/[courseId]/coupons/[couponId]` | admin   | Attach and detach ([§8](#attaching)).                                                                                                       | C6     |
+| `GET /api/v1/admin/shiksha/[courseId]/learners`                                                                  | admin   | Learners, Full Access reason, progress and submissions; `?format=csv` exports them.                                                         | C9     |
+| `POST /api/v1/admin/shiksha/compile`                                                                             | admin   | `{ content, format }` returns a `CompileResult`, for live preview.                                                                          | C7     |
 
 The course and step create and update routes gain the new fields of [§2](#2-course-fields) and [§3](#3-course-step-fields) in the slice that introduces each field. They validate those fields and, from C7, compile MDX on save.
 

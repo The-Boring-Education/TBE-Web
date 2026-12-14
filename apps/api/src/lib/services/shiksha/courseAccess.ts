@@ -1,0 +1,225 @@
+import { isPaidCourse } from "@tbe/utils";
+
+import { COURSE_STATUS_PUBLISHED } from "@/lib/constants";
+import {
+  type CourseAccessFactsFromDB,
+  findCourseForReadFromDB,
+  getCourseAccessFactsFromDB,
+} from "@/lib/database";
+import type {
+  BaseShikshaCourseResponseProps,
+  FullAccessReason,
+  PublicCourseAccess,
+  StepAccess,
+} from "@/lib/interfaces";
+
+/**
+ * Course Access: who may open which Course Step, and the course as a given
+ * viewer is allowed to see it. Every course read that can include step content
+ * goes through `loadCourseForViewer`, so a Locked Step's content never leaves
+ * the server. See CONTEXT.md ("Shiksha Courses") and the C1 spec.
+ */
+
+export interface CourseViewer {
+  /** From the verified token only, never from the query or body. */
+  userId: string | null;
+  /** Admins see every step of every course. */
+  isAdmin: boolean;
+}
+
+export interface CourseAccessFacts {
+  isEnrolled: boolean;
+  /** Enrollments made before paid courses existed have no value; pass `true` for those. */
+  enrolledWhileFree: boolean;
+  /** Has a successful SHIKSHA payment for this course. */
+  isOwner: boolean;
+}
+
+interface AccessStep {
+  _id?: unknown;
+  isFreePreview?: boolean;
+}
+
+export interface CourseAccess {
+  isEnrolled: boolean;
+  isPaid: boolean;
+  hasFullAccess: boolean;
+  fullAccessReason: FullAccessReason | null;
+  stepAccess: (step: AccessStep) => StepAccess;
+}
+
+export const NO_COURSE_ACCESS_FACTS: CourseAccessFacts = {
+  isEnrolled: false,
+  enrolledWhileFree: false,
+  isOwner: false,
+};
+
+/** Fields a viewer who can't open a step must never receive. */
+export const LOCKED_STEP_FIELDS = [
+  "content",
+  "requirements",
+  "starterRepoUrl",
+  "solutionUrl",
+] as const;
+
+const resolveFullAccessReason = (
+  isPaid: boolean,
+  isEnrolled: boolean,
+  facts: CourseAccessFacts,
+): FullAccessReason | null => {
+  if (!isEnrolled) return null;
+  if (!isPaid) return "FREE_COURSE";
+  if (facts.isOwner) return "PURCHASE";
+  if (facts.enrolledWhileFree) return "ENROLLED_WHILE_FREE";
+  return null;
+};
+
+export const decideCourseAccess = (
+  course: { price?: number | null },
+  viewer: CourseViewer,
+  facts: CourseAccessFacts,
+): CourseAccess => {
+  const isPaid = isPaidCourse(course);
+  // An Owner whose enrollment hasn't been written yet is treated as enrolled.
+  const isEnrolled = facts.isEnrolled || facts.isOwner;
+  const fullAccessReason = resolveFullAccessReason(isPaid, isEnrolled, facts);
+  const hasFullAccess = fullAccessReason !== null;
+
+  const stepAccess = (step: AccessStep): StepAccess => {
+    if (viewer.isAdmin || hasFullAccess) return "OPEN";
+    return isEnrolled && step.isFreePreview === true ? "OPEN" : "LOCKED";
+  };
+
+  return { isEnrolled, isPaid, hasFullAccess, fullAccessReason, stepAccess };
+};
+
+export const redactCourseForViewer = <
+  S extends AccessStep,
+  C extends { chapters?: S[] },
+>(
+  course: C,
+  access: CourseAccess,
+): C & { access: PublicCourseAccess } => {
+  const lockedStepIds: string[] = [];
+
+  const chapters = course.chapters?.map((step) => {
+    if (access.stepAccess(step) === "OPEN") return step;
+    lockedStepIds.push(String(step._id));
+    const redacted = { ...step } as Record<string, unknown>;
+    for (const field of LOCKED_STEP_FIELDS) delete redacted[field];
+    return redacted as S;
+  });
+
+  return {
+    ...course,
+    ...(chapters ? { chapters } : {}),
+    access: {
+      isEnrolled: access.isEnrolled,
+      isPaid: access.isPaid,
+      hasFullAccess: access.hasFullAccess,
+      fullAccessReason: access.fullAccessReason,
+      lockedStepIds,
+    },
+  };
+};
+
+export type LoadCourseResult =
+  | { data: BaseShikshaCourseResponseProps; error?: never; notFound?: never }
+  | { data?: never; error: string; notFound: boolean };
+
+/**
+ * The course as this viewer may see it: progress merged in for enrolled
+ * learners, Locked Step content removed, and an `access` summary added.
+ * Non-admins only see PUBLISHED courses, except that a learner already
+ * enrolled keeps a course read by id after it's unpublished.
+ */
+export const loadCourseForViewer = async ({
+  courseId,
+  slug,
+  viewer,
+  allowEnrolledWhenUnpublished = false,
+}: {
+  courseId?: string;
+  slug?: string;
+  viewer: CourseViewer;
+  allowEnrolledWhenUnpublished?: boolean;
+}): Promise<LoadCourseResult> => {
+  const { data: course, error } = await findCourseForReadFromDB({
+    courseId,
+    slug,
+  });
+  if (error) return { error, notFound: false };
+  if (!course) return { error: "Course not found", notFound: true };
+
+  const id = String(course._id);
+  let facts = NO_COURSE_ACCESS_FACTS;
+  let userCourse: CourseAccessFactsFromDB["userCourse"] = null;
+
+  if (viewer.userId) {
+    const { data, error: factsError } = await getCourseAccessFactsFromDB({
+      userId: viewer.userId,
+      courseId: id,
+      checkPurchase: isPaidCourse(course),
+    });
+    if (factsError || !data) {
+      return {
+        error: factsError ?? "Course access unavailable",
+        notFound: false,
+      };
+    }
+
+    userCourse = data.userCourse;
+    facts = {
+      isEnrolled: Boolean(userCourse),
+      enrolledWhileFree: userCourse?.enrolledWhileFree !== false,
+      isOwner: data.isOwner,
+    };
+  }
+
+  const isPublished =
+    !course.status || course.status === COURSE_STATUS_PUBLISHED;
+  const canSeeUnpublished =
+    viewer.isAdmin || (allowEnrolledWhenUnpublished && facts.isEnrolled);
+  if (!isPublished && !canSeeUnpublished) {
+    return { error: "Course not found", notFound: true };
+  }
+
+  const access = decideCourseAccess(course, viewer, facts);
+
+  const completedById = new Map(
+    (userCourse?.chapters ?? []).map((progress) => [
+      String(progress.chapterId),
+      Boolean(progress.isCompleted),
+    ]),
+  );
+
+  const chapters = (
+    (course.chapters ?? []) as (AccessStep & Record<string, unknown>)[]
+  ).map((step) =>
+    userCourse
+      ? { ...step, isCompleted: completedById.get(String(step._id)) ?? false }
+      : step,
+  );
+
+  const viewerCourse = {
+    ...course,
+    _id: id,
+    chapters,
+    isPremium: access.isPaid,
+    isPaid: access.isPaid,
+    isEnrolled: access.isEnrolled,
+    ...(userCourse
+      ? {
+          isCompleted: Boolean(userCourse.isCompleted),
+          certificateId: userCourse.certificateId ?? null,
+        }
+      : {}),
+  };
+
+  return {
+    data: redactCourseForViewer(
+      viewerCourse,
+      access,
+    ) as unknown as BaseShikshaCourseResponseProps,
+  };
+};

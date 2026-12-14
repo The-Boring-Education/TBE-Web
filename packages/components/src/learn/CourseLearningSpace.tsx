@@ -12,6 +12,7 @@ import {
   FiSearch,
 } from "react-icons/fi";
 
+import LockedStepCard from "../common/Learning/LockedStepCard";
 import MDXRenderer from "../common/MDXRenderer";
 import { LearnButton } from "./LearnButton";
 import { PersonalizationLoader } from "./PersonalizationLoader";
@@ -187,6 +188,14 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
   const activeChapter = useMemo(() => {
     return chapters[activeChapterIndex] || chapters[0] || null;
   }, [chapters, activeChapterIndex]);
+
+  // Locked Steps arrive without content; the learner is offered the Purchase instead.
+  const isActiveChapterLocked = Boolean(
+    activeChapter &&
+    (course?.access?.lockedStepIds as string[] | undefined)?.includes(
+      activeChapter._id.toString(),
+    ),
+  );
 
   const completedCount = useMemo(() => {
     return chapters.filter((c) => c.isCompleted).length;
@@ -378,7 +387,7 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
             isCompleted={Boolean(activeChapter?.isCompleted)}
             isLoading={isUpdatingChapter}
             onClick={handleToggleCompletion}
-            disabled={!activeChapter}
+            disabled={!activeChapter || isActiveChapterLocked}
             completedLabel="Completed"
             incompleteLabel="Mark Chapter Done"
           />
@@ -520,7 +529,16 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
 
           {/* Render Chapter Body on Pure White Surface */}
           <div className={`${LEARN_TYPOGRAPHY.readerBody} min-h-[160px]`}>
-            {cleanContent ? (
+            {isActiveChapterLocked && course?._id ? (
+              <LockedStepCard
+                courseId={course._id}
+                stepName={activeChapter?.name}
+                price={course.price}
+                compareAtPrice={course.compareAtPrice}
+                nextHref={`/shiksha/${courseSlug}/learn?chapterId=${activeChapter?._id}`}
+                theme={isDarkMode ? "dark" : "light"}
+              />
+            ) : cleanContent ? (
               <MDXRenderer
                 mdxSource={cleanContent}
                 theme={isDarkMode ? "dark" : "light"}
@@ -546,7 +564,7 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
               isCompleted={Boolean(activeChapter?.isCompleted)}
               isLoading={isUpdatingChapter}
               onClick={handleToggleCompletion}
-              disabled={!activeChapter}
+              disabled={!activeChapter || isActiveChapterLocked}
               completedLabel="Completed"
               incompleteLabel="Mark Chapter Done"
             />

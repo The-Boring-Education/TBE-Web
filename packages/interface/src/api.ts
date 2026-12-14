@@ -179,12 +179,14 @@ export interface AddChapterToCourseRequestProps {
   name: string;
   content: string;
   isOptional?: boolean;
+  isFreePreview?: boolean;
 }
 
 export interface UpdateChapterInCourseRequestProps {
   name?: string;
   content?: string;
   isOptional?: boolean;
+  isFreePreview?: boolean;
 }
 
 export interface EnrollCourseInDBRequestProps {
@@ -276,9 +278,28 @@ export interface ExtendedInterviewSheetQuestionModel extends InterviewSheetQuest
   isStarred?: boolean;
 }
 
+export type StepAccess = "OPEN" | "LOCKED";
+
+export type FullAccessReason =
+  "FREE_COURSE" | "PURCHASE" | "ENROLLED_WHILE_FREE";
+
+/** What a course read tells the viewer about their own access. */
+export interface PublicCourseAccess {
+  isEnrolled: boolean;
+  isPaid: boolean;
+  hasFullAccess: boolean;
+  fullAccessReason: FullAccessReason | null;
+  /** Steps whose content was withheld from this viewer. */
+  lockedStepIds: string[];
+}
+
 export interface BaseShikshaCourseResponseProps extends Partial<CourseModel> {
   title?: string;
   isEnrolled?: boolean;
+  isPaid?: boolean;
+  /** Crossed-out original price in whole rupees (set by Admin from C2). */
+  compareAtPrice?: number;
+  access?: PublicCourseAccess;
   chapters?: ExtendedCourseChapterModel[];
   isPremium?: boolean;
   isCompleted?: boolean;

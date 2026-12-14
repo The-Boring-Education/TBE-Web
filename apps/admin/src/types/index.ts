@@ -571,6 +571,7 @@ export interface CourseChapter {
   name: string;
   content: string;
   isOptional?: boolean;
+  isFreePreview?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -616,4 +617,6 @@ export interface ChapterFormData {
   name: string;
   content: string;
   isOptional?: boolean;
+  /** Leave unset on a new chapter to let the API decide (a course's first chapter is a Free Preview). */
+  isFreePreview?: boolean;
 }

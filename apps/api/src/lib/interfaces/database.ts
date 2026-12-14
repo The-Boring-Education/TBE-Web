@@ -205,6 +205,8 @@ export interface CourseChapterModel {
   name: string;
   content: string;
   isOptional?: boolean;
+  /** Open to every enrolled learner of a Paid Course, before buying. */
+  isFreePreview?: boolean;
   toObject: () => UserCourseModel;
 }
 
@@ -215,6 +217,8 @@ export interface UserCourseModel {
   chapters: UserCourseChapterModel[];
   isCompleted: boolean;
   certificateId: string;
+  /** Set once at enrollment. Missing (enrollments before paid courses) counts as true. */
+  enrolledWhileFree?: boolean;
 }
 
 export interface UserCourseChapterModel {
@@ -971,12 +975,14 @@ export interface AddChapterToCourseRequestProps {
   name: string;
   content: string;
   isOptional?: boolean;
+  isFreePreview?: boolean;
 }
 
 export interface UpdateChapterInCourseRequestProps {
   name?: string;
   content?: string;
   isOptional?: boolean;
+  isFreePreview?: boolean;
 }
 
 export interface EnrollCourseInDBRequestProps {
@@ -1063,9 +1069,26 @@ export interface ExtendedInterviewSheetQuestionModel extends InterviewSheetQuest
   isStarred?: boolean;
 }
 
+export type StepAccess = "OPEN" | "LOCKED";
+
+export type FullAccessReason =
+  "FREE_COURSE" | "PURCHASE" | "ENROLLED_WHILE_FREE";
+
+/** What a course read tells the viewer about their own access. */
+export interface PublicCourseAccess {
+  isEnrolled: boolean;
+  isPaid: boolean;
+  hasFullAccess: boolean;
+  fullAccessReason: FullAccessReason | null;
+  /** Steps whose content was withheld from this viewer. */
+  lockedStepIds: string[];
+}
+
 export interface BaseShikshaCourseResponseProps extends Partial<CourseModel> {
   title?: string;
   isEnrolled?: boolean;
+  isPaid?: boolean;
+  access?: PublicCourseAccess;
   chapters?: ExtendedCourseChapterModel[];
   isPremium?: boolean;
   isCompleted?: boolean;
