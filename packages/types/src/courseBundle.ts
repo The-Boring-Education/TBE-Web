@@ -54,8 +54,8 @@ export interface CourseBundleCourse {
   meta?: string;
   roadmap: CourseBundleRoadmap;
   difficulty: CourseBundleDifficulty;
-  isPremium?: boolean;
-  price?: number;
+  // No price, crossed-out price, premium flag or coupons: pricing is set in
+  // Admin only, so a contributor's Bundle can never change what TBE charges.
   features?: string[];
   credits?: Credit[];
 }
