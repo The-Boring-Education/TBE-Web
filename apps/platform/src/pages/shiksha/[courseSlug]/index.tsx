@@ -1,5 +1,6 @@
 import {
   CourseHeroContainer,
+  CoursePriceTag,
   LinerProgressBar,
   LoadingSpinner,
   MDXRenderer,
@@ -41,6 +42,8 @@ const CourseLandingPage = ({
     (chapter) => chapter.isCompleted,
   ).length;
   const isDataLoading = !course || chapters.length === 0;
+  const isPaidCourse = Boolean(course?.access?.isPaid);
+  const lockedChapterIds = new Set(course?.access?.lockedStepIds ?? []);
 
   return (
     <Fragment>
@@ -57,6 +60,9 @@ const CourseLandingPage = ({
           totalChapters={totalChapters}
           onEnrollSuccess={() => setIsEnrolled(true)}
           startLearningHref={learnHref}
+          enrollLabel={
+            isPaidCourse ? 'Enroll free to preview →' : 'Enroll in Course →'
+          }
         />
 
         {isDataLoading && (
@@ -118,6 +124,14 @@ const CourseLandingPage = ({
                     </span>
                   </div>
 
+                  <div className='flex items-center justify-between text-sm'>
+                    <span className='text-muted-foreground'>Price</span>
+                    <CoursePriceTag
+                      price={course.price}
+                      compareAtPrice={course.compareAtPrice}
+                    />
+                  </div>
+
                   {isEnrolled && totalChapters > 0 && (
                     <div className='space-y-2'>
                       <div className='flex items-center justify-between text-xs font-medium text-muted-foreground'>
@@ -138,6 +152,11 @@ const CourseLandingPage = ({
                     {chapters.map((ch, idx) => {
                       const chId = ch._id?.toString();
                       const targetUrl = `${learnHref}?chapterId=${chId}`;
+                      // Locked only after enrolling; before that every chapter shows a lock anyway.
+                      const isStepLocked =
+                        isEnrolled && lockedChapterIds.has(chId ?? '');
+                      const showPreviewBadge =
+                        isPaidCourse && Boolean(ch.isFreePreview);
 
                       return (
                         <Link
@@ -157,7 +176,7 @@ const CourseLandingPage = ({
                         >
                           {ch.isCompleted ? (
                             <CheckCircle2 className='w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5 stroke-[1.5]' />
-                          ) : !isEnrolled ? (
+                          ) : !isEnrolled || isStepLocked ? (
                             <Lock className='w-3.5 h-3.5 text-muted-foreground/60 shrink-0 mt-0.5 stroke-[1.5]' />
                           ) : (
                             <Circle className='w-3.5 h-3.5 shrink-0 mt-0.5 text-muted-foreground/35 stroke-[1.25]' />
@@ -165,6 +184,11 @@ const CourseLandingPage = ({
                           <span className='leading-snug break-words flex-1 font-medium'>
                             {ch.name || ch.title}
                           </span>
+                          {showPreviewBadge && (
+                            <span className='shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700'>
+                              Preview
+                            </span>
+                          )}
                         </Link>
                       );
                     })}

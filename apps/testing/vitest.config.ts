@@ -118,6 +118,11 @@ export default defineConfig({
         __dirname,
         "../api/src/pages/api/auth/[...nextauth].ts",
       ),
+      // Platform's Shiksha learn page imports this through Platform's own `@/` alias.
+      "@/components/InterviewSheetMDXRenderer": path.resolve(
+        __dirname,
+        "../platform/src/components/InterviewSheetMDXRenderer.tsx",
+      ),
       "@test-utils": path.resolve(__dirname, "./src/test-utils"),
       // Map workspace packages to their source
       "@tbe/components": path.resolve(

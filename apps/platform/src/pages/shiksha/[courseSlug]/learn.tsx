@@ -7,6 +7,7 @@ import {
   LearningChapterList,
   LinerProgressBar,
   LoadingSpinner,
+  LockedStepCard,
   SEO,
   Sheet,
   SheetContent,
@@ -110,6 +111,28 @@ const CourseLearnPage = ({
 
   const { user } = useUser();
   const isLocked = !isEnrolled;
+  const isPaidCourse = Boolean(course?.access?.isPaid);
+  const lockedChapterIds = useMemo(
+    () => course?.access?.lockedStepIds ?? [],
+    [course?.access?.lockedStepIds],
+  );
+  const previewChapterIds = useMemo(
+    () =>
+      isPaidCourse
+        ? chapters
+            .filter((chapter) => chapter.isFreePreview)
+            .map((chapter) => chapter._id.toString())
+        : [],
+    [chapters, isPaidCourse],
+  );
+  const isCurrentChapterLocked =
+    isEnrolled && lockedChapterIds.includes(currentChapterIdState);
+
+  // Step content only arrives for steps this learner can open, so after
+  // enrolling the page is re-fetched from the server to receive it.
+  const refreshCourseAccess = useCallback(() => {
+    void router.replace(router.asPath, undefined, { scroll: false });
+  }, [router]);
 
   const rawSlug =
     (router.query.courseSlug as string) || slug || course?.slug || '';
@@ -431,7 +454,8 @@ const CourseLearnPage = ({
     }
 
     setIsEnrolled(true);
-  }, [enroll]);
+    refreshCourseAccess();
+  }, [enroll, refreshCourseAccess]);
 
   // Strip leading # heading from markdown if present to prevent double duplicate title
   const displayContent = useMemo(() => {
@@ -455,7 +479,10 @@ const CourseLearnPage = ({
           backHref={courseOverviewHref}
           backText='Back to Overview'
           showSiteSearch
-          onEnrollSuccess={() => setIsEnrolled(true)}
+          onEnrollSuccess={() => {
+            setIsEnrolled(true);
+            refreshCourseAccess();
+          }}
         />
 
         {isDataLoading && (
@@ -530,6 +557,8 @@ const CourseLearnPage = ({
                   chapters={chapters}
                   currentChapterId={currentChapterIdState}
                   isLocked={isLocked}
+                  lockedChapterIds={lockedChapterIds}
+                  previewChapterIds={previewChapterIds}
                   href={({ _id }) => getChapterHref(_id?.toString() ?? '')}
                   onChapterSelect={(content, chapterId) => {
                     handleChapterClick(content, chapterId);
@@ -566,6 +595,8 @@ const CourseLearnPage = ({
                   chapters={chapters}
                   currentChapterId={currentChapterIdState}
                   isLocked={isLocked}
+                  lockedChapterIds={lockedChapterIds}
+                  previewChapterIds={previewChapterIds}
                   href={({ _id }) => getChapterHref(_id?.toString() ?? '')}
                   onChapterSelect={handleChapterClick}
                   className='gap-1.5 flex-1 overflow-y-auto pt-1 pr-1 custom-scrollbar scroll-smooth'
@@ -648,11 +679,18 @@ const CourseLearnPage = ({
                         <span>🚀 Unlock Full Course Access</span>
                       </div>
                       <p className='text-xs sm:text-sm text-muted-foreground leading-relaxed'>
-                        This course is completely free. Click below to enroll
-                        and track your chapter completions.
+                        {isPaidCourse
+                          ? 'Enroll for free to read the preview chapters. Unlock the full course whenever you are ready.'
+                          : 'This course is completely free. Click below to enroll and track your chapter completions.'}
                       </p>
                       <Button
-                        text={isEnrolling ? 'Enrolling...' : 'Enroll in Course'}
+                        text={
+                          isEnrolling
+                            ? 'Enrolling...'
+                            : isPaidCourse
+                              ? 'Enroll free to preview'
+                              : 'Enroll in Course'
+                        }
                         variant='PRIMARY'
                         className='w-fit px-6 py-2.5 rounded-lg font-semibold shadow-xs mt-2'
                         isLoading={isEnrolling}
@@ -670,6 +708,14 @@ const CourseLearnPage = ({
                       )}
                     </div>
                   </div>
+                ) : isCurrentChapterLocked ? (
+                  <LockedStepCard
+                    courseId={course._id}
+                    stepName={currentChapter?.name}
+                    price={course.price}
+                    compareAtPrice={course.compareAtPrice}
+                    nextHref={getChapterHref(currentChapterIdState)}
+                  />
                 ) : (
                   <div className='w-full space-y-4 font-primary'>
                     {currentChapter && (
@@ -785,9 +831,12 @@ const CourseLearnPage = ({
 export const getServerSideProps = getCoursePageProps;
 
 // Client-side navigation to another course (e.g. a Site Search result) reuses this route's
-// component, so key it by the course to reset the state seeded from props.
-const CourseLearnRoute = (props: CoursePageProps) => (
-  <CourseLearnPage key={props.slug} {...props} />
-);
+// component, so key it by the course, and by what the learner can open, to reset the state
+// seeded from props when either changes (e.g. after enrolling).
+const CourseLearnRoute = (props: CoursePageProps) => {
+  const access = props.course?.access;
+  const accessKey = `${access?.isEnrolled ?? false}:${access?.lockedStepIds?.length ?? 0}`;
+  return <CourseLearnPage key={`${props.slug}:${accessKey}`} {...props} />;
+};
 
 export default CourseLearnRoute;

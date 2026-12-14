@@ -52,6 +52,11 @@ const UserCourseSchema = new Schema<UserCourseModel>(
       type: String,
       default: null,
     },
+    // No default on purpose: a missing value marks an enrollment made before
+    // paid courses existed, which counts as enrolled while free.
+    enrolledWhileFree: {
+      type: Boolean,
+    },
   },
   {
     timestamps: true,

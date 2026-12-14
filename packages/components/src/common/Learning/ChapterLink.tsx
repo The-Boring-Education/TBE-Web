@@ -14,6 +14,8 @@ const ChapterLink = ({
   currentChapterId,
   handleChapterClick,
   isLocked,
+  isStepLocked = false,
+  isFreePreview = false,
 }: ChapterLinkProps) => {
   const isCurrent = currentChapterId === chapterId;
 
@@ -50,7 +52,7 @@ const ChapterLink = ({
         handleChapterClick(content, chapterId);
       }}
     >
-      {isLocked ? (
+      {isLocked || isStepLocked ? (
         <Lock className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0 mt-0.5 stroke-[1.5]" />
       ) : isCompleted ? (
         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5 stroke-[1.5]" />
@@ -64,6 +66,11 @@ const ChapterLink = ({
       <span className="leading-snug break-words flex-1 font-medium">
         {name}
       </span>
+      {isFreePreview && (
+        <span className="shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+          Preview
+        </span>
+      )}
     </LinkText>
   );
 };

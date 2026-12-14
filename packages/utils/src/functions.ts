@@ -30,7 +30,11 @@ import { type ClassValue, clsx } from "clsx";
 import crypto from "crypto";
 import { twMerge } from "tailwind-merge";
 
-const fetchAPIData = async (url: string) => {
+/**
+ * Server-side API fetch for getServerSideProps. Pass `accessToken` (from the
+ * request cookie) when the response depends on who is asking, e.g. paid content.
+ */
+const fetchAPIData = async (url: string, accessToken?: string | null) => {
   const baseUrl =
     envConfig.API_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
@@ -39,7 +43,9 @@ const fetchAPIData = async (url: string) => {
   const normalizedBase = baseUrl.replace(/\/+$/, "");
   const normalizedUrl = url.replace(/^\/+/, "");
   try {
-    const response = await fetch(`${normalizedBase}/${normalizedUrl}`);
+    const response = await fetch(`${normalizedBase}/${normalizedUrl}`, {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    });
     return await response.json();
   } catch (err) {
     return { status: false, data: null, error: err };
@@ -179,14 +185,19 @@ const getSelectedSheetQuestionMeta = (
   return selectedQuestion?.question ?? "";
 };
 
-const isUserAuthenticated = async (req: any): Promise<User | null> => {
-  const cookie = req.headers?.cookie || req.headers?.get?.("cookie") || "";
-
+/** Raw `tbe_access_token` from an SSR request's cookies (unverified; forward it to the API, which verifies). */
+const getAccessTokenFromRequest = (req: any): string | null => {
+  const cookie = req?.headers?.cookie || req?.headers?.get?.("cookie") || "";
   const tokenMatch = cookie.match(/(?:^|; )tbe_access_token=([^;]+)/);
-  if (!tokenMatch?.[1]) return null;
+  return tokenMatch?.[1] ?? null;
+};
+
+const isUserAuthenticated = async (req: any): Promise<User | null> => {
+  const token = getAccessTokenFromRequest(req);
+  if (!token) return null;
 
   try {
-    const parts = tokenMatch[1].split(".");
+    const parts = token.split(".");
     if (parts.length !== 3 || !parts[1]) return null;
 
     const payload = JSON.parse(
@@ -974,6 +985,7 @@ export {
   generatePublicCertificateLink,
   generateShareTemplate,
   generateSitemap,
+  getAccessTokenFromRequest,
   getDifficultyColor,
   getDiscountPercentage,
   getLocalStorageItem,

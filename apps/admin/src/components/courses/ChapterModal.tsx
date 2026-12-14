@@ -53,6 +53,7 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
         name: chapterToEdit.name || "",
         content: chapterToEdit.content || "",
         isOptional: Boolean(chapterToEdit.isOptional),
+        isFreePreview: Boolean(chapterToEdit.isFreePreview),
       });
     } else {
       setFormData(DEFAULT_CHAPTER_FORM);
@@ -179,6 +180,20 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
             />
             <Label htmlFor="isOptional">
               Optional Chapter (does not block certificate completion)
+            </Label>
+          </div>
+
+          <div className="flex items-center space-x-2 bg-gray-50 p-3 rounded-md">
+            <Switch
+              id="isFreePreview"
+              checked={Boolean(formData.isFreePreview)}
+              onCheckedChange={(checked) =>
+                setFormData((prev) => ({ ...prev, isFreePreview: checked }))
+              }
+            />
+            <Label htmlFor="isFreePreview">
+              Free Preview (readable before buying a paid course
+              {isEditing ? "" : "; a course's first chapter is one by default"})
             </Label>
           </div>
 

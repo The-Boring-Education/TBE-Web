@@ -84,6 +84,7 @@ const CourseHeroContainer = ({
   totalChapters = 0,
   onEnrollSuccess,
   startLearningHref,
+  enrollLabel = "Enroll in Course →",
 }: CourseHeroContainerProps) => {
   const { user, isAuth } = useUser();
   const { trackEvent } = useAnalytics();
@@ -146,7 +147,7 @@ const CourseHeroContainer = ({
   } else if (isAuth && !isEnrolled && !isPremium) {
     headerActionButton = (
       <Button
-        text="Enroll in Course →"
+        text={enrollLabel}
         variant="PRIMARY"
         onClick={enrollCourse}
         className="px-8 py-3.5 text-base font-bold rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200 bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white border-none cursor-pointer"

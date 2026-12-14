@@ -18,6 +18,7 @@ export * from "./prepLogs";
 export * from "./initMiddleware";
 export * from "./leaderboard";
 export * from "./quiz";
+export * from "./shiksha";
 // CORS removed - using proxy pattern instead
 // Note: MDX utilities are Node/SSR-only (use `fs`/`path`).
 // Do not export them from the shared bundle to avoid client build errors.

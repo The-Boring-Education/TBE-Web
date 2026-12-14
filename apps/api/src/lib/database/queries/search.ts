@@ -3,6 +3,8 @@
  * learner-visible fields (titles, slugs, ids, short descriptions, tags) so
  * answers, chapter bodies and personal data are never even fetched.
  */
+import { isPaidCourse } from "@tbe/utils";
+
 import { logger } from "@/lib/utils/logger";
 
 import {
@@ -32,7 +34,8 @@ export interface SearchableCourse {
   roadmap?: string;
   difficultyLevel?: string;
   isPremium: boolean;
-  chapters: { id: string; name: string }[];
+  /** A chapter of a Paid Course is premium unless it is a Free Preview. */
+  chapters: { id: string; name: string; isPremium: boolean }[];
 }
 
 export const getSearchableCoursesFromDB = async (): Promise<
@@ -47,9 +50,10 @@ export const getSearchableCoursesFromDB = async (): Promise<
         meta: 1,
         roadmap: 1,
         difficultyLevel: 1,
-        isPremium: 1,
+        price: 1,
         "chapters._id": 1,
         "chapters.name": 1,
+        "chapters.isFreePreview": 1,
       })
       .lean();
 
@@ -62,10 +66,11 @@ export const getSearchableCoursesFromDB = async (): Promise<
         meta: course.meta,
         roadmap: course.roadmap,
         difficultyLevel: course.difficultyLevel,
-        isPremium: Boolean(course.isPremium),
+        isPremium: isPaidCourse(course),
         chapters: (course.chapters ?? []).map((chapter) => ({
           id: String(chapter._id),
           name: chapter.name,
+          isPremium: isPaidCourse(course) && chapter.isFreePreview !== true,
         })),
       })),
     };
