@@ -14,7 +14,6 @@ const validBundle = () => ({
     coverImageURL: "https://cdn.theboringeducation.com/react.png",
     roadmap: "Frontend",
     difficulty: "Beginner",
-    isPremium: false,
     features: ["Hands-on projects"],
     credits: [
       {
@@ -198,26 +197,29 @@ describe("validateCourseBundle", () => {
     ]);
   });
 
-  it("rejects a premium course with no price", () => {
-    const bundle = validBundle();
-    bundle.course.isPremium = true;
+  it.each([
+    ["price", 499],
+    ["price", 0],
+    ["compareAtPrice", 999],
+    ["isPremium", false],
+    ["coupons", []],
+    ["featuredCouponId", "abc"],
+  ])(
+    "rejects course.%s because pricing is set in Admin only",
+    (field, value) => {
+      const bundle = validBundle();
+      bundle.course = { ...bundle.course, [field]: value } as never;
 
-    expect(errorFields(bundle)).toEqual(["course.price"]);
-  });
-
-  it("rejects a premium course priced at zero", () => {
-    const bundle = { ...validBundle() };
-    bundle.course = { ...bundle.course, isPremium: true, price: 0 } as never;
-
-    expect(errorFields(bundle)).toEqual(["course.price"]);
-  });
-
-  it("accepts a premium course with a positive price", () => {
-    const bundle = { ...validBundle() };
-    bundle.course = { ...bundle.course, isPremium: true, price: 499 } as never;
-
-    expect(validateCourseBundle(bundle).valid).toBe(true);
-  });
+      const result = validateCourseBundle(bundle);
+      expect(result.valid).toBe(false);
+      expect(result.valid ? [] : result.errors).toEqual([
+        {
+          field: `course.${field}`,
+          message: "Pricing is set in Admin, not in a Course Bundle",
+        },
+      ]);
+    },
+  );
 
   it("reports multiple independent problems in a single call", () => {
     const fields = errorFields({
@@ -245,7 +247,7 @@ describe("validateCourseBundle", () => {
         "course.slug",
         "course.roadmap",
         "course.difficulty",
-        "course.price",
+        "course.isPremium",
         "course.credits[0].role",
         "chapters[1].chapterKey",
         "chapters[2].chapterKey",

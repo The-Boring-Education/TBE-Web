@@ -20,6 +20,20 @@ import type {
 
 export const COURSE_BUNDLE_SCHEMA_VERSION = "shiksha-course@1";
 
+/** Returned for any pricing field in a Bundle: prices and coupons are Admin-only. */
+export const PRICING_IN_ADMIN_ERROR =
+  "Pricing is set in Admin, not in a Course Bundle";
+
+const PRICING_FIELDS = [
+  "price",
+  "compareAtPrice",
+  "isPremium",
+  "coupons",
+  "couponCode",
+  "featuredCoupon",
+  "featuredCouponId",
+] as const;
+
 export const COURSE_BUNDLE_ROADMAPS: CourseBundleRoadmap[] = [
   "Frontend",
   "Backend",
@@ -207,31 +221,11 @@ const validateCourse = (
     });
   }
 
-  validateOptionalBoolean(value.isPremium, "course.isPremium", errors);
-
-  if (value.price !== undefined) {
-    if (
-      typeof value.price !== "number" ||
-      !Number.isFinite(value.price) ||
-      value.price < 0
-    ) {
+  for (const field of PRICING_FIELDS) {
+    if (value[field] !== undefined) {
       errors.push({
-        field: "course.price",
-        message: "course.price must be a non-negative number",
-      });
-    }
-  }
-
-  if (value.isPremium === true) {
-    if (value.price === undefined) {
-      errors.push({
-        field: "course.price",
-        message: "course.price is required for a premium course",
-      });
-    } else if (typeof value.price === "number" && value.price <= 0) {
-      errors.push({
-        field: "course.price",
-        message: "course.price must be greater than 0 for a premium course",
+        field: `course.${field}`,
+        message: PRICING_IN_ADMIN_ERROR,
       });
     }
   }

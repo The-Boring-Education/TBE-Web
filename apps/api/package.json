@@ -16,6 +16,8 @@
     "backfill:course-status": "tsx scripts/backfill-course-status.ts",
     "backfill:chapter-keys": "tsx scripts/backfill-chapter-keys.ts",
     "migrate": "tsx scripts/migrate-content.ts",
+    "release:migrate": "tsx scripts/release-migrate.ts",
+    "migrate:course-pricing": "tsx scripts/release-migrate.ts --only 2026-12-14-shiksha-course-pricing",
     "seed:subscription-plans": "tsx scripts/seed-subscription-plans.ts",
     "seed:subscription-plans:dev": "tsx scripts/seed-subscription-plans.ts --env dev",
     "seed:subscription-plans:prod": "tsx scripts/seed-subscription-plans.ts --env prod --yes",
