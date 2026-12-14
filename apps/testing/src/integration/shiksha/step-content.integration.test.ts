@@ -89,7 +89,7 @@ describe("Step Content (integration)", () => {
 
     expect(refused.status).toBe(400);
     expect(refused.body.message).toBe(
-      "Line 5: Unknown component <Quizz>. Allowed: <Video>, <Callout>, <CodeTabs>, <Checklist>, <Image>, <Diagram>",
+      "Line 5: Unknown component <Quizz>. Allowed: <Video>, <Callout>, <CodeTabs>, <Checklist>, <Image>, <Quiz>, <Playground>, <Diagram>",
     );
     expect(refused.body.error).toMatchObject({ line: 5 });
     expect(await storedSteps(courseId)).toEqual([]);
