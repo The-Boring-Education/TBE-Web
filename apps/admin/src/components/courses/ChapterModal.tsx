@@ -54,6 +54,7 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
         content: chapterToEdit.content || "",
         isOptional: Boolean(chapterToEdit.isOptional),
         isFreePreview: Boolean(chapterToEdit.isFreePreview),
+        durationMinutes: chapterToEdit.durationMinutes ?? null,
       });
     } else {
       setFormData(DEFAULT_CHAPTER_FORM);
@@ -83,6 +84,15 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
     }
     if (!formData.content.trim()) {
       toast.error("Chapter content is required");
+      return;
+    }
+    const { durationMinutes } = formData;
+    if (
+      durationMinutes !== null &&
+      durationMinutes !== undefined &&
+      (!Number.isInteger(durationMinutes) || durationMinutes < 1)
+    ) {
+      toast.error("Duration must be a whole number of minutes (1 or more)");
       return;
     }
 
@@ -168,6 +178,26 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
                 </p>
               )}
             </div>
+          </div>
+
+          <div className="space-y-1 max-w-xs">
+            <Label htmlFor="durationMinutes">Duration (minutes)</Label>
+            <Input
+              id="durationMinutes"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              step={1}
+              value={formData.durationMinutes ?? ""}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  durationMinutes:
+                    e.target.value === "" ? null : Number(e.target.value),
+                }))
+              }
+              placeholder="Optional, e.g. 15"
+            />
           </div>
 
           <div className="flex items-center space-x-2 bg-gray-50 p-3 rounded-md">

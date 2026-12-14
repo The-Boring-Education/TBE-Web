@@ -15,6 +15,7 @@ import type {
 } from "@/lib/interfaces";
 import { loadCourseForViewer } from "@/lib/services/shiksha/courseAccess";
 import { sendAPIResponse } from "@/lib/utils";
+import { courseWritePricingError } from "@/lib/validation/shiksha";
 import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
 import { getOptionalUserId } from "@/middleware/userAuth";
@@ -43,6 +44,15 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 const handleAddACourse = async (req: NextApiRequest, res: NextApiResponse) => {
   try {
     const coursePayload = req.body as AddCourseRequestPayloadProps;
+
+    const pricingError = courseWritePricingError(
+      (coursePayload ?? {}) as unknown as Record<string, unknown>,
+    );
+    if (pricingError) {
+      return res
+        .status(apiStatusCodes.BAD_REQUEST)
+        .json(sendAPIResponse({ status: false, message: pricingError }));
+    }
 
     // Slug uniqueness must consider courses in every lifecycle status,
     // otherwise a DRAFT course's slug could be reused.

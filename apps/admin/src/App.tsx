@@ -13,6 +13,7 @@ import AuthCallbackPage from "./pages/AuthCallbackPage";
 import ChallengesPage from "./pages/ChallengesPage";
 import ContributorsPage from "./pages/ContributorsPage";
 import CouponsPage from "./pages/CouponsPage";
+import CourseEditorPage from "./pages/CourseEditorPage";
 import CoursesPage from "./pages/CoursesPage";
 import Dashboard from "./pages/Dashboard";
 import EmailManagementPage from "./pages/EmailManagementPage";
@@ -94,6 +95,24 @@ const App = () => {
                 element={
                   <MainLayout>
                     <CoursesPage />
+                  </MainLayout>
+                }
+              />
+
+              <Route
+                path="/courses/new"
+                element={
+                  <MainLayout>
+                    <CourseEditorPage />
+                  </MainLayout>
+                }
+              />
+
+              <Route
+                path="/courses/:courseId"
+                element={
+                  <MainLayout>
+                    <CourseEditorPage />
                   </MainLayout>
                 }
               />

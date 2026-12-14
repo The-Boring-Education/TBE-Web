@@ -166,6 +166,19 @@ export default defineConfig({
       // API app path aliases for testing API routes
       "@api": path.resolve(__dirname, "../api/src"),
       "@admin": path.resolve(__dirname, "../admin/src"),
+      // Admin's own `@/` folders, so Admin pages and components can be unit-tested.
+      // (Admin's `@/lib/utils` collides with the API alias above; mock `cn` in those tests.)
+      "@/components/ui": path.resolve(__dirname, "../admin/src/components/ui"),
+      "@/components/courses": path.resolve(
+        __dirname,
+        "../admin/src/components/courses",
+      ),
+      "@/components/ReorderableList": path.resolve(
+        __dirname,
+        "../admin/src/components/ReorderableList.tsx",
+      ),
+      "@/api": path.resolve(__dirname, "../admin/src/api"),
+      "@/types": path.resolve(__dirname, "../admin/src/types"),
       "@/components/ui/button": path.resolve(
         __dirname,
         "../admin/src/components/ui/button.tsx",

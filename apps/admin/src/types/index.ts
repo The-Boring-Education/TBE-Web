@@ -572,6 +572,7 @@ export interface CourseChapter {
   content: string;
   isOptional?: boolean;
   isFreePreview?: boolean;
+  durationMinutes?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -587,8 +588,13 @@ export interface Course {
   coverImageURL: string;
   liveOn: string;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  /** Derived from `price` by the API. */
   isPremium?: boolean;
-  price?: number;
+  isPaid?: boolean;
+  /** Whole rupees. Missing or 0 means a Free Course. */
+  price?: number | null;
+  /** Crossed-out original price, whole rupees. */
+  compareAtPrice?: number | null;
   roadmap: RoadmapType;
   difficultyLevel: "Beginner" | "Intermediate" | "Advanced";
   features?: string[];
@@ -605,8 +611,10 @@ export interface CourseFormData {
   coverImageURL: string;
   liveOn: string;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
-  isPremium?: boolean;
-  price?: number;
+  /** Whole rupees; 0 for a Free Course. */
+  price?: number | null;
+  /** Crossed-out original price, whole rupees; null clears it. */
+  compareAtPrice?: number | null;
   roadmap: RoadmapType;
   difficultyLevel: "Beginner" | "Intermediate" | "Advanced";
   features?: string[];
@@ -619,4 +627,6 @@ export interface ChapterFormData {
   isOptional?: boolean;
   /** Leave unset on a new chapter to let the API decide (a course's first chapter is a Free Preview). */
   isFreePreview?: boolean;
+  /** Whole minutes; null clears it. */
+  durationMinutes?: number | null;
 }

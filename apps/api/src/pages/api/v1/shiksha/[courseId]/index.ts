@@ -9,6 +9,7 @@ import {
 import type { AddCourseRequestPayloadProps } from "@/lib/interfaces";
 import { loadCourseForViewer } from "@/lib/services/shiksha/courseAccess";
 import { sendAPIResponse } from "@/lib/utils";
+import { courseWritePricingError } from "@/lib/validation/shiksha";
 import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
 import { getOptionalUserId } from "@/middleware/userAuth";
@@ -76,9 +77,11 @@ const handleUpdateCourse = async (
 ) => {
   const updatedData = req.body as Partial<AddCourseRequestPayloadProps>;
 
-  const { error } = await getACourseFromDBById(courseId, undefined, {
-    includeAllStatuses: true,
-  });
+  const { data: existingCourse, error } = await getACourseFromDBById(
+    courseId,
+    undefined,
+    { includeAllStatuses: true },
+  );
 
   if (error) {
     return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(
@@ -88,6 +91,18 @@ const handleUpdateCourse = async (
         error,
       }),
     );
+  }
+
+  // Checked against the stored values, so changing only one price field can't
+  // leave a crossed-out price below the price.
+  const pricingError = courseWritePricingError(
+    (updatedData ?? {}) as Record<string, unknown>,
+    existingCourse,
+  );
+  if (pricingError) {
+    return res
+      .status(apiStatusCodes.BAD_REQUEST)
+      .json(sendAPIResponse({ status: false, message: pricingError }));
   }
 
   try {
