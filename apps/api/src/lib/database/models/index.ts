@@ -6,6 +6,7 @@ export { default as Contributor } from "./Contributor";
 export { default as Coupon } from "./Coupon";
 export { default as Feedback } from "./Feedback";
 export { default as Gamification } from "./Gamification";
+export { default as LearnerEmailDelivery } from "./LearnerEmailDelivery";
 export { default as LearningCredit } from "./LearningCredit";
 export { default as Notification } from "./Notification";
 export { default as Payment } from "./Payment";

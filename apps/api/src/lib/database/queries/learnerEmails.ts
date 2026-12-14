@@ -1,0 +1,237 @@
+import mongoose from "mongoose";
+
+import type {
+  LearnerEmailFailureReason,
+  LearnerEmailKind,
+  LearnerEmailSkipReason,
+  LearnerEmailUnsubscribeScope,
+  UserEmailPreferences,
+} from "@/lib/interfaces";
+import { logger } from "@/lib/utils/logger";
+
+import LearnerEmailDelivery from "../models/LearnerEmailDelivery";
+import Course from "../models/Shiksha/Course";
+import User from "../models/User";
+
+type QueryResult<T> = { data?: T; error?: string };
+
+type LedgerConflict = Extract<
+  LearnerEmailSkipReason,
+  "ALREADY_SENT" | "DAILY_LIMIT"
+>;
+
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+const isDuplicateKeyError = (
+  error: unknown,
+): error is { code: number; keyPattern?: Record<string, unknown> } =>
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: unknown }).code === 11000;
+
+export interface LearnerEmailRecipient {
+  id: string;
+  name: string;
+  email: string;
+  emailPreferences?: UserEmailPreferences;
+}
+
+export const getLearnerEmailRecipientFromDB = async (
+  userId: string,
+): Promise<QueryResult<LearnerEmailRecipient | null>> => {
+  try {
+    if (!mongoose.isValidObjectId(userId)) return { data: null };
+    const user = await User.findById(userId)
+      .select({ name: 1, email: 1, emailPreferences: 1 })
+      .lean();
+    if (!user) return { data: null };
+    return {
+      data: {
+        id: String(user._id),
+        name: user.name || "",
+        email: user.email || "",
+        emailPreferences: user.emailPreferences,
+      },
+    };
+  } catch (error) {
+    logger.error("DB: getLearnerEmailRecipientFromDB failed", {
+      userId,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to load learner" };
+  }
+};
+
+export const getCourseNameAndSlugFromDB = async (
+  courseId: string,
+): Promise<QueryResult<{ id: string; name: string; slug: string } | null>> => {
+  try {
+    if (!mongoose.isValidObjectId(courseId)) return { data: null };
+    const course = await Course.findById(courseId)
+      .select({ name: 1, slug: 1 })
+      .lean();
+    if (!course) return { data: null };
+    return {
+      data: { id: String(course._id), name: course.name, slug: course.slug },
+    };
+  } catch (error) {
+    logger.error("DB: getCourseNameAndSlugFromDB failed", {
+      courseId,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to load course" };
+  }
+};
+
+/** Turns the scope's Email Preference off; "all" also turns off leaderboard emails. */
+export const turnOffLearnerEmailPreferenceInDB = async (
+  userId: string,
+  scope: LearnerEmailUnsubscribeScope,
+): Promise<QueryResult<true>> => {
+  try {
+    const update =
+      scope === "all"
+        ? {
+            "emailPreferences.completionEmails": false,
+            "emailPreferences.dailyNudges": false,
+            "emailPreferences.communityInvites": false,
+            "leaderboard.emails": false,
+          }
+        : { [`emailPreferences.${scope}`]: false };
+    await User.updateOne({ _id: userId }, { $set: update });
+    return { data: true };
+  } catch (error) {
+    logger.error("DB: turnOffLearnerEmailPreferenceInDB failed", {
+      userId,
+      scope,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to update email preferences" };
+  }
+};
+
+const conflictFromDuplicate = (error: {
+  keyPattern?: Record<string, unknown>;
+}): LedgerConflict =>
+  error.keyPattern && "scheduledDay" in error.keyPattern
+    ? "DAILY_LIMIT"
+    : "ALREADY_SENT";
+
+/** Claims a delivery key before sending; a duplicate means someone else owns this occasion. */
+export const claimLearnerEmailDeliveryInDB = async (row: {
+  key: string;
+  kind: LearnerEmailKind;
+  userId: string;
+  context: Record<string, unknown>;
+  scheduledDay?: string;
+  expiresAt?: Date;
+}): Promise<QueryResult<"CLAIMED" | LedgerConflict>> => {
+  try {
+    await LearnerEmailDelivery.create({
+      ...row,
+      status: "CLAIMED",
+      attempts: 1,
+    });
+    return { data: "CLAIMED" };
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      return { data: conflictFromDuplicate(error) };
+    }
+    logger.error("DB: claimLearnerEmailDeliveryInDB failed", {
+      key: row.key,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to claim learner email delivery" };
+  }
+};
+
+/** Read-only version of the claim, for dry runs. */
+export const findLearnerEmailDeliveryConflictInDB = async ({
+  key,
+  userId,
+  scheduledDay,
+}: {
+  key: string;
+  userId: string;
+  scheduledDay?: string;
+}): Promise<QueryResult<LedgerConflict | null>> => {
+  try {
+    if (await LearnerEmailDelivery.exists({ key: { $eq: key } })) {
+      return { data: "ALREADY_SENT" };
+    }
+    if (
+      scheduledDay &&
+      (await LearnerEmailDelivery.exists({
+        userId: { $eq: userId },
+        scheduledDay: { $eq: scheduledDay },
+      }))
+    ) {
+      return { data: "DAILY_LIMIT" };
+    }
+    return { data: null };
+  } catch (error) {
+    logger.error("DB: findLearnerEmailDeliveryConflictInDB failed", {
+      key,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to read learner email delivery" };
+  }
+};
+
+export const markLearnerEmailDeliverySentInDB = async (
+  key: string,
+  sentAt: Date,
+): Promise<QueryResult<true>> => {
+  try {
+    await LearnerEmailDelivery.updateOne(
+      { key: { $eq: key }, status: "CLAIMED" },
+      { $set: { status: "SENT", sentAt }, $unset: { failure: 1 } },
+    );
+    return { data: true };
+  } catch (error) {
+    logger.error("DB: markLearnerEmailDeliverySentInDB failed", {
+      key,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to mark learner email sent" };
+  }
+};
+
+export const markLearnerEmailDeliveryFailedInDB = async (
+  key: string,
+  failure: { reason: LearnerEmailFailureReason; message: string },
+): Promise<QueryResult<true>> => {
+  try {
+    await LearnerEmailDelivery.updateOne(
+      { key: { $eq: key }, status: "CLAIMED" },
+      { $set: { status: "FAILED", failure } },
+    );
+    return { data: true };
+  } catch (error) {
+    logger.error("DB: markLearnerEmailDeliveryFailedInDB failed", {
+      key,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to mark learner email failed" };
+  }
+};
+
+/** Releases a claim so a later run may try again (Scheduled Emails only). */
+export const releaseLearnerEmailDeliveryInDB = async (
+  key: string,
+): Promise<QueryResult<true>> => {
+  try {
+    await LearnerEmailDelivery.deleteOne({
+      key: { $eq: key },
+      status: "CLAIMED",
+    });
+    return { data: true };
+  } catch (error) {
+    logger.error("DB: releaseLearnerEmailDeliveryInDB failed", {
+      key,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to release learner email claim" };
+  }
+};

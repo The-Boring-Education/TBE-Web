@@ -4,6 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockAwardPoints = vi.fn();
 const mockUpdateUserCourseChapterInDB = vi.fn();
+const mockNotifyCourseCompleted = vi.fn();
+
+vi.mock("../../../../api/src/lib/services/learnerEmails", () => ({
+  notifyCourseCompleted: (...args: unknown[]) =>
+    mockNotifyCourseCompleted(...args),
+}));
 
 vi.mock("../../../../api/src/lib/database", () => ({
   awardPoints: (...args: unknown[]) => mockAwardPoints(...args),
@@ -146,6 +152,39 @@ describe("User Shiksha Course API Route", () => {
       itemId: "chapter-1",
     });
   });
+
+  it.each([
+    ["finishes the course", true, true, 1],
+    ["leaves the course unfinished", true, false, 0],
+    ["un-ticks a chapter", false, true, 0],
+  ])(
+    "sends a Completion Email only when the tick finishes the course (%s)",
+    async (_label, isCompleted, courseComplete, calls) => {
+      mockUpdateUserCourseChapterInDB.mockResolvedValue({
+        data: { isCompleted: courseComplete },
+      });
+      const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+        method: "PATCH",
+        body: {
+          userId: "user-1",
+          courseId: "course-1",
+          chapterId: "chapter-1",
+          isCompleted,
+        },
+      });
+
+      await handler(req, res);
+
+      expect(res._getStatusCode()).toBe(200);
+      expect(mockNotifyCourseCompleted).toHaveBeenCalledTimes(calls);
+      if (calls) {
+        expect(mockNotifyCourseCompleted).toHaveBeenCalledWith(
+          "user-1",
+          "course-1",
+        );
+      }
+    },
+  );
 
   it("calls gamification with isCompleted false", async () => {
     mockUpdateUserCourseChapterInDB.mockResolvedValue({

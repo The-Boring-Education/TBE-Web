@@ -10,13 +10,14 @@ export const startMongo = async (dbName: string) => {
     replSet: { count: 1, storageEngine: "wiredTiger" },
   });
   await mongoose.connect(mongod.getUri(dbName));
-  // Unique indexes are part of the behaviour under test (once-per-item, one counter per Period).
+  // Unique indexes are part of the behaviour under test (once-per-item, one counter per Period, one email per occasion).
   const leaderboardModels = [
     "Gamification",
     "LearningCredit",
     "PeriodScore",
     "PointEvent",
     "PeriodClose",
+    "LearnerEmailDelivery",
   ];
   await Promise.all(
     leaderboardModels

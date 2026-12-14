@@ -3,6 +3,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { apiStatusCodes } from "@/lib/constants";
 import { awardPoints, updateUserCourseChapterInDB } from "@/lib/database";
 import type { UpdateUserChapterInCourseRequestProps } from "@/lib/interfaces";
+import { notifyCourseCompleted } from "@/lib/services/learnerEmails";
 import { sendAPIResponse } from "@/lib/utils";
 import { withUserAuth } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
@@ -66,6 +67,11 @@ const handleUpdateChapterStatus = async (
       actionType: "COMPLETE_COURSE_CHAPTER",
       itemId: String(chapterId),
     });
+
+    // Only a click that finishes the course pays for the lookup and send; repeats are no-ops via the ledger.
+    if (isCompleted === true && data?.isCompleted) {
+      await notifyCourseCompleted(String(userId), String(courseId));
+    }
 
     return res.status(apiStatusCodes.OKAY).json(
       sendAPIResponse({

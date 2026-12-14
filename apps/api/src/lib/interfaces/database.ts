@@ -50,8 +50,16 @@ export interface UserLeaderboardPreferences {
   excluded: boolean;
 }
 
+/** A missing value means "on"; never written as a default. */
+export interface UserEmailPreferences {
+  completionEmails?: boolean;
+  dailyNudges?: boolean;
+  communityInvites?: boolean;
+}
+
 export interface UserModel {
   leaderboard?: UserLeaderboardPreferences;
+  emailPreferences?: UserEmailPreferences;
   name: string;
   userName?: string;
   email: string;
