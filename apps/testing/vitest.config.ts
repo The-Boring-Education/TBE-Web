@@ -125,6 +125,11 @@ export default defineConfig({
       ),
       "@test-utils": path.resolve(__dirname, "./src/test-utils"),
       // Map workspace packages to their source
+      // Package subpath export (must precede the directory alias below).
+      "@tbe/components/step-content": path.resolve(
+        __dirname,
+        "../../packages/components/src/stepContent/index.ts",
+      ),
       "@tbe/components": path.resolve(
         __dirname,
         "../../packages/components/src",

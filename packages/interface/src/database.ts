@@ -207,6 +207,8 @@ export interface CourseChapterModel {
   isOptional?: boolean;
   /** Open to every enrolled learner of a Paid Course, before buying. */
   isFreePreview?: boolean;
+  /** Missing means MARKDOWN (every chapter written before MDX). */
+  contentFormat?: "MARKDOWN" | "MDX";
   toObject: () => UserCourseModel;
 }
 

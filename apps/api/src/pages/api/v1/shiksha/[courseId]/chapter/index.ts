@@ -8,7 +8,11 @@ import {
 } from "@/lib/database";
 import type { AddChapterToCourseRequestProps } from "@/lib/interfaces";
 import { sendAPIResponse } from "@/lib/utils";
-import { stepDurationError } from "@/lib/validation/shiksha";
+import {
+  describeStepContentError,
+  stepContentError,
+  stepDurationError,
+} from "@/lib/validation/shiksha";
 import { withApiHandler } from "@/middleware/requestLogger";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
@@ -40,6 +44,20 @@ const handleAddChapter = async (
     return res
       .status(apiStatusCodes.BAD_REQUEST)
       .json(sendAPIResponse({ status: false, message: durationError }));
+  }
+
+  const contentError = stepContentError(
+    chapterData?.content,
+    chapterData?.contentFormat,
+  );
+  if (contentError) {
+    return res.status(apiStatusCodes.BAD_REQUEST).json(
+      sendAPIResponse({
+        status: false,
+        message: describeStepContentError(contentError),
+        error: contentError,
+      }),
+    );
   }
 
   try {

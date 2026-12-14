@@ -13,9 +13,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { type ChapterFormData, type CourseChapter } from "@/types";
+
+import { StepContentEditor } from "./StepContentEditor";
 
 interface ChapterModalProps {
   isOpen: boolean;
@@ -29,6 +29,8 @@ const DEFAULT_CHAPTER_FORM: ChapterFormData = {
   name: "",
   content: "",
   isOptional: false,
+  // New steps are written in MDX; existing chapters keep their format.
+  contentFormat: "MDX",
 };
 
 export const ChapterModal: React.FC<ChapterModalProps> = ({
@@ -39,6 +41,10 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
 }) => {
   const [formData, setFormData] =
     useState<ChapterFormData>(DEFAULT_CHAPTER_FORM);
+  const [saveError, setSaveError] = useState<{
+    message: string;
+    line?: number;
+  } | null>(null);
 
   const createChapter = useCreateChapter();
   const updateChapter = useUpdateChapter();
@@ -55,6 +61,7 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
         isOptional: Boolean(chapterToEdit.isOptional),
         isFreePreview: Boolean(chapterToEdit.isFreePreview),
         durationMinutes: chapterToEdit.durationMinutes ?? null,
+        contentFormat: chapterToEdit.contentFormat ?? "MARKDOWN",
       });
     } else {
       setFormData(DEFAULT_CHAPTER_FORM);
@@ -116,13 +123,16 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
       }
       onClose();
     } catch (error: any) {
+      // The API refuses MDX that doesn't compile, with the line it failed on.
+      const contentError = error.response?.data?.error;
+      if (contentError?.message) setSaveError(contentError);
       toast.error(error.response?.data?.message || "Failed to save chapter");
     }
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {isEditing
@@ -227,42 +237,19 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
             </Label>
           </div>
 
-          {/* Markdown Content with Preview Tab */}
-          <div className="space-y-2">
-            <Label>Chapter Content (Markdown / MDX) *</Label>
-            <Tabs defaultValue="editor" className="w-full">
-              <TabsList>
-                <TabsTrigger value="editor">Write Markdown</TabsTrigger>
-                <TabsTrigger value="preview">Live Preview</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="editor">
-                <Textarea
-                  value={formData.content}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      content: e.target.value,
-                    }))
-                  }
-                  placeholder="# Lesson Overview&#10;&#10;Write comprehensive educational content with code blocks, diagrams, and exercises..."
-                  rows={14}
-                  className="font-mono text-sm leading-relaxed"
-                  required
-                />
-              </TabsContent>
-
-              <TabsContent value="preview">
-                <div className="p-4 border rounded-md min-h-[300px] max-h-[500px] overflow-y-auto bg-gray-50 prose prose-sm max-w-none whitespace-pre-wrap">
-                  {formData.content || (
-                    <span className="text-gray-400 italic">
-                      No content written yet
-                    </span>
-                  )}
-                </div>
-              </TabsContent>
-            </Tabs>
-          </div>
+          <StepContentEditor
+            content={formData.content}
+            format={formData.contentFormat ?? "MARKDOWN"}
+            onContentChange={(content) => {
+              setSaveError(null);
+              setFormData((prev) => ({ ...prev, content }));
+            }}
+            onFormatChange={(contentFormat) => {
+              setSaveError(null);
+              setFormData((prev) => ({ ...prev, contentFormat }));
+            }}
+            saveError={saveError}
+          />
 
           <DialogFooter>
             <Button

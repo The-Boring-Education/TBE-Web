@@ -8,7 +8,11 @@ import {
 } from "@/lib/database";
 import type { UpdateChapterInCourseRequestProps } from "@/lib/interfaces";
 import { sendAPIResponse } from "@/lib/utils";
-import { stepDurationError } from "@/lib/validation/shiksha";
+import {
+  describeStepContentError,
+  stepContentError,
+  stepDurationError,
+} from "@/lib/validation/shiksha";
 import { withApiHandler } from "@/middleware/requestLogger";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
@@ -50,7 +54,11 @@ const handleUpdateChapter = async (
   }
 
   try {
-    const { error: courseNotFoundError } = await getACourseFromDBById(courseId);
+    // Admin-only route: steps of DRAFT and ARCHIVED courses must be editable too.
+    const { data: course, error: courseNotFoundError } =
+      await getACourseFromDBById(courseId, undefined, {
+        includeAllStatuses: true,
+      });
 
     if (courseNotFoundError) {
       return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(
@@ -60,6 +68,37 @@ const handleUpdateChapter = async (
           error: courseNotFoundError,
         }),
       );
+    }
+
+    // Check the step as it will be after the write: a format-only or
+    // content-only change still has to compile.
+    if (
+      updatedData?.content !== undefined ||
+      updatedData?.contentFormat !== undefined
+    ) {
+      const stored = (
+        (course?.chapters ?? []) as {
+          _id?: unknown;
+          key?: string;
+          content?: string;
+          contentFormat?: string;
+        }[]
+      ).find(
+        (step) => String(step._id) === chapterId || step.key === chapterId,
+      );
+      const contentError = stepContentError(
+        updatedData.content ?? stored?.content,
+        updatedData.contentFormat ?? stored?.contentFormat ?? "MARKDOWN",
+      );
+      if (contentError) {
+        return res.status(apiStatusCodes.BAD_REQUEST).json(
+          sendAPIResponse({
+            status: false,
+            message: describeStepContentError(contentError),
+            error: contentError,
+          }),
+        );
+      }
     }
 
     const { data, error } = await updateCourseChapterInDB(
@@ -97,7 +136,11 @@ const handleDeleteChapter = async (
   chapterId: string,
 ) => {
   try {
-    const { error: courseNotFoundError } = await getACourseFromDBById(courseId);
+    const { error: courseNotFoundError } = await getACourseFromDBById(
+      courseId,
+      undefined,
+      { includeAllStatuses: true },
+    );
 
     if (courseNotFoundError) {
       return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(

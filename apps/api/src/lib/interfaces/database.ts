@@ -206,6 +206,8 @@ export interface CourseChapterModel {
   isOptional?: boolean;
   /** Open to every enrolled learner of a Paid Course, before buying. */
   isFreePreview?: boolean;
+  /** Missing means MARKDOWN (every chapter written before MDX). */
+  contentFormat?: "MARKDOWN" | "MDX";
   durationMinutes?: number;
   toObject: () => UserCourseModel;
 }
@@ -970,6 +972,7 @@ export interface AddChapterToCourseRequestProps {
   isOptional?: boolean;
   isFreePreview?: boolean;
   durationMinutes?: number | null;
+  contentFormat?: "MARKDOWN" | "MDX";
 }
 
 export interface UpdateChapterInCourseRequestProps {
@@ -979,6 +982,7 @@ export interface UpdateChapterInCourseRequestProps {
   isFreePreview?: boolean;
   /** `null` clears it. */
   durationMinutes?: number | null;
+  contentFormat?: "MARKDOWN" | "MDX";
 }
 
 export interface EnrollCourseInDBRequestProps {
@@ -1058,12 +1062,35 @@ export interface SheetEnrollmentRequestProps {
 
 export interface ExtendedCourseChapterModel extends CourseChapterModel {
   isCompleted: boolean; // Add `isCompleted` flag
+  /** MDX steps the viewer can open arrive compiled; a failure is reported, never thrown. */
+  compiled?: StepCompileResult;
 }
 
 export interface ExtendedInterviewSheetQuestionModel extends InterviewSheetQuestionModel {
   isCompleted: boolean; // Add `isCompleted` flag
   isStarred?: boolean;
 }
+
+export type StepContentFormat = "MARKDOWN" | "MDX";
+
+/** A compiled MDX step: a JSON (hast) tree rendered with a fixed component set. Nothing in it executes. */
+export interface StepContentTree {
+  type: "root";
+  children: unknown[];
+}
+
+export type CompiledStep =
+  | { format: "MARKDOWN"; markdown: string }
+  | { format: "MDX"; tree: StepContentTree };
+
+export interface StepCompileError {
+  message: string;
+  line?: number;
+  column?: number;
+}
+
+export type StepCompileResult =
+  { ok: true; compiled: CompiledStep } | { ok: false; error: StepCompileError };
 
 export type StepAccess = "OPEN" | "LOCKED";
 

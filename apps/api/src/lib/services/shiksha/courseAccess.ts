@@ -13,6 +13,8 @@ import type {
   StepAccess,
 } from "@/lib/interfaces";
 
+import { compileStepContent } from "./stepContent";
+
 /**
  * Course Access: who may open which Course Step, and the course as a given
  * viewer is allowed to see it. Every course read that can include step content
@@ -38,6 +40,8 @@ export interface CourseAccessFacts {
 interface AccessStep {
   _id?: unknown;
   isFreePreview?: boolean;
+  contentFormat?: string;
+  content?: unknown;
 }
 
 export interface CourseAccess {
@@ -216,10 +220,19 @@ export const loadCourseForViewer = async ({
       : {}),
   };
 
+  const redacted = redactCourseForViewer(viewerCourse, access);
+
+  // Only steps this viewer can open still have content, so only they get compiled.
+  const viewerSteps = redacted.chapters?.map((step) =>
+    step.contentFormat === "MDX" && typeof step.content === "string"
+      ? { ...step, compiled: compileStepContent(step.content, "MDX") }
+      : step,
+  );
+
   return {
-    data: redactCourseForViewer(
-      viewerCourse,
-      access,
-    ) as unknown as BaseShikshaCourseResponseProps,
+    data: {
+      ...redacted,
+      chapters: viewerSteps,
+    } as unknown as BaseShikshaCourseResponseProps,
   };
 };

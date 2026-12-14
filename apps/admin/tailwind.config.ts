@@ -7,6 +7,8 @@ export default {
     "./components/**/*.{ts,tsx}",
     "./app/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
+    // Shared Shiksha step renderer used by the step editor's live preview.
+    "../../packages/components/src/stepContent/**/*.{ts,tsx}",
   ],
   prefix: "",
   theme: {

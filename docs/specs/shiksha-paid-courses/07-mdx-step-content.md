@@ -11,7 +11,7 @@ Index: [README](./README.md) · Contracts: [00-contracts.md](./00-contracts.md#7
 Authors write steps in MDX with rich components and see exactly what learners will see. Old Markdown chapters render unchanged.
 
 - **Step Content module** ([§7](./00-contracts.md#7-step-content)): `compileStepContent` and `<StepContent>`.
-  - Add `next-mdx-remote` (v5+) to the packages that need it.
+  - Compiled without `next-mdx-remote` (its runtime needs `'unsafe-eval'`, which Platform's production CSP forbids): see [§7](./00-contracts.md#7-step-content).
   - MARKDOWN goes through today's renderer, untouched, including YouTube link embeds.
   - MDX is compiled with JavaScript blocked and only the C7 components allowed: `<Video>`, `<Callout>`, `<CodeTabs>`, `<Checklist>`, `<Image>` and `<Diagram>`. C8 adds `<Quiz>` and `<Playground>`.
 - **Field:** `contentFormat` ([§3](./00-contracts.md#3-course-step-fields)). Steps without it are MARKDOWN. New steps created in Admin default to MDX.
@@ -22,7 +22,7 @@ Authors write steps in MDX with rich components and see exactly what learners wi
   - A split editor with the MDX text on the left and a live preview on the right, debounced. The preview calls `POST /api/v1/admin/shiksha/compile` and renders with the same `<StepContent>`.
   - A component cheat-sheet with insertable snippets.
   - Errors show inline with their line number.
-- **String props only:** every component takes string-literal props and child elements, never `{...}` expressions, which `blockJS` strips ([§7](./00-contracts.md#7-step-content)). Components validate their props when compiling.
+- **String props only:** every component takes string-literal props and child elements, never `{...}` expressions, which the compiler refuses ([§7](./00-contracts.md#7-step-content)). Components validate their props when compiling.
 - **Video:** `<Video provider="youtube" id="…">` renders a privacy-enhanced (`youtube-nocookie`), lazy-loaded embed with its title.
 - **Diagram:** Mermaid is rendered in the browser, lazy-loaded, with the source shown if rendering fails.
 - Every component works in both light and dark themes and on mobile.
