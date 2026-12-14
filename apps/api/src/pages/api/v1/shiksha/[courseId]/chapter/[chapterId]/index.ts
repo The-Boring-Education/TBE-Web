@@ -8,6 +8,7 @@ import {
 } from "@/lib/database";
 import type { UpdateChapterInCourseRequestProps } from "@/lib/interfaces";
 import { sendAPIResponse } from "@/lib/utils";
+import { stepDurationError } from "@/lib/validation/shiksha";
 import { withApiHandler } from "@/middleware/requestLogger";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
@@ -40,6 +41,13 @@ const handleUpdateChapter = async (
   chapterId: string,
 ) => {
   const updatedData = req.body as UpdateChapterInCourseRequestProps;
+
+  const durationError = stepDurationError(updatedData?.durationMinutes);
+  if (durationError) {
+    return res
+      .status(apiStatusCodes.BAD_REQUEST)
+      .json(sendAPIResponse({ status: false, message: durationError }));
+  }
 
   try {
     const { error: courseNotFoundError } = await getACourseFromDBById(courseId);

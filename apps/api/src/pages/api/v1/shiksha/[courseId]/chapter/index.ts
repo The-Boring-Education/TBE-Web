@@ -8,6 +8,7 @@ import {
 } from "@/lib/database";
 import type { AddChapterToCourseRequestProps } from "@/lib/interfaces";
 import { sendAPIResponse } from "@/lib/utils";
+import { stepDurationError } from "@/lib/validation/shiksha";
 import { withApiHandler } from "@/middleware/requestLogger";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
@@ -33,6 +34,13 @@ const handleAddChapter = async (
   courseId: string,
 ) => {
   const chapterData = req.body as AddChapterToCourseRequestProps;
+
+  const durationError = stepDurationError(chapterData?.durationMinutes);
+  if (durationError) {
+    return res
+      .status(apiStatusCodes.BAD_REQUEST)
+      .json(sendAPIResponse({ status: false, message: durationError }));
+  }
 
   try {
     const { data, error } = await addChapterToCourseInDB(courseId, chapterData);

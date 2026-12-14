@@ -19,7 +19,7 @@ Replace the Admin course modal with a **course editor page** that later slices a
   - No `isPremium` checkbox. A read-only badge shows "Paid Course" or "Free Course", from `isPaidCourse` (add it to `@tbe/utils` here if C1 hasn't yet).
 - **Steps tab:**
   - A list of steps showing title, "Preview" and "Optional" badges, duration and a drag handle.
-  - Dragging calls `PUT /api/v1/shiksha/[courseId]/chapter/order` ([§11](./00-contracts.md#11-api)). It's atomic, and the API refuses with `400` if the set of ids doesn't match the course's.
+  - Dragging (or the arrow buttons) saves through the existing admin content-order endpoint ([§11](./00-contracts.md#11-api)), using Admin's existing `ReorderableList`. It's atomic, and the API refuses a list that isn't exactly the stored ids, or that's stale because someone else reordered first.
   - Add, edit and delete use today's chapter endpoints. The step form has the name, key, content (a textarea until C7), Free Preview, optional and duration.
 - **Status:** a DRAFT → PUBLISHED → ARCHIVED control in the header, using the existing status route.
 - A "Preview as learner" button is added by [C11](./11-landing-template.md), because previewing needs Course Access and the landing page.
@@ -27,7 +27,7 @@ Replace the Admin course modal with a **course editor page** that later slices a
 
 ### Tests to write
 
-1. Integration: the reorder endpoint persists the new order. It refuses missing, extra or duplicate ids with `400`, and refuses non-admins.
+1. Integration: the reorder endpoint persists the new order. It refuses missing, extra or duplicate ids with `400`, and refuses non-admins. Already covered for `course-chapters` by `integration/content-order.integration.test.ts` and `unit/api-routes/admin-content-order.test.ts`, since C2 reuses that endpoint.
 2. Integration: course create and update store `price` and `compareAtPrice` in whole rupees, refuse a `compareAtPrice` below `price`, and derive `isPremium`.
 3. Unit (Admin): the editor renders the tabs, shows "Free Course" or "Paid Course" from the price, and shows a validation error for a bad crossed-out price.
 4. Unit (Admin): dragging a step calls the reorder API with the new order, and rolls back with an error toast on failure.

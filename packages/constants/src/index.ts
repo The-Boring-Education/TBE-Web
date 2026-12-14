@@ -51,5 +51,6 @@ export * from "./productCatalog";
 export * from "./productConfigs";
 export * from "./routes";
 export * from "./seo";
+export * from "./shiksha";
 export * from "./siteSearch";
 export * from "./siteSettings";
