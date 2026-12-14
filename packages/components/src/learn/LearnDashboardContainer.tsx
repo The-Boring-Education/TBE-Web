@@ -1664,11 +1664,7 @@ export const LearnDashboardContainer: React.FC<
   const getSheetEnrollmentInfo = (sheetItem: any) => {
     const slug = sheetItem.slug;
     const enrolled = enrolledSheets.find(
-      (s) =>
-        s.slug === slug ||
-        s._id === sheetItem._id ||
-        s.title?.toLowerCase() === sheetItem.name?.toLowerCase() ||
-        s.title?.toLowerCase() === sheetItem.title?.toLowerCase(),
+      (s) => s.slug === slug || s._id === sheetItem._id,
     );
 
     const isEnrolled = Boolean(enrolled || sheetItem.isEnrolled);
