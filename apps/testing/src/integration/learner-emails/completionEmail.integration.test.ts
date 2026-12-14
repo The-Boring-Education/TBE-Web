@@ -1,5 +1,6 @@
 /**
- * Learner Emails S1 (integration, in-memory MongoDB): Completion Emails for courses go
+ * Learner Emails S1–S2 (integration, in-memory MongoDB): Completion Emails for courses and
+ * interview sheets go
  * through the real Sender, Delivery Ledger, Site Setting and Email Preferences. Only
  * the email client is faked.
  */
@@ -7,10 +8,12 @@ import { signAccessToken } from "@api/lib/auth/jwt";
 import { envConfig } from "@api/lib/constants";
 import {
   Course,
+  InterviewSheet,
   LearnerEmailDelivery,
   SiteSetting,
   User,
   UserCourse,
+  UserSheet,
 } from "@api/lib/database/models";
 import {
   sendLearnerEmail,
@@ -18,6 +21,8 @@ import {
 } from "@api/lib/services/learnerEmails";
 import previewHandler from "@api/pages/api/v1/admin/learner-emails/preview";
 import unsubscribeHandler from "@api/pages/api/v1/learner-emails/unsubscribe";
+import interviewPrepHandler from "@api/pages/api/v1/user/interview-prep";
+import sheetHandler from "@api/pages/api/v1/user/interview-prep/sheet";
 import chapterHandler from "@api/pages/api/v1/user/shiksha/course";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createMocks, type RequestMethod } from "node-mocks-http";
@@ -125,7 +130,7 @@ const preferences = async () =>
     leaderboard?: { emails?: boolean };
   };
 
-describe("Learner Emails: Completion Email for a course (integration)", () => {
+describe("Learner Emails: Completion Emails (integration)", () => {
   let stop: () => Promise<void>;
   const originalEnv = { ...envConfig };
 
@@ -422,6 +427,162 @@ describe("Learner Emails: Completion Email for a course (integration)", () => {
       }
       expect((await preferences()).emailPreferences).toBeUndefined();
       expect((await unsubscribe(token, "PUT"))._getStatusCode()).toBe(405);
+    });
+  });
+
+  describe("interview sheets", () => {
+    const SHEET_ID = oid();
+    const OTHER_SHEET_ID = oid();
+    const QUESTIONS = [oid(), oid()];
+    const sheetKey = (sheetId = SHEET_ID) =>
+      `COMPLETION_EMAIL:${PRIYA}:INTERVIEW_SHEET:${sheetId}`;
+
+    const tick = (
+      questionId: unknown,
+      isCompleted: boolean,
+      { sheetId = SHEET_ID, handler = sheetHandler as Handler } = {},
+    ) =>
+      call(handler, {
+        method: "PATCH",
+        token: priyaToken,
+        body: {
+          userId: PRIYA,
+          sheetId: String(sheetId),
+          questionId: String(questionId),
+          isCompleted,
+        },
+      });
+
+    const enroll = (sheetId: unknown, questionIds: unknown[]) =>
+      UserSheet.collection.insertOne({
+        userId: PRIYA_ID,
+        sheetId,
+        questions: questionIds.map((questionId) => ({
+          questionId,
+          isCompleted: false,
+        })),
+      });
+
+    beforeEach(async () => {
+      await InterviewSheet.collection.insertMany(
+        [SHEET_ID, OTHER_SHEET_ID].map((_id, i) => ({
+          _id,
+          name: i ? "System Design" : "Top 50 <b>DSA</b>",
+          slug: i ? "system-design" : "top-50-dsa",
+          questions: QUESTIONS.map((q) => ({ _id: q, title: "Q" })),
+        })),
+      );
+    });
+
+    it("emails once when the last question is ticked, never again for that sheet", async () => {
+      await enroll(SHEET_ID, QUESTIONS);
+      await tick(QUESTIONS[0], true);
+      expect(mockSendEmail).not.toHaveBeenCalled();
+
+      const res = await tick(QUESTIONS[1], true);
+      expect(res._getStatusCode()).toBe(200);
+      expect(res._getJSONData()).toMatchObject({ status: true });
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+      expect(mockSendEmail.mock.calls[0][0]).toMatchObject({
+        subject: "🎯 You finished Top 50 <b>DSA</b>!",
+      });
+      expect(mockSendEmail.mock.calls[0][0].html_content).toContain(
+        "https://www.example.com/interview-prep/top-50-dsa",
+      );
+      expect(
+        await LearnerEmailDelivery.findOne({ key: sheetKey() }).lean(),
+      ).toMatchObject({ status: "SENT" });
+
+      await tick(QUESTIONS[1], false);
+      await tick(QUESTIONS[1], true);
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+      expect(
+        await sendLearnerEmail({
+          kind: "COMPLETION_EMAIL",
+          userId: PRIYA,
+          context: {
+            item: {
+              type: "INTERVIEW_SHEET",
+              id: String(SHEET_ID),
+              name: "Top 50",
+              slug: "top-50-dsa",
+            },
+          },
+        }),
+      ).toEqual({ status: "SKIPPED", reason: "ALREADY_SENT" });
+    });
+
+    it("also sends from the interview-prep question toggle", async () => {
+      await enroll(OTHER_SHEET_ID, QUESTIONS);
+      const options = {
+        sheetId: OTHER_SHEET_ID,
+        handler: interviewPrepHandler as Handler,
+      };
+      await tick(QUESTIONS[0], true, options);
+      const res = await tick(QUESTIONS[1], true, options);
+
+      expect(res._getStatusCode()).toBe(200);
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+      expect(
+        await LearnerEmailDelivery.exists({ key: sheetKey(OTHER_SHEET_ID) }),
+      ).toBeTruthy();
+    });
+
+    it("sends nothing when the learner's progress misses some of the sheet's questions", async () => {
+      await enroll(SHEET_ID, [QUESTIONS[0]]);
+      const res = await tick(QUESTIONS[0], true);
+
+      expect(res._getStatusCode()).toBe(200);
+      expect(mockSendEmail).not.toHaveBeenCalled();
+      expect(await LearnerEmailDelivery.countDocuments()).toBe(0);
+    });
+
+    it("sends one email each for a course and a sheet the same learner finishes", async () => {
+      await enroll(SHEET_ID, QUESTIONS);
+      await toggle(CHAPTERS[0], true);
+      await toggle(CHAPTERS[1], true);
+      await tick(QUESTIONS[0], true);
+      await tick(QUESTIONS[1], true);
+
+      expect(mockSendEmail).toHaveBeenCalledTimes(2);
+      expect(
+        (await LearnerEmailDelivery.find().lean()).map((row) => row.key).sort(),
+      ).toEqual([keyFor(), sheetKey()].sort());
+    });
+
+    it("previews the sheet variant from sheetId", async () => {
+      const preview = (query: Record<string, string>) =>
+        call(previewHandler, { method: "GET", query });
+      const res = await preview({
+        kind: "COMPLETION_EMAIL",
+        userId: PRIYA,
+        sheetId: String(SHEET_ID),
+      });
+
+      expect(res._getStatusCode()).toBe(200);
+      expect(res._getJSONData().data).toMatchObject({
+        subject: "🎯 You finished Top 50 <b>DSA</b>!",
+      });
+      expect(
+        (
+          await preview({
+            kind: "COMPLETION_EMAIL",
+            userId: PRIYA,
+            sheetId: String(SHEET_ID),
+            courseId: String(COURSE_ID),
+          })
+        )._getStatusCode(),
+      ).toBe(400);
+      expect(
+        (
+          await preview({
+            kind: "COMPLETION_EMAIL",
+            userId: PRIYA,
+            sheetId: String(oid()),
+          })
+        )._getStatusCode(),
+      ).toBe(404);
+      expect(mockSendEmail).not.toHaveBeenCalled();
     });
   });
 
