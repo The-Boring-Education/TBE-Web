@@ -49,6 +49,7 @@ const DATABASE_MODELS = {
   CONTRIBUTOR: "Contributor",
   CONTRIBUTION: "Contribution",
   SITE_SETTING: "SiteSetting",
+  SUCCESS_STORY: "SuccessStory",
 };
 
 export {

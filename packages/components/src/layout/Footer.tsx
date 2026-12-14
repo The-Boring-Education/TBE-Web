@@ -96,6 +96,11 @@ const Footer = ({ variant = "default", isMini = false }: FooterProps = {}) => {
         href: toPlatformUrl(routes.contribute),
         description: "Learn and Contribute",
       },
+      {
+        name: "Hall of Fame",
+        href: toPlatformUrl(routes.hallOfFame),
+        description: "Success Stories",
+      },
     ],
   };
 

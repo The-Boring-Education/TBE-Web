@@ -49,6 +49,8 @@ export {
   prefetchSheetData,
   SheetLearningSpace,
 } from "./learn/SheetLearningSpace";
+export type { LearnTypographyToken } from "./learn/typography";
+export { LEARN_TYPOGRAPHY } from "./learn/typography";
 
 // Common Components
 export { default as Accordion } from "./common/Accordion";
@@ -371,6 +373,7 @@ export {
 // Export all UI components from the main ui directory
 export * from "./common/Icons/ExternalIcons";
 export { PatternQuizBanner, PatternQuizPanel } from "./common/PatternQuiz";
+export * from "./hallOfFame";
 export type { PageHeaderProps } from "./layout/PageHeader";
 export { default as PageHeader } from "./layout/PageHeader";
 export { default as QuestionDetails } from "./layout/QuestionDetails";

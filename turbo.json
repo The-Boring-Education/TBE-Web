@@ -51,7 +51,9 @@
         "VITE_AGENTS_API_BASE",
         "NEXT_PUBLIC_PREPYATRA_BASE_URL",
         "MONGO_URI",
-        "SITE_URL"
+        "SITE_URL",
+        "NEXT_PHASE",
+        "GITHUB_API_TOKEN"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",

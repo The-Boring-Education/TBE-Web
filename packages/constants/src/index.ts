@@ -41,6 +41,7 @@ export {
   USER_USAGE_OPTIONS,
   YOUFOCUS_SKILL_PLAYLISTS,
 } from "./global";
+export * from "./hallOfFame";
 export * from "./leaderboard";
 export * from "./onboarding";
 export * from "./pages";

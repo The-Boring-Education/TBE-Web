@@ -704,6 +704,26 @@ const getPlatformSEOMeta = (
         "Open Source, Contribute, GitHub, Programming Projects, The Boring Education, Real-world Projects, College Students, Working Professionals, Developer Community, Career Growth, Skill Enhancement",
       ...seoCommonMeta,
     },
+    [`${routes.hallOfFame}`]: {
+      title: "Hall of Fame | The Boring Education",
+      siteName: "TBE Hall of Fame",
+      description:
+        "Success Stories from TBE learners and the people building TBE in the open.",
+      url: routes.hallOfFame,
+      keywords:
+        "Hall of Fame, Success Stories, Placements, Internships, Open Source, Code Contributors, The Boring Education",
+      ...seoCommonMeta,
+    },
+    [`${routes.hallOfFameShare}`]: {
+      title: "Share your Success Story | The Boring Education",
+      siteName: "TBE Hall of Fame",
+      description:
+        "Share your Success Story on The Boring Education Hall of Fame.",
+      url: routes.hallOfFameShare,
+      keywords: "Hall of Fame, Success Story, The Boring Education",
+      ...seoCommonMeta,
+      robots: "noindex, nofollow",
+    },
   };
 
   return (
