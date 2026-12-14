@@ -33,6 +33,8 @@ export { useDsaQuestionsForTopic } from "./useDsaQuestionsForTopic";
 export type { TopicWithCount } from "./useDsaTopics";
 export { default as useDsaTopics } from "./useDsaTopics";
 export { useDsaTopicSummaries } from "./useDsaTopicSummaries";
+export type { UseEmailPreferencesResult } from "./useEmailPreferences";
+export { useEmailPreferences } from "./useEmailPreferences";
 export * from "./useInstallPrompt";
 export { default as useMediaQuery } from "./useMediaQuery";
 export { default as useNotifications } from "./useNotifications";

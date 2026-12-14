@@ -1,3 +1,4 @@
+import type { EmailPreferences } from "@tbe/types";
 import mongoose from "mongoose";
 
 import type {
@@ -81,6 +82,73 @@ export const getCourseNameAndSlugFromDB = async (
       error: errorMessage(error),
     });
     return { error: "Failed to load course" };
+  }
+};
+
+const toEmailPreferences = (user: {
+  emailPreferences?: UserEmailPreferences;
+  leaderboard?: { emails?: boolean };
+}): EmailPreferences => ({
+  completionEmails: user.emailPreferences?.completionEmails !== false,
+  dailyNudges: user.emailPreferences?.dailyNudges !== false,
+  communityInvites: user.emailPreferences?.communityInvites !== false,
+  leaderboardEmails: user.leaderboard?.emails !== false,
+});
+
+/** All four Email Preferences for a learner; a missing value reads as on. Null when the learner is missing. */
+export const getEmailPreferencesFromDB = async (
+  userId: string,
+): Promise<QueryResult<EmailPreferences | null>> => {
+  try {
+    const user = await User.findById(userId)
+      .select({ emailPreferences: 1, leaderboard: 1 })
+      .lean();
+    return { data: user ? toEmailPreferences(user) : null };
+  } catch (error) {
+    logger.error("DB: getEmailPreferencesFromDB failed", {
+      userId,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to load email preferences" };
+  }
+};
+
+/** Writes the given Email Preferences; `leaderboardEmails` maps onto `leaderboard.emails`. */
+export const updateEmailPreferencesInDB = async (
+  userId: string,
+  changes: Partial<EmailPreferences>,
+): Promise<QueryResult<EmailPreferences | null>> => {
+  try {
+    const update: Record<string, boolean> = {};
+    for (const key of [
+      "completionEmails",
+      "dailyNudges",
+      "communityInvites",
+      "leaderboardEmails",
+    ] as const) {
+      const value = changes[key];
+      if (typeof value !== "boolean") continue;
+      update[
+        key === "leaderboardEmails"
+          ? "leaderboard.emails"
+          : `emailPreferences.${key}`
+      ] = value;
+    }
+    if (Object.keys(update).length === 0) {
+      return { error: "No email preferences to update" };
+    }
+    const user = await User.findByIdAndUpdate(
+      userId,
+      { $set: update },
+      { new: true, projection: { emailPreferences: 1, leaderboard: 1 } },
+    ).lean();
+    return { data: user ? toEmailPreferences(user) : null };
+  } catch (error) {
+    logger.error("DB: updateEmailPreferencesInDB failed", {
+      userId,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to update email preferences" };
   }
 };
 
