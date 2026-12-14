@@ -35,6 +35,16 @@ export const MDX_SNIPPETS: { label: string; snippet: string }[] = [
       '<Image src="https://ik.imagekit.io/example.png" alt="Describe the image" caption="Optional caption" />',
   },
   {
+    label: "Quiz",
+    snippet:
+      '<Quiz>\n  <Question text="What does `git add` do?" answer="2" explanation="It stages changes for the next commit.">\n    <Option>Creates a commit</Option>\n    <Option>Stages changes</Option>\n    <Option>Pushes to GitHub</Option>\n  </Question>\n</Quiz>',
+  },
+  {
+    label: "Playground",
+    snippet:
+      '<Playground template="react">\n\n```jsx file=/App.js active\nexport default function App() {\n  return <h1>Hello</h1>;\n}\n```\n\n</Playground>',
+  },
+  {
     label: "Diagram",
     snippet:
       "<Diagram>\n\n```mermaid\ngraph LR\n  A[Request] --> B[Server]\n```\n\n</Diagram>",

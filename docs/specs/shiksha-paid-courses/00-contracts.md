@@ -182,16 +182,16 @@ compileStepContent(content: string, format: StepContentFormat): StepCompileResul
 - Refused with a line and column: `import`/`export`, `{…}` expressions, fragments, unknown components (including raw HTML tags such as `<script>`), spread props, `on*` props, expression-valued props, unknown props, invalid prop values, and components written inside a sentence (every component is block-level; a one-line component on its own is fine). `javascript:`/`data:` link targets and non-https images are dropped.
 - Allowlisted components and their props:
 
-| Component      | Props                                                                                                                                                  | Slice |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
-| `<Video>`      | `provider="youtube"`, `id="…"`, `title="…"`, `start="90"` (seconds). Embedded from `youtube-nocookie.com` (allowed in Platform's `frame-src`)          | C7    |
-| `<Callout>`    | `type="INFO" \| "TIP" \| "WARNING" \| "DANGER"`, `title="…"`, Markdown children                                                                        | C7    |
-| `<CodeTabs>`   | children: fenced code blocks, each with a `title="..."` meta                                                                                           | C7    |
-| `<Checklist>`  | children: one Markdown list (display only; nothing is stored)                                                                                          | C7    |
-| `<Image>`      | `src="https://…"`, `alt="…"` (required), `caption="…"`                                                                                                 | C7    |
-| `<Diagram>`    | children: one fenced `mermaid` code block                                                                                                              | C7    |
-| `<Quiz>`       | children: 1–10 `<Question text="…" answer="2" explanation="…">` (`answer` is 1-based), each with 2–6 `<Option>…</Option>`                              | C8    |
-| `<Playground>` | `template="vanilla" \| "vanilla-ts" \| "react" \| "react-ts" \| "static"`; children: fenced code blocks with a `file=/App.js` meta (optional `active`) | C8    |
+| Component      | Props                                                                                                                                                                                                             | Slice |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `<Video>`      | `provider="youtube"`, `id="…"`, `title="…"`, `start="90"` (seconds). Embedded from `youtube-nocookie.com` (allowed in Platform's `frame-src`)                                                                     | C7    |
+| `<Callout>`    | `type="INFO" \| "TIP" \| "WARNING" \| "DANGER"`, `title="…"`, Markdown children                                                                                                                                   | C7    |
+| `<CodeTabs>`   | children: fenced code blocks, each with a `title="..."` meta                                                                                                                                                      | C7    |
+| `<Checklist>`  | children: one Markdown list (display only; nothing is stored)                                                                                                                                                     | C7    |
+| `<Image>`      | `src="https://…"`, `alt="…"` (required), `caption="…"`                                                                                                                                                            | C7    |
+| `<Diagram>`    | children: one fenced `mermaid` code block                                                                                                                                                                         | C7    |
+| `<Quiz>`       | children: 1–10 `<Question text="…" answer="2" explanation="…">` (`answer` is 1-based, `explanation` optional), each with 2–6 `<Option>…</Option>`. `Question` only inside `Quiz`, `Option` only inside `Question` | C8    |
+| `<Playground>` | `template="vanilla" \| "vanilla-ts" \| "react" \| "react-ts" \| "static"`; children: fenced code blocks with a `file=/App.js` meta (optional `active`)                                                            | C8    |
 
 **Every prop is a string literal, and structure is expressed with child elements.** Expression props (`questions={[...]}`) are refused like all other JavaScript, so components parse and validate their string props (for example, `answer` must be a number within the options) and fail the compile on bad input. Admin can't save it.
 

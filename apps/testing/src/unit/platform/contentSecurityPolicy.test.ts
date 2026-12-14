@@ -173,6 +173,8 @@ describe("Platform Content Security Policy & Security Headers", () => {
     expect(frameSrcValues).toContain("https://www.youtube.com");
     // Shiksha MDX steps embed videos privacy-enhanced (<Video> in Step Content).
     expect(frameSrcValues).toContain("https://www.youtube-nocookie.com");
+    // <Playground> runs code in Sandpack's bundler iframe (<version>-sandpack.codesandbox.io).
+    expect(frameSrcValues).toContain("https://*.codesandbox.io");
     expect(frameSrcValues).toContain("https://sdk.cashfree.com");
     expect(frameSrcValues).toContain("https://*.cashfree.com");
   });
@@ -194,5 +196,7 @@ describe("Platform Content Security Policy & Security Headers", () => {
     expect(formActionValues).toContain("https://*.cashfree.com");
     expect(formActionValues).toContain("https://sandbox.cashfree.com");
     expect(formActionValues).toContain("https://api.cashfree.com");
+    // <Playground>'s "Open in CodeSandbox" posts the files to CodeSandbox.
+    expect(formActionValues).toContain("https://codesandbox.io");
   });
 });

@@ -26,7 +26,7 @@ Two interactive MDX components ([§7](./00-contracts.md#7-step-content)).
   </Quiz>
   ```
 
-  - One question at a time or all at once (pick one and document it). The learner picks an option, sees right or wrong and the explanation, and can retry.
+  - **All questions at once**, each answered on its own (decided in C8). The learner picks an option with native radio buttons (arrow keys and Space work), presses **Check answer**, sees right or wrong, the explanation and (when wrong) the right option, and can **Try again**. A `code` span in `text`/`explanation` (backticks) renders as code.
   - Nothing is sent to the server or stored, and no points are awarded.
   - Structure and props are validated when compiling: 1–10 questions, 2–6 options, and `answer` must be a 1-based number within the options. Invalid input is a compile error, so Admin can't save it.
   - Questions and options are keyboard-accessible, with ARIA radio semantics.
@@ -36,7 +36,9 @@ Two interactive MDX components ([§7](./00-contracts.md#7-step-content)).
   - It has Reset and "Open in CodeSandbox" buttons.
   - Edits are not saved.
   - Anything outside the [§7](./00-contracts.md#7-step-content) templates is a compile error.
-  - Where Sandpack can't load (offline or blocked), the files show as read-only code with a copy button.
+  - Where Sandpack can't load (offline or blocked), the files show as read-only code with a copy button. The same read-only view shows before it scrolls into view.
+  - The compiler collects the code blocks into one `files` prop (JSON of `{ "/App.js": { code, active? } }`); a block needs `file=/path`, names must be unique, at most 20 files.
+  - Platform's CSP allows Sandpack's bundler iframe (`frame-src https://*.codesandbox.io`) and "Open in CodeSandbox" (`form-action https://codesandbox.io`).
 - Both appear in the Admin cheat-sheet with snippets.
 
 ### Tests to write

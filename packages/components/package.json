@@ -46,6 +46,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@codesandbox/sandpack-react": "^2.20.0",
     "@headlessui/react": "^2.2.0",
     "@heroicons/react": "^2.0.17",
     "@radix-ui/react-context-menu": "^2.1.5",

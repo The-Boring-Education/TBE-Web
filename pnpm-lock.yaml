@@ -1936,6 +1936,9 @@ importers:
 
   packages/components:
     dependencies:
+      "@codesandbox/sandpack-react":
+        specifier: ^2.20.0
+        version: 2.20.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       "@headlessui/react":
         specifier: ^2.2.0
         version: 2.2.10(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3466,6 +3469,87 @@ packages:
         integrity: sha512-U+HFai5+zmJCkK86QsaJtoITlboZHBqrVketcO2ROv865xfCMSFpELQoz1GkX5GzME8pTa+3kbKrZHQtI0gdbw==,
       }
 
+  "@codemirror/autocomplete@6.20.4":
+    resolution:
+      {
+        integrity: sha512-yF8RhOf2SXlg00+qtupzLhrglcas61boqaONiNcbPIebHCpJocpqTBA6dyrtUrQO47hqyTdeob/3XnYilT7TaQ==,
+      }
+
+  "@codemirror/commands@6.11.2":
+    resolution:
+      {
+        integrity: sha512-NbH6Q9lmcXvf9s5/mMJIwL2Hjl2NEdsN/dDlezGnaFOQgNZ59dT7ndKUf21/PIjJacD/Ti2Ifi4TsBkO6WHvsg==,
+      }
+
+  "@codemirror/lang-css@6.3.1":
+    resolution:
+      {
+        integrity: sha512-kr5fwBGiGtmz6l0LSJIbno9QrifNMUusivHbnA1H6Dmqy4HZFte3UAICix1VuKo0lMPKQr2rqB+0BkKi/S3Ejg==,
+      }
+
+  "@codemirror/lang-html@6.4.12":
+    resolution:
+      {
+        integrity: sha512-pw2ReWKUqSkbvh76RAT4NYxiogRu+PWkR2ukAwO9uOgrm8uipkzjtKKtNpyeAQwHOqxEeSvAXZ6vr3AfyB9y/w==,
+      }
+
+  "@codemirror/lang-javascript@6.2.5":
+    resolution:
+      {
+        integrity: sha512-zD4e5mS+50htS7F+TYjBPsiIFGanfVqg4HyUz6WNFikgOPf2BgKlx+TQedI1w6n/IqRBVBbBWmGFdLB/7uxO4A==,
+      }
+
+  "@codemirror/language@6.13.1":
+    resolution:
+      {
+        integrity: sha512-zfvU2r3TyylQLMj/te+5CnQ0rSqZi8B1oTCBbQkagcLW4Xc6imab6qN+pEJhsuNOLaJqiRyBXp9UhWA1DhVvDw==,
+      }
+
+  "@codemirror/lint@6.9.8":
+    resolution:
+      {
+        integrity: sha512-qNvtcE73xUto/D1RvtgSRI4A1Hg8ekxlvtZpjHpdpisLBnhyu82EUEJMEgaxkjuQCA8vqnrylENWKOsEDCOHcw==,
+      }
+
+  "@codemirror/state@6.7.6":
+    resolution:
+      {
+        integrity: sha512-kAz+AncRtKuIknedxT1bq4XwXv4UowhbkHU1myPrtVb/jZtImWuV5BXzv5vK6i3kYACsdiZiQKFQQ5Mq7elW8w==,
+      }
+
+  "@codemirror/streamparser@6.0.0":
+    resolution:
+      {
+        integrity: sha512-JTFPF6xrfjt0mnfGPgzcLiMwYmvIyNaoizp8BYzv8FE8KrT6GBGDZ190rtt+O7Wke3gG/MFHyiY9YGNeimof4w==,
+      }
+
+  "@codemirror/view@6.44.3":
+    resolution:
+      {
+        integrity: sha512-mPhbIjcKO7ZM87ewSWnpQzatJgteDP9MQ8SFUtn0rluXiCPPot18Cu1PNlcrg+Ckt0+1uO2L0/2HqTC0eboi+g==,
+      }
+
+  "@codesandbox/nodebox@0.1.8":
+    resolution:
+      {
+        integrity: sha512-2VRS6JDSk+M+pg56GA6CryyUSGPjBEe8Pnae0QL3jJF1mJZJVMDKr93gJRtBbLkfZN6LD/DwMtf+2L0bpWrjqg==,
+      }
+
+  "@codesandbox/sandpack-client@2.19.8":
+    resolution:
+      {
+        integrity: sha512-CMV4nr1zgKzVpx4I3FYvGRM5YT0VaQhALMW9vy4wZRhEyWAtJITQIqZzrTGWqB1JvV7V72dVEUCUPLfYz5hgJQ==,
+      }
+
+  "@codesandbox/sandpack-react@2.20.0":
+    resolution:
+      {
+        integrity: sha512-takd1YpW/PMQ6KPQfvseWLHWklJovGY8QYj8MtWnskGKbjOGJ6uZfyZbcJ6aCFLQMpNyjTqz9AKNbvhCOZ1TUQ==,
+      }
+    peerDependencies:
+      react: ^18.3.1
+      react-dom: ^18.3.1
+
   "@corex/deepmerge@4.0.43":
     resolution:
       {
@@ -4786,6 +4870,42 @@ packages:
         integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==,
       }
 
+  "@lezer/common@1.5.7":
+    resolution:
+      {
+        integrity: sha512-3+3PN+M/3xSjrlQz8/wBPOl+JYGJ+G37ZszHfnhphFwj41qPUPxsz4WEic3ZyVpL23rX1qefaGqz0lA7jGUqwg==,
+      }
+
+  "@lezer/css@1.3.9":
+    resolution:
+      {
+        integrity: sha512-ZmzgvTOBdJWGIsY/ItAfN7UW8DV802oZG+jeG6E508SwEzz5YhuAajptpWPICvIyqYAD2+VjMdOS40GgGkyEOQ==,
+      }
+
+  "@lezer/highlight@1.2.5":
+    resolution:
+      {
+        integrity: sha512-O1GMVKgtf5YspFaRzpmqkVgMtIk2HG9uMAbH6wdAIdNh3TVzCsch/+cRi+6l2//UGDKe6NB9BW3cvuR5ezMQ0w==,
+      }
+
+  "@lezer/html@1.3.14":
+    resolution:
+      {
+        integrity: sha512-eX9cwtLgt4q+C+M0ILnAf83PWkoF4OWijkk7sJmmnHhG/hZNKi4CHS1Fsk2xrvL3LkpaBokNuK7awwyL/Hc6kA==,
+      }
+
+  "@lezer/javascript@1.5.8":
+    resolution:
+      {
+        integrity: sha512-iUlrcmNPQNI4oK+a4dQsuswiLrXcUqXH2lWuVSxaRsLyWkQC/sla2qKwQQeiEL/lMDTwGNinQUQwRCvEjkiO8A==,
+      }
+
+  "@lezer/lr@1.4.13":
+    resolution:
+      {
+        integrity: sha512-Ez6qF9rXdnR/7hTcA6kHq1uTcPV+17hyUFjiHBVYNi0a81TgbkC0SwiNvxcuUMkvX7phuhTHo+QAXh9L2kjGdg==,
+      }
+
   "@lhci/cli@0.13.0":
     resolution:
       {
@@ -4797,6 +4917,12 @@ packages:
     resolution:
       {
         integrity: sha512-QkICuVx9rwP8cw0KIV7nEqMldKCddGwYVHal3NnvXl1dGkGJn+0kHZeN8RYZ6aBbLnjTqTCnK0KNAiVxIpD4cw==,
+      }
+
+  "@marijn/find-cluster-break@1.0.4":
+    resolution:
+      {
+        integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==,
       }
 
   "@mermaid-js/parser@1.2.1":
@@ -6430,6 +6556,22 @@ packages:
       react: ^18.3.1
       react-dom: ^18.3.1
 
+  "@react-hook/intersection-observer@3.1.2":
+    resolution:
+      {
+        integrity: sha512-mWU3BMkmmzyYMSuhO9wu3eJVP21N8TcgYm9bZnTrMwuM818bEk+0NRM3hP+c/TqA9Ln5C7qE53p1H0QMtzYdvQ==,
+      }
+    peerDependencies:
+      react: ^18.3.1
+
+  "@react-hook/passive-layout-effect@1.2.1":
+    resolution:
+      {
+        integrity: sha512-IwEphTD75liO8g+6taS+4oqz+nnroocNfWVHWz7j+N+ZO2vYrc6PV1q7GQhuahL0IOR7JccFTsFKQ/mb6iZWAg==,
+      }
+    peerDependencies:
+      react: ^18.3.1
+
   "@react-types/shared@3.36.0":
     resolution:
       {
@@ -6970,6 +7112,12 @@ packages:
     resolution:
       {
         integrity: sha512-e7Mew686owMaPJVNNLs55PUvgz371nKgwsc4vxE49zsODpJEnxgxRo2y/OKrqueavXgZNMDVj3DdHFlaSAeU8g==,
+      }
+
+  "@stitches/core@1.2.8":
+    resolution:
+      {
+        integrity: sha512-Gfkvwk9o9kE9r9XNBmJRfV8zONvXThnm1tcuojL04Uy5uRyqg93DC83lDebl0rocZCfKSjUv+fWYtMQmEDJldg==,
       }
 
   "@svgr/babel-plugin-add-jsx-attribute@6.5.1":
@@ -8673,6 +8821,12 @@ packages:
         integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==,
       }
 
+  anser@2.4.0:
+    resolution:
+      {
+        integrity: sha512-DQK/fMasWCQ5xbxAHM5SJ09NPZJ7cSnUdKZFxgV64FoyTLEL0EiseINrivZq2jbAYds4NbSCIGARIogMz8ahNg==,
+      }
+
   ansi-colors@4.1.3:
     resolution:
       {
@@ -9190,6 +9344,12 @@ packages:
         integrity: sha512-EHcyIPBQ4BSGlvjB16k5KgAJ27CIsHY/2JBmCRReo48y9rQ3MaUzWX3KVlBa4U7MyX02HdVj0K7C3WaB3ju7FQ==,
       }
 
+  buffer@6.0.3:
+    resolution:
+      {
+        integrity: sha512-FTiCpNxtwiZZHEZbcbTIcZjERVICn9yq/pDFkTl95/AxzD1naBctN7YO68riM/gLSDY7sdrMby8hofADYuuqOA==,
+      }
+
   busboy@1.6.0:
     resolution:
       {
@@ -9408,6 +9568,12 @@ packages:
     resolution:
       {
         integrity: sha512-Ka+9Trutv7G8M6WT6SeiRWz792K5qEqIGEGzXKhAE6xOWAY6pPH8U+9IY3oCMv6kqTmLsv7Xh/2w2RigkePMsg==,
+      }
+
+  clean-set@1.1.2:
+    resolution:
+      {
+        integrity: sha512-cA8uCj0qSoG9e0kevyOWXwPaELRPVg5Pxp6WskLMwerx257Zfnh8Nl0JBH59d7wQzij2CK7qEfJQK3RjuKKIug==,
       }
 
   cli-cursor@2.1.0:
@@ -9706,6 +9872,12 @@ packages:
         integrity: sha512-AdmX6xUzdNASswsFtmwSt7Vj8po9IuqXm0UXz7QKPuEUmPB4XyjGfaAr2PSuELMwkRMVH1EpIkX5bTZGRB3eCA==,
       }
     engines: { node: ">=10" }
+
+  crelt@1.0.7:
+    resolution:
+      {
+        integrity: sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA==,
+      }
 
   cross-fetch@4.0.0:
     resolution:
@@ -10130,6 +10302,13 @@ packages:
         integrity: sha512-ZKb/mONPVKzaO5UlcWcwN8bS4ezvQaYu+bsou+XgNABdGC800kwH651ADTbbTxMPHW13UlvbQafdmJQDk1w7Mg==,
       }
     engines: { node: ">=12" }
+
+  d@1.0.2:
+    resolution:
+      {
+        integrity: sha512-MOqHvMWF9/9MX6nza0KgvFH4HpMU0EF5uUDXqX/BtxtU8NfB0QzRtJ8Oe/6SuS4kbhyzVJwjd97EA4PKrzJ8bw==,
+      }
+    engines: { node: ">=0.12" }
 
   dagre-d3-es@7.0.14:
     resolution:
@@ -10727,6 +10906,26 @@ packages:
         integrity: sha512-G5iZ6Pc/FNRY/soKZHC+TxGDD83rHUDXxzaWhGCX44vAv/tMs56WMusnm/KMNK+luUPsgA9U28cGr4RDlSzL2g==,
       }
 
+  es5-ext@0.10.64:
+    resolution:
+      {
+        integrity: sha512-p2snDhiLaXe6dahss1LddxqEm+SkuDvV8dnIQG0MWjyHpcMNfXKPE+/Cc0y+PhxJX3A4xGNeFCj5oc0BUh6deg==,
+      }
+    engines: { node: ">=0.10" }
+
+  es6-iterator@2.0.3:
+    resolution:
+      {
+        integrity: sha512-zw4SRzoUkd+cl+ZoE15A9o1oQd920Bb0iOJMQkQhl3jNc03YqVjAhG7scf9C5KWRU/R13Orf588uCC6525o02g==,
+      }
+
+  es6-symbol@3.1.4:
+    resolution:
+      {
+        integrity: sha512-U9bFFjX8tFiATgtkJ1zg25+KviIXpgRvRHS8sau3GfhVzThRQrOeksPeT0BWW2MNZs1OEWJ1DPXOQMn0KKRkvg==,
+      }
+    engines: { node: ">=0.12" }
+
   esbuild@0.18.20:
     resolution:
       {
@@ -10757,6 +10956,12 @@ packages:
         integrity: sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==,
       }
     engines: { node: ">=6" }
+
+  escape-carriage@1.3.1:
+    resolution:
+      {
+        integrity: sha512-GwBr6yViW3ttx1kb7/Oh+gKQ1/TrhYwxKqVmg5gS+BK+Qe2KrOa/Vh7w3HPBvgGf0LfcDGoY9I6NHKoA5Hozhw==,
+      }
 
   escape-html@1.0.3:
     resolution:
@@ -11061,6 +11266,13 @@ packages:
       jiti:
         optional: true
 
+  esniff@2.0.1:
+    resolution:
+      {
+        integrity: sha512-kTUIGKQ/mDPFoJ0oVfcmyJn4iBDRptjNVIzwIFR7tqWXdVI9xfA2RMwY/gbSpJG3lkdWNEjLap/NqVHZiJsdfg==,
+      }
+    engines: { node: ">=0.10" }
+
   espree@10.4.0:
     resolution:
       {
@@ -11149,6 +11361,13 @@ packages:
       }
     engines: { node: ">= 0.6" }
 
+  event-emitter@0.3.7:
+    resolution:
+      {
+        integrity: sha512-R9h/VgWniW4ZRqx3Pd2/n3aGGbPmWilvHwzgrc6YQcFd2HzwPsIFLbrtfoU0hWorKUowd5Iqr5x3ZNv5H6bP+w==,
+      }
+    engines: { node: ">=0.12" }
+
   event-target-shim@5.0.1:
     resolution:
       {
@@ -11201,6 +11420,12 @@ packages:
         integrity: sha512-IuL+Elrou2ZvCFHs18/CIzy2Nzvo25nZ1/D2eIZlz7c+QUayAcYoiM2BthCjs+EBHVpjYjcuLDAiCWgeIX3X1Q==,
       }
     engines: { node: ">= 0.10.0" }
+
+  ext@1.7.0:
+    resolution:
+      {
+        integrity: sha512-6hxeJYaL110a9b5TEJSj0gojyHQAmA2ch5Os+ySCiA1QGdS697XWY1pzsrSjqA9LDEEgdB/KypIlR59RcLuHYw==,
+      }
 
   extend@3.0.2:
     resolution:
@@ -12202,6 +12427,13 @@ packages:
         integrity: sha512-5Hh7Y1wQbvY5ooGgPbDaL5iYLAPzMTUrjMulskHLH6wnv/A+1q5rgEaiuqEjB+oxGXIVZs1FF+R/KPN3ZSQYYg==,
       }
     engines: { node: ">=12" }
+
+  intersection-observer@0.10.0:
+    resolution:
+      {
+        integrity: sha512-fn4bQ0Xq8FTej09YC/jqKZwtijpvARlRp6wxL5WTA6yPe2YWSJ5RJh7Nm79rK2qB0wr6iDQzH60XGq5V/7u8YQ==,
+      }
+    deprecated: The Intersection Observer polyfill is no longer needed and can safely be removed. Intersection Observer has been Baseline since 2019.
 
   intl-messageformat@10.7.18:
     resolution:
@@ -14063,6 +14295,12 @@ packages:
       react: ^18.3.1
       react-dom: ^18.3.1
 
+  next-tick@1.1.0:
+    resolution:
+      {
+        integrity: sha512-CXdUiJembsNjuToQvxayPZF9Vqht7hewsvy2sOWafLvi2awflj9mOC6bHIg50orX8IJvWKY9wYQ/zB2kogPslQ==,
+      }
+
   next@13.5.6:
     resolution:
       {
@@ -14417,6 +14655,12 @@ packages:
         integrity: sha512-D2FR03Vir7FIu45XBY20mTb+/ZSWB00sjU9jdQXt83gDrI4Ztz5Fs7/yy74g2N5SVQY4xY1qDr4rNddwYRVX0g==,
       }
     engines: { node: ">=0.10.0" }
+
+  outvariant@1.4.0:
+    resolution:
+      {
+        integrity: sha512-AlWY719RF02ujitly7Kk/0QlV+pXGFDHrHf9O2OKqyqgBieaPOIeuSkL8sRK6j2WK+/ZAURq2kZsY0d8JapUiw==,
+      }
 
   outvariant@1.4.3:
     resolution:
@@ -15086,6 +15330,12 @@ packages:
     peerDependencies:
       date-fns: ^2.28.0 || ^3.0.0
       react: ^18.3.1
+
+  react-devtools-inline@4.4.0:
+    resolution:
+      {
+        integrity: sha512-ES0GolSrKO8wsKbsEkVeiR/ZAaHQTY4zDh1UW8DImVmm8oaGLl3ijJDvSGe+qDRKPZdPRnDtWWnSvvrgxXdThQ==,
+      }
 
   react-dom@18.3.1:
     resolution:
@@ -16001,6 +16251,12 @@ packages:
       }
     engines: { node: ">=6" }
 
+  static-browser-server@1.0.3:
+    resolution:
+      {
+        integrity: sha512-ZUyfgGDdFRbZGGJQ1YhiM930Yczz5VlbJObrQLlk24+qNHVQx4OlLcYswEUo3bIyNAbQUIUR9Yr5/Hqjzqb4zA==,
+      }
+
   statuses@2.0.2:
     resolution:
       {
@@ -16044,6 +16300,12 @@ packages:
     resolution:
       {
         integrity: sha512-1Yowhzjf0ivGMrTIkY9hav5TxobO9qIVqUE41fiCGMGgc3CLlf4MY+9AHmZqBWgDTue0fY9zWjYFVyf6Diuobw==,
+      }
+
+  strict-event-emitter@0.4.6:
+    resolution:
+      {
+        integrity: sha512-12KWeb+wixJohmnwNFerbyiBrAlq5qJLwIt38etRtKtmmHyDSoGlIqFE9wx+4IwG0aDjI7GV8tc8ZccjWZZtTg==,
       }
 
   strict-event-emitter@0.5.1:
@@ -16206,6 +16468,12 @@ packages:
     resolution:
       {
         integrity: sha512-PdHt7hHUJKxvTCgbKX9C1V/ftOcjJQgz8BZwNfV5c4B6dcGqlpelTbJ999jBGZ2jYiPAwcX5dP6oBwVlBlUbxw==,
+      }
+
+  style-mod@4.1.5:
+    resolution:
+      {
+        integrity: sha512-WQ2llCZa9sZSkJA+aOwpg5DkfbAXFKGh//t3MRTBeruFiSBC+GXUmbBzrw3bXyboCWAbtCW9InDfBsXrRD/rAg==,
       }
 
   style-to-js@1.1.21:
@@ -16728,6 +16996,12 @@ packages:
       }
     engines: { node: ">= 0.6" }
 
+  type@2.7.3:
+    resolution:
+      {
+        integrity: sha512-8j+1QmAbPvLZow5Qpi6NCaN8FB60p/6x8/vfNqOk/hC+HuvFZhL4+WfekuhQLiqFZXOgQdrs3B+XxEmCc6b3FQ==,
+      }
+
   typed-array-buffer@1.0.3:
     resolution:
       {
@@ -17168,6 +17442,12 @@ packages:
         optional: true
       jsdom:
         optional: true
+
+  w3c-keyname@2.2.8:
+    resolution:
+      {
+        integrity: sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ==,
+      }
 
   w3c-xmlserializer@5.0.0:
     resolution:
@@ -18372,6 +18652,117 @@ snapshots:
 
   "@chevrotain/types@11.1.2": {}
 
+  "@codemirror/autocomplete@6.20.4":
+    dependencies:
+      "@codemirror/language": 6.13.1
+      "@codemirror/state": 6.7.6
+      "@codemirror/view": 6.44.3
+      "@lezer/common": 1.5.7
+
+  "@codemirror/commands@6.11.2":
+    dependencies:
+      "@codemirror/language": 6.13.1
+      "@codemirror/state": 6.7.6
+      "@codemirror/view": 6.44.3
+      "@lezer/common": 1.5.7
+
+  "@codemirror/lang-css@6.3.1":
+    dependencies:
+      "@codemirror/autocomplete": 6.20.4
+      "@codemirror/language": 6.13.1
+      "@codemirror/state": 6.7.6
+      "@lezer/common": 1.5.7
+      "@lezer/css": 1.3.9
+
+  "@codemirror/lang-html@6.4.12":
+    dependencies:
+      "@codemirror/autocomplete": 6.20.4
+      "@codemirror/lang-css": 6.3.1
+      "@codemirror/lang-javascript": 6.2.5
+      "@codemirror/language": 6.13.1
+      "@codemirror/state": 6.7.6
+      "@codemirror/view": 6.44.3
+      "@lezer/common": 1.5.7
+      "@lezer/css": 1.3.9
+      "@lezer/html": 1.3.14
+
+  "@codemirror/lang-javascript@6.2.5":
+    dependencies:
+      "@codemirror/autocomplete": 6.20.4
+      "@codemirror/language": 6.13.1
+      "@codemirror/lint": 6.9.8
+      "@codemirror/state": 6.7.6
+      "@codemirror/view": 6.44.3
+      "@lezer/common": 1.5.7
+      "@lezer/javascript": 1.5.8
+
+  "@codemirror/language@6.13.1":
+    dependencies:
+      "@codemirror/state": 6.7.6
+      "@codemirror/streamparser": 6.0.0
+      "@codemirror/view": 6.44.3
+      "@lezer/common": 1.5.7
+      "@lezer/highlight": 1.2.5
+      "@lezer/lr": 1.4.13
+      style-mod: 4.1.5
+
+  "@codemirror/lint@6.9.8":
+    dependencies:
+      "@codemirror/state": 6.7.6
+      "@codemirror/view": 6.44.3
+      crelt: 1.0.7
+
+  "@codemirror/state@6.7.6":
+    dependencies:
+      "@marijn/find-cluster-break": 1.0.4
+
+  "@codemirror/streamparser@6.0.0": {}
+
+  "@codemirror/view@6.44.3":
+    dependencies:
+      "@codemirror/state": 6.7.6
+      crelt: 1.0.7
+      style-mod: 4.1.5
+      w3c-keyname: 2.2.8
+
+  "@codesandbox/nodebox@0.1.8":
+    dependencies:
+      outvariant: 1.4.3
+      strict-event-emitter: 0.4.6
+
+  "@codesandbox/sandpack-client@2.19.8":
+    dependencies:
+      "@codesandbox/nodebox": 0.1.8
+      buffer: 6.0.3
+      dequal: 2.0.3
+      mime-db: 1.54.0
+      outvariant: 1.4.0
+      static-browser-server: 1.0.3
+
+  "@codesandbox/sandpack-react@2.20.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)":
+    dependencies:
+      "@codemirror/autocomplete": 6.20.4
+      "@codemirror/commands": 6.11.2
+      "@codemirror/lang-css": 6.3.1
+      "@codemirror/lang-html": 6.4.12
+      "@codemirror/lang-javascript": 6.2.5
+      "@codemirror/language": 6.13.1
+      "@codemirror/state": 6.7.6
+      "@codemirror/view": 6.44.3
+      "@codesandbox/sandpack-client": 2.19.8
+      "@lezer/highlight": 1.2.5
+      "@react-hook/intersection-observer": 3.1.2(react@18.3.1)
+      "@stitches/core": 1.2.8
+      anser: 2.4.0
+      clean-set: 1.1.2
+      dequal: 2.0.3
+      escape-carriage: 1.3.1
+      lz-string: 1.5.0
+      react: 18.3.1
+      react-devtools-inline: 4.4.0
+      react-dom: 18.3.1(react@18.3.1)
+      react-is: 17.0.2
+
   "@corex/deepmerge@4.0.43": {}
 
   "@csstools/color-helpers@5.1.0": {}
@@ -18989,6 +19380,34 @@ snapshots:
 
   "@js-sdsl/ordered-map@4.4.2": {}
 
+  "@lezer/common@1.5.7": {}
+
+  "@lezer/css@1.3.9":
+    dependencies:
+      "@lezer/common": 1.5.7
+      "@lezer/highlight": 1.2.5
+      "@lezer/lr": 1.4.13
+
+  "@lezer/highlight@1.2.5":
+    dependencies:
+      "@lezer/common": 1.5.7
+
+  "@lezer/html@1.3.14":
+    dependencies:
+      "@lezer/common": 1.5.7
+      "@lezer/highlight": 1.2.5
+      "@lezer/lr": 1.4.13
+
+  "@lezer/javascript@1.5.8":
+    dependencies:
+      "@lezer/common": 1.5.7
+      "@lezer/highlight": 1.2.5
+      "@lezer/lr": 1.4.13
+
+  "@lezer/lr@1.4.13":
+    dependencies:
+      "@lezer/common": 1.5.7
+
   "@lhci/cli@0.13.0":
     dependencies:
       "@lhci/utils": 0.13.0
@@ -19030,6 +19449,8 @@ snapshots:
       - react-native-b4a
       - supports-color
       - utf-8-validate
+
+  "@marijn/find-cluster-break@1.0.4": {}
 
   "@mermaid-js/parser@1.2.1":
     dependencies:
@@ -20177,6 +20598,16 @@ snapshots:
       react-aria: 3.50.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react-dom: 18.3.1(react@18.3.1)
 
+  "@react-hook/intersection-observer@3.1.2(react@18.3.1)":
+    dependencies:
+      "@react-hook/passive-layout-effect": 1.2.1(react@18.3.1)
+      intersection-observer: 0.10.0
+      react: 18.3.1
+
+  "@react-hook/passive-layout-effect@1.2.1(react@18.3.1)":
+    dependencies:
+      react: 18.3.1
+
   "@react-types/shared@3.36.0(react@18.3.1)":
     dependencies:
       react: 18.3.1
@@ -20606,6 +21037,8 @@ snapshots:
   "@standard-schema/spec@1.1.0": {}
 
   "@standard-schema/utils@0.3.0": {}
+
+  "@stitches/core@1.2.8": {}
 
   "@svgr/babel-plugin-add-jsx-attribute@6.5.1(@babel/core@7.29.7)":
     dependencies:
@@ -21858,6 +22291,8 @@ snapshots:
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
+  anser@2.4.0: {}
+
   ansi-colors@4.1.3: {}
 
   ansi-escapes@3.2.0: {}
@@ -22163,6 +22598,11 @@ snapshots:
       base64-js: 1.5.1
       ieee754: 1.2.1
 
+  buffer@6.0.3:
+    dependencies:
+      base64-js: 1.5.1
+      ieee754: 1.2.1
+
   busboy@1.6.0:
     dependencies:
       streamsearch: 1.1.0
@@ -22289,6 +22729,8 @@ snapshots:
   class-variance-authority@0.7.1:
     dependencies:
       clsx: 2.1.1
+
+  clean-set@1.1.2: {}
 
   cli-cursor@2.1.0:
     dependencies:
@@ -22450,6 +22892,8 @@ snapshots:
       parse-json: 5.2.0
       path-type: 4.0.0
       yaml: 1.10.3
+
+  crelt@1.0.7: {}
 
   cross-fetch@4.0.0:
     dependencies:
@@ -22714,6 +23158,11 @@ snapshots:
       d3-timer: 3.0.2
       d3-transition: 3.0.2(d3-selection@3.0.1)
       d3-zoom: 3.0.1
+
+  d@1.0.2:
+    dependencies:
+      es5-ext: 0.10.64
+      type: 2.7.3
 
   dagre-d3-es@7.0.14:
     dependencies:
@@ -23086,6 +23535,24 @@ snapshots:
 
   es-toolkit@1.49.0: {}
 
+  es5-ext@0.10.64:
+    dependencies:
+      es6-iterator: 2.0.3
+      es6-symbol: 3.1.4
+      esniff: 2.0.1
+      next-tick: 1.1.0
+
+  es6-iterator@2.0.3:
+    dependencies:
+      d: 1.0.2
+      es5-ext: 0.10.64
+      es6-symbol: 3.1.4
+
+  es6-symbol@3.1.4:
+    dependencies:
+      d: 1.0.2
+      ext: 1.7.0
+
   esbuild@0.18.20:
     optionalDependencies:
       "@esbuild/android-arm": 0.18.20
@@ -23167,6 +23634,8 @@ snapshots:
       "@esbuild/win32-x64": 0.28.1
 
   escalade@3.2.0: {}
+
+  escape-carriage@1.3.1: {}
 
   escape-html@1.0.3: {}
 
@@ -23678,6 +24147,13 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  esniff@2.0.1:
+    dependencies:
+      d: 1.0.2
+      es5-ext: 0.10.64
+      event-emitter: 0.3.7
+      type: 2.7.3
+
   espree@10.4.0:
     dependencies:
       acorn: 8.17.0
@@ -23720,6 +24196,12 @@ snapshots:
   esutils@2.0.3: {}
 
   etag@1.8.1: {}
+
+  event-emitter@0.3.7:
+    dependencies:
+      d: 1.0.2
+      es5-ext: 0.10.64
+      type: 2.7.3
 
   event-target-shim@5.0.1: {}
 
@@ -23784,6 +24266,10 @@ snapshots:
       vary: 1.1.2
     transitivePeerDependencies:
       - supports-color
+
+  ext@1.7.0:
+    dependencies:
+      type: 2.7.3
 
   extend@3.0.2: {}
 
@@ -24455,6 +24941,8 @@ snapshots:
   internmap@1.0.1: {}
 
   internmap@2.0.3: {}
+
+  intersection-observer@0.10.0: {}
 
   intl-messageformat@10.7.18:
     dependencies:
@@ -25861,6 +26349,8 @@ snapshots:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
+  next-tick@1.1.0: {}
+
   next@13.5.6(@opentelemetry/api@1.9.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       "@next/env": 13.5.6
@@ -26131,6 +26621,8 @@ snapshots:
       word-wrap: 1.2.5
 
   os-tmpdir@1.0.2: {}
+
+  outvariant@1.4.0: {}
 
   outvariant@1.4.3: {}
 
@@ -26527,6 +27019,10 @@ snapshots:
     dependencies:
       date-fns: 3.6.0
       react: 18.3.1
+
+  react-devtools-inline@4.4.0:
+    dependencies:
+      es6-symbol: 3.1.4
 
   react-dom@18.3.1(react@18.3.1):
     dependencies:
@@ -27228,6 +27724,13 @@ snapshots:
     dependencies:
       type-fest: 0.7.1
 
+  static-browser-server@1.0.3:
+    dependencies:
+      "@open-draft/deferred-promise": 2.2.0
+      dotenv: 16.6.1
+      mime-db: 1.54.0
+      outvariant: 1.4.3
+
   statuses@2.0.2: {}
 
   std-env@3.10.0: {}
@@ -27253,6 +27756,8 @@ snapshots:
     transitivePeerDependencies:
       - bare-abort-controller
       - react-native-b4a
+
+  strict-event-emitter@0.4.6: {}
 
   strict-event-emitter@0.5.1: {}
 
@@ -27370,6 +27875,8 @@ snapshots:
   strip-json-comments@3.1.1: {}
 
   stubs@3.0.0: {}
+
+  style-mod@4.1.5: {}
 
   style-to-js@1.1.21:
     dependencies:
@@ -27697,6 +28204,8 @@ snapshots:
     dependencies:
       media-typer: 0.3.0
       mime-types: 2.1.35
+
+  type@2.7.3: {}
 
   typed-array-buffer@1.0.3:
     dependencies:
@@ -28063,6 +28572,8 @@ snapshots:
       - sugarss
       - supports-color
       - terser
+
+  w3c-keyname@2.2.8: {}
 
   w3c-xmlserializer@5.0.0:
     dependencies:
