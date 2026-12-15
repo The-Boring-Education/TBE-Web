@@ -135,7 +135,7 @@ This document outlines a comprehensive testing strategy for the TBE Platform mon
 - `HeaderLabel` / `LandingPageHero` / `ModernLandingHero`
 - `MobileNavbarLinksContainer` / `NavbarDropdownContainer`
 - `PageHeroMetaContainer` / `PopoverContainer`
-- `RevenueTransparency` / `SectionHeaderContainer`
+- `SectionHeaderContainer`
 - `CourseHeroContainer`
 - `SheetHeroContainer` / `SheetLandingPage`
 - `CollegeEventsSection` / `Community` / `MentorshipPlans`
@@ -723,7 +723,7 @@ apps/testing/src/
 - [ ] `HeaderLabel` / `LandingPageHero` / `ModernLandingHero`
 - [ ] `MobileNavbarLinksContainer` / `NavbarDropdownContainer`
 - [ ] `PageHeroMetaContainer` / `PopoverContainer`
-- [ ] `RevenueTransparency` / `SectionHeaderContainer`
+- [ ] `SectionHeaderContainer`
 - [ ] `CourseHeroContainer`
 - [ ] `SheetHeroContainer` / `SheetLandingPage`
 - [ ] `CollegeEventsSection` / `Community` / `MentorshipPlans`

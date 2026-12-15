@@ -25,6 +25,13 @@ const SubscriptionSchema = new Schema<PrepYatraSubscriptionModel>(
       type: String,
       enum: PRODUCT_TYPE,
     },
+    /** Payment order that bought this period; one subscription row per paid order. */
+    orderId: {
+      type: String,
+    },
+    planKey: {
+      type: String,
+    },
     amount: {
       type: Number,
       required: [true, "Amount is required"],
@@ -75,6 +82,7 @@ const SubscriptionSchema = new Schema<PrepYatraSubscriptionModel>(
 // Index for efficient queries
 SubscriptionSchema.index({ userId: 1, isActive: 1 });
 SubscriptionSchema.index({ expiryDate: 1 });
+SubscriptionSchema.index({ orderId: 1 }, { unique: true, sparse: true });
 
 const Subscription: Model<PrepYatraSubscriptionModel> =
   models?.[DATABASE_MODELS.SUBSCRIPTIONS] ||

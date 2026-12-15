@@ -51,6 +51,7 @@ vi.mock("../../../../api/src/lib/constants", async (importOriginal) => {
 });
 
 import handler from "../../../../api/src/pages/api/v1/interview-prep/dsa-sheet/index";
+import { bearerFor } from "../../test-utils/auth-token";
 
 describe("DSA Sheet API — /api/v1/interview-prep/dsa-sheet", () => {
   beforeEach(() => {
@@ -373,6 +374,22 @@ describe("DSA Sheet API — /api/v1/interview-prep/dsa-sheet", () => {
       );
     });
 
+    it("ignores a userId in the URL: someone else's purchase never unlocks content", async () => {
+      mockGetAllDSAQuestions.mockResolvedValue({ data: { questions: [] } });
+
+      const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+        method: "GET",
+        query: { userId: MOCK_USER_ID },
+      });
+
+      await handler(req, res);
+
+      expect(mockCheckPaymentStatus).not.toHaveBeenCalled();
+      expect(mockGetAllDSAQuestions).toHaveBeenCalledWith(
+        expect.objectContaining({ isPaidUser: false }),
+      );
+    });
+
     it("should treat matching x-admin-secret as paid listing (skip freemium gate)", async () => {
       vi.stubEnv("ADMIN_SECRET", "test-admin-secret");
       mockGetAllDSAQuestions.mockResolvedValue({
@@ -401,6 +418,7 @@ describe("DSA Sheet API — /api/v1/interview-prep/dsa-sheet", () => {
 
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
+        headers: { authorization: bearerFor(MOCK_USER_ID) },
         query: { userId: MOCK_USER_ID },
       });
 
@@ -419,6 +437,7 @@ describe("DSA Sheet API — /api/v1/interview-prep/dsa-sheet", () => {
 
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
+        headers: { authorization: bearerFor(MOCK_USER_ID) },
         query: {
           userId: MOCK_USER_ID,
           productType: "ONCAMPUS",
@@ -445,6 +464,7 @@ describe("DSA Sheet API — /api/v1/interview-prep/dsa-sheet", () => {
 
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
+        headers: { authorization: bearerFor(MOCK_USER_ID) },
         query: { userId: MOCK_USER_ID },
       });
 
@@ -466,6 +486,7 @@ describe("DSA Sheet API — /api/v1/interview-prep/dsa-sheet", () => {
 
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
+        headers: { authorization: bearerFor(MOCK_USER_ID) },
         query: { userId: MOCK_USER_ID },
       });
 
@@ -485,6 +506,7 @@ describe("DSA Sheet API — /api/v1/interview-prep/dsa-sheet", () => {
 
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
+        headers: { authorization: bearerFor(MOCK_USER_ID) },
         query: { userId: MOCK_USER_ID },
       });
 
@@ -505,6 +527,7 @@ describe("DSA Sheet API — /api/v1/interview-prep/dsa-sheet", () => {
 
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
+        headers: { authorization: bearerFor(MOCK_USER_ID) },
         query: {
           userId: MOCK_USER_ID,
           duration: "3Months",
@@ -538,6 +561,7 @@ describe("DSA Sheet API — /api/v1/interview-prep/dsa-sheet", () => {
 
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
+        headers: { authorization: bearerFor(MOCK_USER_ID) },
         query: { userId: MOCK_USER_ID, realWorld: "only" },
       });
 
@@ -559,6 +583,7 @@ describe("DSA Sheet API — /api/v1/interview-prep/dsa-sheet", () => {
 
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
+        headers: { authorization: bearerFor(MOCK_USER_ID) },
         query: { query: "topics", userId: MOCK_USER_ID },
       });
 
@@ -579,6 +604,7 @@ describe("DSA Sheet API — /api/v1/interview-prep/dsa-sheet", () => {
 
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
+        headers: { authorization: bearerFor(MOCK_USER_ID) },
         query: {
           query: "topics",
           userId: MOCK_USER_ID,

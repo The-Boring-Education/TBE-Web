@@ -33,11 +33,13 @@ vi.mock("../../../../api/src/middleware/api", () => ({
 
 vi.mock("@/middleware/admin", () => ({
   ensureAdminAccess: vi.fn().mockResolvedValue(true),
+  ensureAdminAccessOrSecret: vi.fn().mockResolvedValue(true),
   withVerifiedAdminAuth: (handler: any) => handler,
 }));
 
 vi.mock("../../../../api/src/middleware/admin", () => ({
   ensureAdminAccess: vi.fn().mockResolvedValue(true),
+  ensureAdminAccessOrSecret: vi.fn().mockResolvedValue(true),
   withVerifiedAdminAuth: (handler: any) => handler,
 }));
 

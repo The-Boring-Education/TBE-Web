@@ -98,6 +98,7 @@ const apiStatusCodes = {
   CONFLICT: 409,
   INTERNAL_SERVER_ERROR: 500,
   METHOD_NOT_ALLOWED: 405,
+  BAD_GATEWAY: 502,
 };
 
 const IN_DEV_PAGES = ["/unskilled"];
