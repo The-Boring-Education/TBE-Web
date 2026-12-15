@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -106,5 +106,62 @@ describe("CourseLearningSpace - Typography & Readability", () => {
       "sm:text-base",
       "leading-relaxed",
     );
+  });
+});
+
+describe("CourseLearningSpace - Paid Course chapter markers", () => {
+  const paidCourse = (hasFullAccess: boolean) => ({
+    _id: "course-paid",
+    slug: "react-paid",
+    name: "React Paid",
+    price: 499,
+    chapters: [
+      {
+        _id: "ch-preview",
+        name: "Intro",
+        content: "Preview body",
+        isFreePreview: true,
+        isCompleted: false,
+      },
+      { _id: "ch-locked", name: "Hooks", isCompleted: false },
+    ],
+    access: {
+      isEnrolled: true,
+      isPaid: true,
+      hasFullAccess,
+      fullAccessReason: hasFullAccess ? "PURCHASE" : null,
+      lockedStepIds: hasFullAccess ? [] : ["ch-locked"],
+    },
+  });
+
+  const renderSpace = (course: ReturnType<typeof paidCourse>) => {
+    courseDataCache.clear();
+    courseDataCache.set(course.slug, course);
+    mockSendRequest.mockResolvedValue({ status: true, data: course });
+    return render(
+      <CourseLearningSpace
+        courseSlug={course.slug}
+        initialCourse={course}
+        user={{ id: "u-1" }}
+        onBack={vi.fn()}
+      />,
+    );
+  };
+
+  it("marks Locked Steps and Free Preview steps in the chapter list", () => {
+    renderSpace(paidCourse(false));
+
+    const locked = screen.getByRole("button", { name: /Hooks/ });
+    expect(within(locked).getByLabelText("Locked")).toBeInTheDocument();
+    const preview = screen.getByRole("button", { name: /Intro/ });
+    expect(within(preview).getByText("Preview")).toBeInTheDocument();
+    expect(within(preview).queryByLabelText("Locked")).not.toBeInTheDocument();
+  });
+
+  it("shows no lock or Preview markers once the learner has Full Access", () => {
+    renderSpace(paidCourse(true));
+
+    expect(screen.queryByLabelText("Locked")).not.toBeInTheDocument();
+    expect(screen.queryByText("Preview")).not.toBeInTheDocument();
   });
 });

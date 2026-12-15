@@ -43,6 +43,7 @@ const CourseLandingPage = ({
   ).length;
   const isDataLoading = !course || chapters.length === 0;
   const isPaidCourse = Boolean(course?.access?.isPaid);
+  const hasFullAccess = Boolean(course?.access?.hasFullAccess);
   const lockedChapterIds = new Set(course?.access?.lockedStepIds ?? []);
 
   return (
@@ -63,6 +64,8 @@ const CourseLandingPage = ({
           enrollLabel={
             isPaidCourse ? 'Enroll free to preview →' : 'Enroll in Course →'
           }
+          price={course?.price}
+          compareAtPrice={course?.compareAtPrice}
         />
 
         {isDataLoading && (
@@ -156,7 +159,9 @@ const CourseLandingPage = ({
                       const isStepLocked =
                         isEnrolled && lockedChapterIds.has(chId ?? '');
                       const showPreviewBadge =
-                        isPaidCourse && Boolean(ch.isFreePreview);
+                        isPaidCourse &&
+                        !hasFullAccess &&
+                        Boolean(ch.isFreePreview);
 
                       return (
                         <Link

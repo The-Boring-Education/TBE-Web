@@ -112,18 +112,19 @@ const CourseLearnPage = ({
   const { user } = useUser();
   const isLocked = !isEnrolled;
   const isPaidCourse = Boolean(course?.access?.isPaid);
+  const hasFullAccess = Boolean(course?.access?.hasFullAccess);
   const lockedChapterIds = useMemo(
     () => course?.access?.lockedStepIds ?? [],
     [course?.access?.lockedStepIds],
   );
   const previewChapterIds = useMemo(
     () =>
-      isPaidCourse
+      isPaidCourse && !hasFullAccess
         ? chapters
             .filter((chapter) => chapter.isFreePreview)
             .map((chapter) => chapter._id.toString())
         : [],
-    [chapters, isPaidCourse],
+    [chapters, isPaidCourse, hasFullAccess],
   );
   const isCurrentChapterLocked =
     isEnrolled && lockedChapterIds.includes(currentChapterIdState);
