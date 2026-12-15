@@ -11,13 +11,23 @@ import type { AddInterviewSheetRequestPayloadProps } from "@/lib/interfaces";
 import { applyInterviewSheetPaywall } from "@/lib/services/payment";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
+import { firstQueryValue } from "@/lib/validation/queryParams";
 import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
 import { getOptionalUserId } from "@/middleware/userAuth";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const { method, query } = req;
-  const { sheetId } = query as { sheetId: string };
+  const sheetId = firstQueryValue(query.sheetId);
+
+  if (!sheetId) {
+    return res.status(apiStatusCodes.BAD_REQUEST).json(
+      sendAPIResponse({
+        status: false,
+        message: "Sheet ID is required",
+      }),
+    );
+  }
 
   switch (method) {
     case "GET":

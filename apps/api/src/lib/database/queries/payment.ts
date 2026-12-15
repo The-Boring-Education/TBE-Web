@@ -10,6 +10,9 @@ import { logger } from "@/lib/utils/logger";
 
 import { Payment, Subscription } from "../models";
 
+const asNonEmptyString = (value: unknown): string | null =>
+  typeof value === "string" && value.trim().length > 0 ? value : null;
+
 const logDbError = (
   operation: string,
   error: unknown,
@@ -56,7 +59,12 @@ const getPaymentByOrderIdFromDB = async (
   orderId: string,
 ): Promise<DatabaseQueryResponseType> => {
   try {
-    const payment = await Payment.findOne({ orderId });
+    const safeOrderId = asNonEmptyString(orderId);
+    if (!safeOrderId) {
+      return { error: "Invalid order ID" };
+    }
+
+    const payment = await Payment.findOne({ orderId: { $eq: safeOrderId } });
     if (!payment) {
       return { error: "Payment not found" };
     }
@@ -97,8 +105,16 @@ const transitionPaymentStatusInDB = async ({
   error?: string;
 }> => {
   try {
+    const safeOrderId = asNonEmptyString(orderId);
+    if (!safeOrderId) {
+      return { error: "Invalid order ID" };
+    }
+
     const updated = await Payment.findOneAndUpdate(
-      { orderId, status: { $in: ALLOWED_PREVIOUS_STATUS[to] } },
+      {
+        orderId: { $eq: safeOrderId },
+        status: { $in: ALLOWED_PREVIOUS_STATUS[to] },
+      },
       {
         $set: {
           status: to,
@@ -112,7 +128,7 @@ const transitionPaymentStatusInDB = async ({
       return { data: { payment: updated, transitioned: true } };
     }
 
-    const current = await Payment.findOne({ orderId });
+    const current = await Payment.findOne({ orderId: { $eq: safeOrderId } });
     if (!current) {
       return { error: "Payment not found" };
     }
@@ -172,7 +188,7 @@ const finishPaymentFulfillmentInDB = async (
 /** Legacy PrepYatra subscriptions were stored before `productType` existed. */
 const subscriptionProductFilter = (productType: ProductType | string) => ({
   $or: [
-    { productType },
+    { productType: { $eq: productType } },
     ...(productType === "PREPYATRA"
       ? [{ productType: { $exists: false } }]
       : []),
@@ -192,12 +208,24 @@ const checkPaymentStatusFromDB = async (
   productType?: string,
 ): Promise<DatabaseQueryResponseType> => {
   try {
-    if (productType && isSubscriptionProduct(productType)) {
+    const safeUserId = asNonEmptyString(userId);
+    const safeProductId = asNonEmptyString(productId);
+    const safeProductType =
+      productType === undefined ? undefined : asNonEmptyString(productType);
+    if (
+      !safeUserId ||
+      !safeProductId ||
+      (productType !== undefined && !safeProductType)
+    ) {
+      return { error: "Invalid payment lookup parameters" };
+    }
+
+    if (safeProductType && isSubscriptionProduct(safeProductType)) {
       const active = await Subscription.exists({
-        userId,
+        userId: { $eq: safeUserId },
         isActive: true,
         expiryDate: { $gt: new Date() },
-        ...subscriptionProductFilter(productType),
+        ...subscriptionProductFilter(safeProductType),
       });
       return {
         data: active
@@ -207,9 +235,9 @@ const checkPaymentStatusFromDB = async (
     }
 
     const paid = await Payment.exists({
-      user: userId,
-      productId,
-      ...(productType && { productType }),
+      user: { $eq: safeUserId },
+      productId: { $eq: safeProductId },
+      ...(safeProductType && { productType: { $eq: safeProductType } }),
       status: "SUCCESS",
     });
     return {
