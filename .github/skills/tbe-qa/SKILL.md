@@ -64,6 +64,10 @@ Copy this checklist into your todo list and work through it in order.
 10. **Clean up.**
     - `qa-db.cjs cleanup`, `stack.sh down`, `agent-browser close --all`.
     - Confirm `git status` and `git stash list` look the same as before the run.
+11. **Watch CI.**
+    - `gh pr checks <n>` after every push. A red check is a finding: open the failing job's log and fix it if the PR caused it.
+    - Report it otherwise (for example, existing CodeQL alerts).
+    - Post a short follow-up comment with what changed.
 
 ## Rules
 

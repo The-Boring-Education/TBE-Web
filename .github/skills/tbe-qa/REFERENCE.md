@@ -140,3 +140,7 @@ Link evidence with **relative** paths (`screenshots/x.png`, `videos/x.gif`, `vid
 - Background servers from scripts: use `nohup cmd </dev/null >log 2>&1 &`. With `cd x && cmd &`, the subshell keeps the caller's pipe open and the script never returns.
 - Chain verification steps with `&&` and `set -e`. A `;` after a failed step runs the next one anyway.
 - Next.js compiles a page on its first request. Run `stack.sh warm` on pages before recording so videos don't show 5–10s of spinner.
+- Unit tests that import an app page (for example Platform's learn page) pull that page into `@tbe/testing`'s `next build` type-check.
+  - Every `@/...` alias the page uses needs a mapping in `apps/testing/tsconfig.json`, not just in `vitest.config.ts`.
+  - The page's own type errors now fail the testing build.
+  - Check with `pnpm --filter @tbe/testing build`, which is what the "Build testing" CI step runs.
