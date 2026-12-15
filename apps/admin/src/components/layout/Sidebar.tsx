@@ -15,6 +15,8 @@ import {
   Medal,
   Receipt,
   Shield,
+  SlidersHorizontal,
+  Sparkles,
   Target,
   Ticket,
   Trophy,
@@ -41,6 +43,11 @@ const Sidebar = () => {
       name: "Contributors",
       path: "/contributors",
       icon: <Award size={20} />,
+    },
+    {
+      name: "Success Stories",
+      path: "/success-stories",
+      icon: <Sparkles size={20} />,
     },
     {
       name: "User Interests",
@@ -73,6 +80,11 @@ const Sidebar = () => {
       icon: <Mail size={20} />,
     },
     { name: "Agents", path: "/agents", icon: <Activity size={20} /> },
+    {
+      name: "Site Settings",
+      path: "/site-settings",
+      icon: <SlidersHorizontal size={20} />,
+    },
   ];
 
   return (

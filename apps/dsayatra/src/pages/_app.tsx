@@ -1,6 +1,8 @@
 import "@tbe/components/styles/common.css";
 import "@/index.css";
 
+import { SiteSearchProvider } from "@tbe/components";
+import { routes } from "@tbe/constants";
 import { useTracking } from "@tbe/hooks";
 import type { AppProps } from "next/app";
 import Head from "next/head";
@@ -22,6 +24,8 @@ const DSA_APP_SHELL_PATHS = new Set([
   "/visualizers/[slug]",
 ]);
 
+const SITE_SEARCH_EXCLUDED_PATHS = [routes.dsayatra.login, "/auth/*"];
+
 function AppWithShell({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const useDsaShell = DSA_APP_SHELL_PATHS.has(router.pathname);
@@ -36,19 +40,21 @@ function AppWithShell({ Component, pageProps }: AppProps) {
   useTracking();
   const page = <Component {...pageProps} />;
 
-  if (useDsaShell) {
-    return (
-      <Providers>
-        <OnboardingCheck />
-        <DsaDashboardLayout>{page}</DsaDashboardLayout>
-      </Providers>
-    );
-  }
-
   return (
     <Providers>
-      <OnboardingCheck />
-      <Layout>{page}</Layout>
+      <SiteSearchProvider
+        app="dsayatra"
+        excludedPaths={SITE_SEARCH_EXCLUDED_PATHS}
+        pathname={router.pathname}
+        onNavigate={(href) => void router.push(href)}
+      >
+        <OnboardingCheck />
+        {useDsaShell ? (
+          <DsaDashboardLayout>{page}</DsaDashboardLayout>
+        ) : (
+          <Layout>{page}</Layout>
+        )}
+      </SiteSearchProvider>
     </Providers>
   );
 }

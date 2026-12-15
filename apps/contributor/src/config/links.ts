@@ -20,5 +20,5 @@ export const LINKS = {
 export const SITE = {
   name: seoCommonMeta.publisher,
   programName: "TBE Contributor Program",
-  baseUrl: "https://contributors.theboringeducation.com",
+  baseUrl: "https://contributor.theboringeducation.com",
 };

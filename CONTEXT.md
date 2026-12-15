@@ -1,6 +1,6 @@
-# The Boring Education — Gamification
+# The Boring Education
 
-How TBE rewards learners for learning, and how that effort is ranked so learners stay motivated.
+How TBE rewards learners for learning, how that effort is ranked so learners stay motivated, how learners find what to learn across every TBE app, and how learners' real-world wins are celebrated so others get inspired.
 
 ## Language
 
@@ -137,6 +137,54 @@ _Avoid_: Refund (refunds happen in the payment gateway), ban
 Giving Lifetime Access to everyone who bought a time-limited DSA Yatra or On-Campus Plan before the product became a One-Time Product.
 _Avoid_: Migration
 
+### Hall of Fame
+
+**Hall of Fame**:
+TBE's public page of approved **Success Stories**, so other learners get inspired, together with **Open Source Edu**. Anyone can read it, logged in or not.
+_Avoid_: Wall of fame, wall of love
+
+**Success Story**:
+A real-world win a learner shares in their own words, such as a job, internship, hackathon win or open-source milestone: a title, the story, and an optional link. Any logged-in learner can share one; it shows their account name and photo.
+_Avoid_: Achievement (names in-app unlocks such as level-up and streak achievements), testimonial (a hand-picked quote about TBE, not a win)
+
+**Story Review**:
+An admin's check of a **Success Story** before anyone else sees it. Every story waits as pending until an admin approves it (it goes on the Hall of Fame) or rejects it (it stays hidden). An admin can later take an approved story down by rejecting it.
+_Avoid_: Verification (TBE judges plausibility; it never confirms employment)
+
+**Open Source Edu**:
+The Hall of Fame section that credits everyone building TBE in the open: every **Code Contributor**, and how to become one.
+_Avoid_: Open source (on its own it means the practice, not this section)
+
+**Code Contributor**:
+A person whose work was merged into one of TBE's public GitHub repositories. Bots and AI-agent accounts are not Code Contributors.
+_Avoid_: Contributor on its own (the Contributor Program uses it for its members)
+
+### Site Search
+
+**Site Search**:
+The single search experience offered on every learner-facing page of every TBE app. It finds **Search Entries** from all apps, not only the app the learner is in.
+_Avoid_: Global search, omnibox, command palette (that is one possible UI for it)
+
+**Search Entry**:
+One thing Site Search can return: a piece of content (course, project, interview sheet, quiz category, webinar, DSA visualizer, resource article), a Learning Item inside content (chapter, interview question, DSA question, aptitude topic, core subject), or a **Shortcut**. Only published, active content has Search Entries; premium content is findable by title but never exposes its premium body.
+_Avoid_: Document, record, hit
+
+**Shortcut**:
+A Search Entry that takes the learner to an app or page (e.g. DSA Yatra, Leaderboard, Webinars) rather than to content.
+_Avoid_: Quick link, nav link
+
+### Selling
+
+**Pricing Surface**:
+The learner-visible places that present plans and prices to choose from: the Pricing nav links, the `/pricing` pages, and the "View plans" / "Upgrade" calls-to-action that lead to them. Hiding it never stops selling; locked content still leads to checkout.
+_Avoid_: "Pricing" on its own (ambiguous with what we charge)
+
+### Site control
+
+**Site Setting**:
+An admin-controlled, per-environment switch that changes what every learner sees within minutes and without a release (e.g. Site Search on/off, Pricing Surface on/off). A Site Setting nobody has set keeps today's behaviour.
+_Avoid_: Feature flag (TBE does not target individual learners or run experiments with it), env var, config
+
 ## Relationships
 
 - A learner has many **Point Events**; their sum is **Lifetime Points**, which determines one **Level**.
@@ -146,6 +194,8 @@ _Avoid_: Migration
 - A **Purchase** of DSA Yatra or On-Campus creates exactly one **Access Record**.
 - **Revoke** beats **Purchase**: a learner whose Access Records for a product are all revoked has no Product Access, even though their Purchase stands.
 - DSA Yatra and On-Campus never unlock each other. On-Campus Product Access also unlocks premium interview sheets.
+- A learner has many **Success Stories**; only those approved in **Story Review** are on the **Hall of Fame**.
+- **Site Search** returns **Search Entries**; a Search Entry for a chapter or question points at exactly one piece of content that contains it.
 
 ## Example dialogue
 

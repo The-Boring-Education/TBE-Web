@@ -426,4 +426,10 @@ const ProjectPage = ({
 
 export const getServerSideProps = getProjectPageProps;
 
-export default ProjectPage;
+// Client-side navigation to another project (e.g. a Site Search result) reuses this route's
+// component, so key it by the project to reset the state seeded from props.
+const ProjectRoute = (props: ProjectPageProps) => (
+  <ProjectPage key={props.slug} {...props} />
+);
+
+export default ProjectRoute;

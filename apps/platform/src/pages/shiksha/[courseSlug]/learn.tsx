@@ -454,6 +454,7 @@ const CourseLearnPage = ({
           trackType='course'
           backHref={courseOverviewHref}
           backText='Back to Overview'
+          showSiteSearch
           onEnrollSuccess={() => setIsEnrolled(true)}
         />
 
@@ -783,4 +784,10 @@ const CourseLearnPage = ({
 
 export const getServerSideProps = getCoursePageProps;
 
-export default CourseLearnPage;
+// Client-side navigation to another course (e.g. a Site Search result) reuses this route's
+// component, so key it by the course to reset the state seeded from props.
+const CourseLearnRoute = (props: CoursePageProps) => (
+  <CourseLearnPage key={props.slug} {...props} />
+);
+
+export default CourseLearnRoute;

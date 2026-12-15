@@ -117,6 +117,45 @@ export const sendRequest = async ({
   }
 };
 
+export interface FetchPublicApiOptions {
+  params?: Record<string, string | number | undefined>;
+  signal?: AbortSignal;
+}
+
+/**
+ * Unauthenticated GET straight to the TBE API, bypassing the same-origin proxy.
+ * It is sent as a CORS "simple request" (no custom headers), so it needs no
+ * preflight and can be answered from the API's CDN cache. Only for public,
+ * cacheable endpoints; resolves with the envelope's `data`, rejects otherwise.
+ */
+export const fetchPublicApi = async <T>(
+  path: string,
+  { params, signal }: FetchPublicApiOptions = {},
+): Promise<T> => {
+  const base = (envConfig.API_URL || "").replace(/\/+$/, "");
+  const query = new URLSearchParams();
+  Object.entries(params ?? {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") query.set(key, String(value));
+  });
+  const search = query.toString();
+  const url = `${base}${path.startsWith("/") ? path : `/${path}`}${search ? `?${search}` : ""}`;
+
+  const response = await fetch(url, { signal });
+  const body = (await response.json().catch(() => null)) as {
+    status?: boolean;
+    data?: T;
+    message?: string;
+  } | null;
+
+  if (!response.ok || body?.status !== true) {
+    throw new Error(
+      body?.message ||
+        `Request to ${path} failed with status ${response.status}`,
+    );
+  }
+  return body.data as T;
+};
+
 /**
  * Standardized API response helper
  */

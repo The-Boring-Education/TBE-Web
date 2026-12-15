@@ -49,6 +49,8 @@ export {
   prefetchSheetData,
   SheetLearningSpace,
 } from "./learn/SheetLearningSpace";
+export type { LearnTypographyToken } from "./learn/typography";
+export { LEARN_TYPOGRAPHY } from "./learn/typography";
 
 // Common Components
 export { default as Accordion } from "./common/Accordion";
@@ -329,6 +331,13 @@ export { PageSEO, default as SEOWrapper } from "./layout/SEOWrapper";
 export * from "./oncampus";
 export * from "./prepyatra";
 export * from "./resumeyatra";
+export {
+  SiteSearchPalette,
+  SiteSearchProvider,
+  SiteSearchTrigger,
+  useSiteSearch,
+  useSuppressSiteSearch,
+} from "./siteSearch";
 // Re-export selected UI primitives from prepyatra/ui with their original names
 // Note: We do not re-export prepyatra `Button` to avoid clashing with existing common Button export.
 export {
@@ -367,6 +376,7 @@ export {
 // Export all UI components from the main ui directory
 export * from "./common/Icons/ExternalIcons";
 export { PatternQuizBanner, PatternQuizPanel } from "./common/PatternQuiz";
+export * from "./hallOfFame";
 export type { PageHeaderProps } from "./layout/PageHeader";
 export { default as PageHeader } from "./layout/PageHeader";
 export { default as QuestionDetails } from "./layout/QuestionDetails";

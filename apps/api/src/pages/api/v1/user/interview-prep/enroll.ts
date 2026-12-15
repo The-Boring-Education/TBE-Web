@@ -50,6 +50,20 @@ const handleSheetEnrollment = async (
 ) => {
   const { userId, sheetId } = req.body as SheetEnrollmentRequestProps;
 
+  if (
+    typeof userId !== "string" ||
+    userId.trim().length === 0 ||
+    typeof sheetId !== "string" ||
+    sheetId.trim().length === 0
+  ) {
+    return res.status(apiStatusCodes.BAD_REQUEST).json(
+      sendAPIResponse({
+        status: false,
+        message: "userId and sheetId are required",
+      }),
+    );
+  }
+
   try {
     const { data: alreadyExists, error: fetchEnrolledSheetError } =
       await getEnrolledSheetFromDB({ sheetId, userId });

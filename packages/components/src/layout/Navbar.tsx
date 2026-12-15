@@ -38,6 +38,7 @@ import {
   UserPointButton,
 } from "..";
 import NotificationPopover from "../common/Notification/index";
+import { SiteSearchTrigger } from "../siteSearch";
 
 function resolveSection(
   visibility: NavbarSectionVisibility | undefined,
@@ -220,6 +221,7 @@ const Navbar = ({
         {shouldUseCustomActions ? (
           <>
             <div className="flex lg:hidden gap-[8px] items-center">
+              <SiteSearchTrigger theme={theme} variant="ICON" />
               {requiresAuth && (
                 <UserAvatar
                   dashboardRoute={finalDashboardRoute}
@@ -242,6 +244,12 @@ const Navbar = ({
             </div>
             {/* Desktop Actions - explicit hidden for mobile, flex row for desktop */}
             <div className="hidden max-lg:hidden lg:flex lg:flex-row lg:items-center lg:gap-[16px] lg:visible">
+              <SiteSearchTrigger className="hidden xl:flex" theme={theme} />
+              <SiteSearchTrigger
+                className="xl:hidden"
+                theme={theme}
+                variant="ICON"
+              />
               {customActions.map((action: React.ReactNode, index: number) => (
                 <div key={index}>{action}</div>
               ))}
@@ -269,6 +277,7 @@ const Navbar = ({
         ) : (
           <>
             <div className="flex lg:hidden gap-[8px] items-center">
+              <SiteSearchTrigger theme={theme} variant="ICON" />
               {requiresAuth && showNotifications && <NotificationPopover />}
               {showGamification && <UserPointButton />}
               {requiresAuth && (
@@ -347,6 +356,12 @@ const Navbar = ({
                   </PopoverContainer>
                 )}
 
+                <SiteSearchTrigger className="hidden xl:flex" theme={theme} />
+                <SiteSearchTrigger
+                  className="xl:hidden"
+                  theme={theme}
+                  variant="ICON"
+                />
                 {showGamification && (
                   <RankChip
                     href={toPlatformUrl(routes.leaderboard)}

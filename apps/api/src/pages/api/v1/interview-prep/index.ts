@@ -33,6 +33,7 @@ import {
 } from "@/lib/services/payment";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
+import { firstQueryValue } from "@/lib/validation/queryParams";
 import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
 import { getOptionalUserId } from "@/middleware/userAuth";
@@ -75,6 +76,17 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 const handleAddASheet = async (req: NextApiRequest, res: NextApiResponse) => {
   try {
     const sheetPayload = req.body as AddInterviewSheetRequestPayloadProps;
+    if (
+      typeof sheetPayload?.slug !== "string" ||
+      sheetPayload.slug.trim().length === 0
+    ) {
+      return res.status(apiStatusCodes.BAD_REQUEST).json(
+        sendAPIResponse({
+          status: false,
+          message: "Sheet slug is required",
+        }),
+      );
+    }
 
     const { error: sheetAlreadyExist } = await getInterviewSheetBySlugFromDB(
       sheetPayload.slug,
@@ -160,13 +172,13 @@ const handleGet = async (req: NextApiRequest, res: NextApiResponse) => {
 // ─── Sheets Mode (default, no roadmap) ───────────────────────────────────────
 
 async function handleSheetsMode(req: NextApiRequest, res: NextApiResponse) {
-  const { slug } = req.query;
+  const slug = firstQueryValue(req.query.slug);
 
   if (slug) {
     // Progress and paid access belong to the signed-in viewer, never to a userId in the URL.
     const viewerId = getOptionalUserId(req);
     const { data: sheet, error } = await getInterviewSheetBySlugFromDB(
-      slug as string,
+      slug,
       viewerId ?? undefined,
     );
 

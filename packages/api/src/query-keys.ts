@@ -205,4 +205,16 @@ export const queryKeys = {
       page: number;
     }) => [...queryKeys.contributor.all, "submissions", filters] as const,
   },
+
+  // ── Site Settings (public, per-environment switches) ──
+  siteSettings: {
+    all: ["site-settings"] as const,
+  },
+
+  // ── Site Search ──
+  siteSearch: {
+    all: ["site-search"] as const,
+    results: (query: string) =>
+      [...queryKeys.siteSearch.all, "results", query] as const,
+  },
 } as const;

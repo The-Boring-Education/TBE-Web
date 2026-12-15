@@ -243,17 +243,17 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
       )}
     >
       {/* 1. Header Toolbar */}
-      <div className="flex items-center justify-between px-3 py-2 bg-[#141418] border-b border-slate-800/80 shrink-0 gap-2">
-        {/* Left: Language Selection Dropdown / Tabs */}
-        <div className="flex items-center gap-1.5 min-w-0">
-          <div className="flex items-center gap-1.5 bg-[#1B1B22] p-0.5 rounded-lg border border-slate-800/60">
+      <div className="flex items-center justify-between px-[12px] py-[8px] bg-[#141418] border-b border-slate-800/80 shrink-0 gap-[8px]">
+        {/* Left: Language Selection Tabs */}
+        <div className="flex items-center min-w-0 flex-1 overflow-x-auto no-scrollbar">
+          <div className="inline-flex items-center gap-[2px] bg-[#1B1B22] p-[3px] rounded-lg border border-slate-800/80">
             {(["python", "java", "cpp", "javascript"] as const).map((lang) => (
               <button
                 key={lang}
                 type="button"
                 onClick={() => setSelectedLanguage(lang)}
                 className={cn(
-                  "px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer",
+                  "px-[8px] py-[4px] text-[11px] sm:text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap shrink-0 leading-none",
                   selectedLanguage === lang
                     ? "bg-[#FF4D4D] text-white shadow-xs"
                     : "text-slate-400 hover:text-slate-200 hover:bg-white/5",
@@ -266,26 +266,28 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
         </div>
 
         {/* Right: Reset, Copy, Fullscreen, Close */}
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-[2px] shrink-0">
           <button
             type="button"
             onClick={handleResetCode}
             title="Reset code to initial boilerplate"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-white/5 transition-colors cursor-pointer"
+            aria-label="Reset code"
+            className="w-[28px] h-[28px] flex items-center justify-center rounded-md text-slate-400 hover:text-slate-100 hover:bg-white/10 transition-colors cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-[14px] h-[14px]" />
           </button>
 
           <button
             type="button"
             onClick={handleCopyCode}
             title="Copy code"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-white/5 transition-colors cursor-pointer"
+            aria-label="Copy code"
+            className="w-[28px] h-[28px] flex items-center justify-center rounded-md text-slate-400 hover:text-slate-100 hover:bg-white/10 transition-colors cursor-pointer"
           >
             {isCopied ? (
-              <Check className="w-4 h-4 text-emerald-400" />
+              <Check className="w-[14px] h-[14px] text-emerald-400" />
             ) : (
-              <Copy className="w-4 h-4" />
+              <Copy className="w-[14px] h-[14px]" />
             )}
           </button>
 
@@ -293,12 +295,13 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
             type="button"
             onClick={() => setIsFullscreen(!isFullscreen)}
             title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-white/5 transition-colors cursor-pointer"
+            aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+            className="w-[28px] h-[28px] flex items-center justify-center rounded-md text-slate-400 hover:text-slate-100 hover:bg-white/10 transition-colors cursor-pointer"
           >
             {isFullscreen ? (
-              <Minimize2 className="w-4 h-4" />
+              <Minimize2 className="w-[14px] h-[14px]" />
             ) : (
-              <Maximize2 className="w-4 h-4" />
+              <Maximize2 className="w-[14px] h-[14px]" />
             )}
           </button>
 
@@ -310,9 +313,10 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
                 onClose();
               }}
               title="Close Code Editor (Return to Full Question)"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors ml-1 cursor-pointer"
+              aria-label="Close Code Editor"
+              className="w-[28px] h-[28px] flex items-center justify-center rounded-md text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors ml-[2px] cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-[14px] h-[14px]" />
             </button>
           )}
         </div>
@@ -323,7 +327,7 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
         {/* Line Numbers Gutter */}
         <div
           ref={lineNumbersRef}
-          className="select-none py-3 px-2 text-right bg-[#111115] border-r border-slate-800/60 font-mono text-xs text-slate-600 overflow-hidden shrink-0 w-10 leading-relaxed pointer-events-none"
+          className="select-none py-[12px] px-[8px] text-right bg-[#111115] border-r border-slate-800/60 font-mono text-xs text-slate-600 overflow-hidden shrink-0 w-[40px] leading-relaxed pointer-events-none"
         >
           {Array.from({ length: lineCount }).map((_, i) => (
             <div key={i}>{i + 1}</div>
@@ -343,27 +347,27 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
           onScroll={handleScroll}
           onKeyDown={handleKeyDown}
           spellCheck={false}
-          className="flex-1 w-full h-full p-3 bg-transparent text-slate-200 font-mono text-xs sm:text-[13px] leading-relaxed resize-none focus:outline-none overflow-auto scrollbar-thin-grey whitespace-pre"
+          className="flex-1 w-full h-full p-[12px] bg-transparent text-slate-200 font-mono text-xs sm:text-[13px] leading-relaxed resize-none focus:outline-none overflow-auto scrollbar-thin-grey whitespace-pre"
           placeholder="Write your solution here..."
         />
       </div>
 
       {/* 3. Bottom Test Cases & Execution Dock */}
-      <div className="border-t border-slate-800/80 bg-[#121216] flex flex-col shrink-0 min-h-[220px] max-h-[320px]">
+      <div className="border-t border-slate-800/80 bg-[#121216] flex flex-col shrink-0 min-h-[210px] max-h-[300px]">
         {/* Dock Sub-Tabs: Test Cases vs Results */}
-        <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-800/60 bg-[#141418]">
-          <div className="flex items-center gap-1">
+        <div className="flex items-center justify-between px-[12px] py-[6px] border-b border-slate-800/60 bg-[#141418]">
+          <div className="flex items-center gap-[4px]">
             <button
               type="button"
               onClick={() => setActiveTab("testcases")}
               className={cn(
-                "px-2.5 py-1 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-colors cursor-pointer",
+                "px-[10px] py-[5px] text-xs font-semibold rounded-md flex items-center gap-[6px] transition-colors cursor-pointer",
                 activeTab === "testcases"
                   ? "bg-slate-800 text-white font-bold"
                   : "text-slate-400 hover:text-slate-200",
               )}
             >
-              <Terminal className="w-3.5 h-3.5" />
+              <Terminal className="w-[14px] h-[14px]" />
               <span>Test Cases ({testCases.length})</span>
             </button>
 
@@ -371,18 +375,18 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
               type="button"
               onClick={() => setActiveTab("results")}
               className={cn(
-                "px-2.5 py-1 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-colors cursor-pointer",
+                "px-[10px] py-[5px] text-xs font-semibold rounded-md flex items-center gap-[6px] transition-colors cursor-pointer",
                 activeTab === "results"
                   ? "bg-slate-800 text-white font-bold"
                   : "text-slate-400 hover:text-slate-200",
               )}
             >
-              <Play className="w-3 h-3 text-[#FF4D4D]" />
+              <Play className="w-[12px] h-[12px] text-[#FF4D4D]" />
               <span>Result</span>
               {executionResult && (
                 <span
                   className={cn(
-                    "w-2 h-2 rounded-full",
+                    "w-[8px] h-[8px] rounded-full",
                     executionResult.success ? "bg-emerald-400" : "bg-rose-500",
                   )}
                 />
@@ -394,7 +398,7 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
             <button
               type="button"
               onClick={handleAddCustomTestCase}
-              className="text-[11px] font-semibold text-slate-400 hover:text-[#FF4D4D] transition-colors cursor-pointer"
+              className="text-[11px] font-semibold text-slate-400 hover:text-[#FF4D4D] transition-colors cursor-pointer whitespace-nowrap"
             >
               + Add Case
             </button>
@@ -402,18 +406,18 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
         </div>
 
         {/* Content Pane of the Dock */}
-        <div className="flex-1 p-3 overflow-y-auto scrollbar-thin-grey space-y-2.5">
+        <div className="flex-1 p-[12px] overflow-y-auto scrollbar-thin-grey space-y-[10px]">
           {activeTab === "testcases" ? (
-            <div className="space-y-2.5">
+            <div className="space-y-[10px]">
               {/* Test Case Tabs Row */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+              <div className="flex items-center gap-[6px] overflow-x-auto pb-[2px] no-scrollbar">
                 {testCases.map((tc, idx) => (
                   <button
                     key={tc.id}
                     type="button"
                     onClick={() => setSelectedCaseIndex(idx)}
                     className={cn(
-                      "px-2.5 py-1 text-xs font-semibold rounded-md whitespace-nowrap transition-colors cursor-pointer",
+                      "px-[10px] py-[4px] text-xs font-semibold rounded-md whitespace-nowrap transition-colors cursor-pointer",
                       selectedCaseIndex === idx
                         ? "bg-[#1E1E26] text-white border border-slate-700 font-bold"
                         : "text-slate-400 hover:bg-white/5",
@@ -426,9 +430,9 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
 
               {/* Case Input & Expected Output Fields */}
               {activeCase && (
-                <div className="space-y-2">
+                <div className="space-y-[8px]">
                   <div>
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-[4px]">
                       Input
                     </label>
                     <input
@@ -442,13 +446,13 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
                           ),
                         );
                       }}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E0E12] border border-slate-800 text-xs font-mono text-slate-200 focus:outline-none focus:border-[#FF4D4D]"
+                      className="w-full px-[10px] py-[6px] rounded-lg bg-[#0E0E12] border border-slate-800 text-xs font-mono text-slate-200 focus:outline-none focus:border-[#FF4D4D]"
                       placeholder="e.g. nums = [2,7,11,15], target = 9"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-[4px]">
                       Expected Output
                     </label>
                     <input
@@ -464,7 +468,7 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
                           ),
                         );
                       }}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E0E12] border border-slate-800 text-xs font-mono text-emerald-400 focus:outline-none focus:border-[#FF4D4D]"
+                      className="w-full px-[10px] py-[6px] rounded-lg bg-[#0E0E12] border border-slate-800 text-xs font-mono text-emerald-400 focus:outline-none focus:border-[#FF4D4D]"
                       placeholder="e.g. [0, 1]"
                     />
                   </div>
@@ -473,10 +477,10 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
             </div>
           ) : (
             /* Results Tab Content */
-            <div className="space-y-2.5">
+            <div className="space-y-[10px]">
               {isRunning || isSubmitting ? (
-                <div className="flex flex-col items-center justify-center py-6 text-center space-y-2">
-                  <div className="w-6 h-6 border-2 border-[#FF4D4D] border-t-transparent rounded-full animate-spin" />
+                <div className="flex flex-col items-center justify-center py-[24px] text-center space-y-[8px]">
+                  <div className="w-[24px] h-[24px] border-2 border-[#FF4D4D] border-t-transparent rounded-full animate-spin" />
                   <p className="text-xs text-slate-400 font-medium">
                     {isSubmitting
                       ? "Submitting and running test cases..."
@@ -484,26 +488,26 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
                   </p>
                 </div>
               ) : !executionResult ? (
-                <div className="flex flex-col items-center justify-center py-6 text-center text-slate-500 text-xs">
-                  <Terminal className="w-6 h-6 mb-1 text-slate-600" />
+                <div className="flex flex-col items-center justify-center py-[24px] text-center text-slate-500 text-xs">
+                  <Terminal className="w-[24px] h-[24px] mb-[4px] text-slate-600" />
                   <p>Run your code to see test case results here.</p>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-[10px]">
                   {/* Results Banner */}
                   <div
                     className={cn(
-                      "p-2.5 rounded-lg border flex items-center justify-between gap-2",
+                      "p-[10px] rounded-lg border flex items-center justify-between gap-[8px]",
                       executionResult.success
                         ? "bg-emerald-950/20 border-emerald-900/40 text-emerald-400"
                         : "bg-rose-950/20 border-rose-900/40 text-rose-400",
                     )}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-[8px]">
                       {executionResult.success ? (
-                        <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+                        <CheckCircle2 className="w-[16px] h-[16px] shrink-0 text-emerald-400" />
                       ) : (
-                        <XCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                        <XCircle className="w-[16px] h-[16px] shrink-0 text-rose-400" />
                       )}
                       <span className="font-bold text-xs sm:text-sm">
                         {executionResult.success
@@ -520,7 +524,7 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
                   </div>
 
                   {/* Per-case switcher */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                  <div className="flex items-center gap-[6px] overflow-x-auto pb-[2px] no-scrollbar">
                     {testCases.map((tc, idx) => {
                       const res = executionResult.results[idx];
                       const passed = res?.passed;
@@ -530,7 +534,7 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
                           type="button"
                           onClick={() => setSelectedCaseIndex(idx)}
                           className={cn(
-                            "px-2.5 py-1 text-xs font-semibold rounded-md flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer border",
+                            "px-[10px] py-[4px] text-xs font-semibold rounded-md flex items-center gap-[6px] whitespace-nowrap transition-colors cursor-pointer border",
                             selectedCaseIndex === idx
                               ? "bg-[#1E1E26] text-white border-slate-600 font-bold"
                               : "text-slate-400 border-transparent hover:bg-white/5",
@@ -538,7 +542,7 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
                         >
                           <span
                             className={cn(
-                              "w-1.5 h-1.5 rounded-full",
+                              "w-[6px] h-[6px] rounded-full",
                               passed ? "bg-emerald-400" : "bg-rose-500",
                             )}
                           />
@@ -550,22 +554,22 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
 
                   {/* Active Case Details */}
                   {activeCase && (
-                    <div className="space-y-2 bg-[#0E0E12] p-2.5 rounded-lg border border-slate-800 text-xs font-mono">
+                    <div className="space-y-[8px] bg-[#0E0E12] p-[10px] rounded-lg border border-slate-800 text-xs font-mono">
                       <div>
                         <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">
                           Input
                         </span>
-                        <div className="text-slate-300 mt-0.5">
+                        <div className="text-slate-300 mt-[2px]">
                           {activeCase.input || "(empty)"}
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800/60">
+                      <div className="grid grid-cols-2 gap-[8px] pt-[6px] border-t border-slate-800/60">
                         <div>
                           <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">
                             Expected
                           </span>
-                          <div className="text-emerald-400 mt-0.5">
+                          <div className="text-emerald-400 mt-[2px]">
                             {activeCase.expectedOutput || "(none)"}
                           </div>
                         </div>
@@ -576,7 +580,7 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
                           </span>
                           <div
                             className={cn(
-                              "mt-0.5",
+                              "mt-[2px]",
                               activeCaseResult?.passed
                                 ? "text-emerald-400"
                                 : "text-rose-400",
@@ -589,11 +593,11 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
                       </div>
 
                       {activeCaseResult?.error && (
-                        <div className="pt-1.5 border-t border-slate-800/60 text-rose-400">
+                        <div className="pt-[6px] border-t border-slate-800/60 text-rose-400">
                           <span className="text-[10px] text-rose-500 font-bold uppercase tracking-wider block">
                             Error / Stderr
                           </span>
-                          <pre className="mt-0.5 whitespace-pre-wrap">
+                          <pre className="mt-[2px] whitespace-pre-wrap">
                             {activeCaseResult.error}
                           </pre>
                         </div>
@@ -607,25 +611,25 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
         </div>
 
         {/* 4. Action Buttons Footer */}
-        <div className="flex items-center justify-between px-3 py-2 bg-[#141418] border-t border-slate-800/80 shrink-0">
-          <div className="text-[11px] text-slate-400 font-medium">
+        <div className="flex items-center justify-between px-[12px] py-[8px] bg-[#141418] border-t border-slate-800/80 shrink-0 gap-[8px]">
+          <div className="text-[11px] text-slate-400 font-medium truncate">
             {isAlreadySolved ? (
-              <span className="text-emerald-400 flex items-center gap-1 font-semibold">
-                <Check className="w-3.5 h-3.5" /> Already Solved
+              <span className="text-emerald-400 flex items-center gap-[4px] font-semibold">
+                <Check className="w-[14px] h-[14px]" /> Already Solved
               </span>
             ) : (
               <span>Practice & test your algorithm</span>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-[8px] shrink-0">
             <button
               type="button"
               disabled={isRunning || isSubmitting}
               onClick={handleRunCode}
-              className="px-3 py-1.5 rounded-lg border border-slate-700 bg-[#1E1E24] hover:bg-[#25252D] text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+              className="px-[12px] py-[6px] rounded-lg border border-slate-700 bg-[#1E1E24] hover:bg-[#25252D] text-white text-xs font-bold flex items-center gap-[6px] transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
-              <Play className="w-3.5 h-3.5 text-[#FF4D4D] fill-current" />
+              <Play className="w-[14px] h-[14px] text-[#FF4D4D] fill-current" />
               <span>{isRunning ? "Running..." : "Run Code"}</span>
             </button>
 
@@ -633,9 +637,9 @@ export const DsaQuestionCodeEditor: React.FC<CodeEditorProps> = ({
               type="button"
               disabled={isRunning || isSubmitting}
               onClick={handleSubmitCode}
-              className="px-3.5 py-1.5 rounded-lg bg-[#FF4D4D] hover:bg-[#FF3333] text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm shadow-red-500/20 disabled:opacity-50 active:scale-95"
+              className="px-[14px] py-[6px] rounded-lg bg-[#FF4D4D] hover:bg-[#FF3333] text-white text-xs font-bold flex items-center gap-[6px] transition-all cursor-pointer shadow-sm shadow-red-500/20 disabled:opacity-50 active:scale-95 whitespace-nowrap"
             >
-              <Check className="w-3.5 h-3.5 stroke-[3]" />
+              <Check className="w-[14px] h-[14px] stroke-[3]" />
               <span>{isSubmitting ? "Submitting..." : "Submit"}</span>
             </button>
           </div>

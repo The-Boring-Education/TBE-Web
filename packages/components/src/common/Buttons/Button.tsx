@@ -35,14 +35,14 @@ const getButtonClasses = (
   active: boolean,
 ) => {
   if (!active) {
-    return `${baseClasses} bg-greyLight text-greyDark px-2 py-1 opacity-50 cursor-not-allowed`;
+    return `${baseClasses} bg-greyLight text-greyDark opacity-50 cursor-not-allowed`;
   }
 
   const variantClasses: Record<string, string> = {
     PRIMARY:
       "bg-primary text-white border border-primary/70 transition-colors duration-200 ease-in-out",
     SECONDARY:
-      "bg-secondary text-white border border-secondary/70 transition-colors duration-200 ease-in-out",
+      "bg-secondary text-contentLight border border-secondary/70 transition-colors duration-200 ease-in-out",
     OUTLINE:
       "bg-transparent border border-primary text-primary transition-colors duration-200 ease-in-out",
     GHOST:
