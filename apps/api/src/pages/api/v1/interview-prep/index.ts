@@ -27,7 +27,10 @@ import type {
   DSADifficultyType,
   DSADomainType,
 } from "@/lib/interfaces";
-import { applyInterviewSheetPaywall } from "@/lib/services/payment";
+import {
+  applyDsaTopicGroupsPaywall,
+  applyInterviewSheetPaywall,
+} from "@/lib/services/payment";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
 import { firstQueryValue } from "@/lib/validation/queryParams";
@@ -256,11 +259,12 @@ async function handleDSAMode(req: NextApiRequest, res: NextApiResponse) {
     validCompanyType = companyType as CompanyType;
   }
 
+  const viewerId = getOptionalUserId(req);
   const { data, error } = await getDSAQuestionsGroupedByTopic(
     validDomain,
     validDifficulty,
     validCompanyType,
-    getOptionalUserId(req) ?? undefined,
+    viewerId ?? undefined,
   );
 
   if (error || !data) {
@@ -273,9 +277,15 @@ async function handleDSAMode(req: NextApiRequest, res: NextApiResponse) {
     );
   }
 
+  const topics = await applyDsaTopicGroupsPaywall(
+    data.topics ?? [],
+    viewerId,
+    await isAdminRequest(req),
+  );
+
   return res
     .status(apiStatusCodes.OKAY)
-    .json(sendAPIResponse({ status: true, data }));
+    .json(sendAPIResponse({ status: true, data: { ...data, topics } }));
 }
 
 // ─── Aptitude Mode (?roadmap=APTITUDE) ───────────────────────────────────────

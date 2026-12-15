@@ -1,7 +1,62 @@
+import {
+  applyDSAFreemiumGating,
+  getDSAFreemiumBucket,
+  PRODUCT_CATALOG,
+} from "@tbe/constants";
+
+import type { ProductType } from "@/lib/constants/database";
 import { checkPaymentStatusFromDB } from "@/lib/database";
+import { stripLockedAnswerFields } from "@/lib/database/queries/dsaSheet";
 
 /** Share of a premium sheet that stays readable without paying (the OnCampus preview). */
 export const PREMIUM_SHEET_FREE_PREVIEW_RATIO = 0.3;
+
+/** A one-time product can't be bought again while the buyer owns it. */
+export const ownsOneTimeProduct = async (
+  userId: string,
+  productType: ProductType,
+  productId: string,
+): Promise<boolean> => {
+  if (PRODUCT_CATALOG[productType].accessType !== "ONE_TIME") return false;
+  const owned = await checkPaymentStatusFromDB(userId, productId, productType);
+  return owned.data?.purchased === true;
+};
+
+/** DSA answers are paid content of both DSA Yatra and On-Campus. */
+export const hasDsaAccess = async (
+  userId: string | null | undefined,
+): Promise<boolean> => {
+  if (!userId) return false;
+  const [dsaYatra, onCampus] = await Promise.all([
+    checkPaymentStatusFromDB(userId, "lifetime", "DSA_YATRA"),
+    checkPaymentStatusFromDB(userId, "oncampus", "ONCAMPUS"),
+  ]);
+  return dsaYatra.data?.purchased === true || onCampus.data?.purchased === true;
+};
+
+/**
+ * Server-side paywall for DSA questions grouped by topic: the DSA sheet's free
+ * tier (per-difficulty caps in each topic, locked answers removed) unless the
+ * viewer has DSA access or is an admin.
+ */
+export const applyDsaTopicGroupsPaywall = async <
+  G extends { questions: Record<string, unknown>[] },
+>(
+  groups: G[],
+  viewerId: string | null,
+  isAdmin = false,
+): Promise<G[]> => {
+  if (isAdmin || (await hasDsaAccess(viewerId))) return groups;
+  return groups.map((group) => ({
+    ...group,
+    questions: applyDSAFreemiumGating(group.questions, (question) =>
+      getDSAFreemiumBucket(
+        typeof question.difficulty === "string" ? question.difficulty : null,
+        Boolean(question.isRealWorldProblem),
+      ),
+    ).map(stripLockedAnswerFields),
+  }));
+};
 
 /** A premium interview sheet unlocks with its own purchase or an OnCampus subscription. */
 export const hasInterviewSheetAccess = async (

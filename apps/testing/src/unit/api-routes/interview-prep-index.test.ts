@@ -242,7 +242,12 @@ describe("Interview Prep Index API Route", () => {
   });
 
   it("GET (roadmap=DSA, with filters) → 200", async () => {
-    const grouped = [{ topic: "Arrays", questions: [] }];
+    const grouped = {
+      domain: "BACKEND",
+      filters: { difficulty: "MEDIUM", companyType: "FAANG" },
+      topics: [{ topic: "Arrays", questions: [], count: 0 }],
+      totalQuestions: 0,
+    };
     mockGetDSAQuestionsGroupedByTopic.mockResolvedValue({
       data: grouped,
       error: null,

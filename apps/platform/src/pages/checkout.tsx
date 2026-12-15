@@ -3,12 +3,12 @@ import { getAccessToken } from '@tbe/auth';
 import { Button, Text } from '@tbe/components';
 import {
   getProductConfig,
+  hasAccessRecords,
   isCheckoutProduct,
-  isSubscriptionProduct,
   routes,
 } from '@tbe/constants';
 import { useCashfreePayment, useUser } from '@tbe/hooks';
-import { sendRequest } from '@tbe/utils';
+import { resolvePaymentSuccessContinueHref, sendRequest } from '@tbe/utils';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -49,10 +49,18 @@ const CheckoutPage = () => {
     launchPayment,
   } = useCashfreePayment();
 
-  const productType = router.query.productType as string | undefined;
-  const productId = router.query.productId as string | undefined;
-  const coupon = router.query.coupon as string | undefined;
-  const nextPath = router.query.next as string | undefined;
+  const productType =
+    typeof router.query.productType === 'string'
+      ? router.query.productType
+      : undefined;
+  const productId =
+    typeof router.query.productId === 'string'
+      ? router.query.productId
+      : undefined;
+  const coupon =
+    typeof router.query.coupon === 'string' ? router.query.coupon : undefined;
+  const nextPath =
+    typeof router.query.next === 'string' ? router.query.next : undefined;
 
   const [couponDraft, setCouponDraft] = useState('');
 
@@ -73,6 +81,7 @@ const CheckoutPage = () => {
 
   const {
     quote,
+    alreadyOwned,
     quoteError,
     couponApplyError,
     isQuoting,
@@ -108,6 +117,30 @@ const CheckoutPage = () => {
       ? window.location.pathname + window.location.search
       : routes.checkout,
   )}`;
+
+  const ownedContinueHref = useMemo(() => {
+    const resolved = resolvePaymentSuccessContinueHref({
+      nextQuery: nextPath,
+      productType,
+      platformFallbackPath: routes.user.dashboard,
+    });
+    if (
+      resolved.startsWith('/') &&
+      !resolved.startsWith('//') &&
+      !resolved.includes('\\')
+    ) {
+      return resolved;
+    }
+    try {
+      const parsed = new URL(resolved);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.href;
+      }
+    } catch {
+      // fall through to safe fallback
+    }
+    return routes.user.dashboard;
+  }, [nextPath, productType]);
 
   const setCouponInUrl = useCallback(
     (code: string | null) => {
@@ -185,7 +218,7 @@ const CheckoutPage = () => {
         );
       }
 
-      const defaultNext = isSubscriptionProduct(productType)
+      const defaultNext = hasAccessRecords(productType)
         ? '/dashboard'
         : routes.user.dashboard;
       // The status page validates `next` (relative path or a TBE host) before linking to it.
@@ -430,6 +463,40 @@ const CheckoutPage = () => {
                   ) : (
                     <Button
                       text='Sign in to continue'
+                      variant='PRIMARY'
+                      className='w-full py-2 text-xs'
+                    />
+                  )}
+                </Link>
+              </div>
+            ) : alreadyOwned ? (
+              <div
+                className='space-y-3 py-1 text-center'
+                data-testid='checkout-already-owned'
+              >
+                <Text
+                  level='p'
+                  className={`text-sm font-semibold ${isDark ? 'text-zinc-100' : 'text-slate-900'}`}
+                >
+                  You already own {productLabel}
+                </Text>
+                <Text
+                  level='p'
+                  className={`text-[11px] leading-relaxed ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}
+                >
+                  Your access never expires, so there is nothing to pay.
+                </Text>
+                <Link href={ownedContinueHref} className='block'>
+                  {isDark ? (
+                    <span
+                      className='block w-full py-2 px-4 text-xs font-semibold rounded-lg text-white transition-all duration-200 active:scale-[0.98] cursor-pointer'
+                      style={{ backgroundColor: '#FF5757' }}
+                    >
+                      Go to dashboard
+                    </span>
+                  ) : (
+                    <Button
+                      text='Go to dashboard'
                       variant='PRIMARY'
                       className='w-full py-2 text-xs'
                     />

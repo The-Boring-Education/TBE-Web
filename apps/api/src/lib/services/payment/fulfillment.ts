@@ -1,5 +1,6 @@
 import { PRODUCT_CATALOG } from "@tbe/constants";
 
+import { LIFETIME_EXPIRY } from "@/lib/constants/database";
 import {
   createSubscriptionForOrderInDB,
   enrollInACourse,
@@ -14,7 +15,7 @@ import { getPYSubscriptionFeaturesByType } from "@/lib/utils";
 
 export type FulfillmentResult = { ok: true } | { ok: false; error: string };
 
-export const LIFETIME_EXPIRY = new Date("2099-12-31T00:00:00.000Z");
+export { LIFETIME_EXPIRY };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -58,12 +59,35 @@ const enrollCourse = async (
 };
 
 /**
- * One subscription row per paid order. A renewal starts when the current period
- * ends, so paying early never loses days.
+ * One Access Record per paid order. One-time products get Lifetime Access whatever
+ * the plan says; for subscriptions a renewal starts when the current period ends,
+ * so paying early never loses days.
  */
-const grantSubscription = async (
+const grantAccessRecord = async (
   payment: PaymentModel,
 ): Promise<FulfillmentResult> => {
+  const userId = payment.user.toString();
+  const record = {
+    orderId: payment.orderId,
+    userId,
+    productType: payment.productType,
+    planKey: payment.productId.trim().toLowerCase(),
+    amount: payment.amount,
+    source: "PURCHASE" as const,
+  };
+
+  if (PRODUCT_CATALOG[payment.productType].accessType === "ONE_TIME") {
+    await createSubscriptionForOrderInDB({
+      ...record,
+      type: "Lifetime",
+      duration: 0,
+      startDate: new Date(),
+      expiryDate: LIFETIME_EXPIRY,
+      features: [],
+    });
+    return { ok: true };
+  }
+
   const terms = await getSubscriptionPlanTermsFromDB(
     payment.productType,
     payment.productId,
@@ -75,7 +99,6 @@ const grantSubscription = async (
     };
   }
 
-  const userId = payment.user.toString();
   const now = new Date();
   const currentExpiry = await getLatestSubscriptionExpiryFromDB(
     userId,
@@ -85,12 +108,8 @@ const grantSubscription = async (
   const type = legacySubscriptionType(terms.durationMonths);
 
   await createSubscriptionForOrderInDB({
-    orderId: payment.orderId,
-    userId,
-    productType: payment.productType,
-    planKey: payment.productId.trim().toLowerCase(),
+    ...record,
     type,
-    amount: payment.amount,
     duration: terms.durationMonths,
     startDate,
     expiryDate:
@@ -112,8 +131,8 @@ export const fulfillPayment = async (
         return await enrollSheet(payment);
       case "COURSE_ENROLLMENT":
         return await enrollCourse(payment);
-      case "SUBSCRIPTION":
-        return await grantSubscription(payment);
+      case "ACCESS_RECORD":
+        return await grantAccessRecord(payment);
       default:
         return { ok: true };
     }

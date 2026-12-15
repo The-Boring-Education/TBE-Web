@@ -1260,6 +1260,7 @@ const getDSAQuestionsGroupedByTopic = async (
               topics: "$topics",
               sections: "$sections",
               resources: "$resources",
+              isRealWorldProblem: "$isRealWorldProblem",
               notes: "$notes",
               isCompleted: "$isCompleted",
               isStarred: "$isStarred",

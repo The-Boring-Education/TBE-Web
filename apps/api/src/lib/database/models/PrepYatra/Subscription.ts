@@ -5,7 +5,7 @@ import {
   SUBSCRIPTION_FEATURES,
   SUBSCRIPTION_TYPES,
 } from "@/lib/constants";
-import { PRODUCT_TYPE } from "@/lib/constants/database";
+import { ACCESS_RECORD_SOURCES, PRODUCT_TYPE } from "@/lib/constants/database";
 import type { PrepYatraSubscriptionModel } from "@/lib/interfaces";
 
 const SubscriptionSchema = new Schema<PrepYatraSubscriptionModel>(
@@ -30,6 +30,32 @@ const SubscriptionSchema = new Schema<PrepYatraSubscriptionModel>(
       type: String,
     },
     planKey: {
+      type: String,
+    },
+    source: {
+      type: String,
+      enum: ACCESS_RECORD_SOURCES,
+    },
+    /** End date this record had before it was grandfathered to Lifetime Access. */
+    grandfatheredFromExpiry: {
+      type: Date,
+    },
+    /** Email of the admin who granted this record (source ADMIN_GRANT). */
+    grantedBy: {
+      type: String,
+    },
+    /** Why an admin granted this record. */
+    note: {
+      type: String,
+    },
+    revokedAt: {
+      type: Date,
+    },
+    /** Email of the admin who revoked this record. */
+    revokedBy: {
+      type: String,
+    },
+    revokeNote: {
       type: String,
     },
     amount: {

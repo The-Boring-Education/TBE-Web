@@ -3,7 +3,10 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { apiStatusCodes } from "@/lib/constants";
 import type { ProductType } from "@/lib/constants/database";
 import { isValidProductType } from "@/lib/constants/products";
-import { resolveAuthoritativeOrderAmount } from "@/lib/services/payment";
+import {
+  ownsOneTimeProduct,
+  resolveAuthoritativeOrderAmount,
+} from "@/lib/services/payment";
 import { sendAPIResponse } from "@/lib/utils";
 import { withApiHandler } from "@/middleware/requestLogger";
 import { getOptionalUserId } from "@/middleware/userAuth";
@@ -86,6 +89,23 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
           }),
         );
       }
+    }
+
+    if (
+      sessionUserId &&
+      (await ownsOneTimeProduct(
+        sessionUserId,
+        productType as ProductType,
+        productId,
+      ))
+    ) {
+      return res.status(apiStatusCodes.OKAY).json(
+        sendAPIResponse({
+          status: true,
+          message: "You already own this product",
+          data: { alreadyOwned: true },
+        }),
+      );
     }
 
     const resolved = await resolveAuthoritativeOrderAmount({

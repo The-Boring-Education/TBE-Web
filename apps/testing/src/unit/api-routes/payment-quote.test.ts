@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockResolveOrderAmount = vi.fn();
 const mockIsValidProductType = vi.fn();
+const mockOwnsOneTimeProduct = vi.fn();
 
 vi.mock("../../../../api/src/lib/constants", () => ({
   apiStatusCodes: {
@@ -25,6 +26,7 @@ vi.mock("../../../../api/src/lib/constants/products", () => ({
 }));
 
 vi.mock("../../../../api/src/lib/services/payment", () => ({
+  ownsOneTimeProduct: (...args: unknown[]) => mockOwnsOneTimeProduct(...args),
   resolveAuthoritativeOrderAmount: (...args: unknown[]) =>
     mockResolveOrderAmount(...args),
 }));
@@ -74,6 +76,7 @@ describe("Payment Quote API Route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsValidProductType.mockReturnValue(true);
+    mockOwnsOneTimeProduct.mockResolvedValue(false);
   });
 
   // ---- Method validation ----
@@ -239,6 +242,42 @@ describe("Payment Quote API Route", () => {
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(200);
+  });
+
+  it("tells a signed-in owner they already own the product, without pricing it", async () => {
+    mockOwnsOneTimeProduct.mockResolvedValue(true);
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      headers: { authorization: bearerFor("user_abc") },
+      query: { productType: "ONCAMPUS", productId: "oncampus" },
+    });
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(JSON.parse(res._getData()).data).toEqual({ alreadyOwned: true });
+    expect(mockOwnsOneTimeProduct).toHaveBeenCalledWith(
+      "user_abc",
+      "ONCAMPUS",
+      "oncampus",
+    );
+    expect(mockResolveOrderAmount).not.toHaveBeenCalled();
+  });
+
+  it("never checks ownership for anonymous visitors", async () => {
+    mockResolveOrderAmount.mockResolvedValue({
+      ok: true,
+      data: { baseAmount: 1399, finalAmount: 1399 },
+    });
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      query: { productType: "DSA_YATRA", productId: "lifetime" },
+    });
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(mockOwnsOneTimeProduct).not.toHaveBeenCalled();
   });
 
   it("does not accept a refresh token as proof of identity", async () => {

@@ -66,18 +66,24 @@ describe("Public subscription-plans API", () => {
           productType: "DSA_YATRA",
           planKey: "lifetime",
           amountInr: 100,
+          accessType: "ONE_TIME",
+          durationMonths: 0,
           isActive: true,
         },
         {
           productType: "ONCAMPUS",
-          planKey: "3months",
+          planKey: "oncampus",
           amountInr: 50,
+          accessType: "ONE_TIME",
+          durationMonths: 0,
           isActive: true,
         },
         {
           productType: "DSA_YATRA",
           planKey: "old",
           amountInr: 1,
+          accessType: "ONE_TIME",
+          durationMonths: 0,
           isActive: false,
         },
       ],
@@ -100,8 +106,8 @@ describe("Public subscription-plans API", () => {
   it("returns only active plans when productType is omitted", async () => {
     mockListSubscriptionPlansFromDB.mockResolvedValue({
       data: [
-        { productType: "DSA_YATRA", planKey: "a", isActive: true },
-        { productType: "DSA_YATRA", planKey: "b", isActive: false },
+        { productType: "PREPYATRA", planKey: "a", isActive: true },
+        { productType: "PREPYATRA", planKey: "b", isActive: false },
       ],
     });
 
@@ -115,5 +121,38 @@ describe("Public subscription-plans API", () => {
     const data = JSON.parse(res._getData() as string);
     expect(data.data).toHaveLength(1);
     expect(data.data[0].planKey).toBe("a");
+  });
+
+  it("never lists a time-limited plan of DSA Yatra or On-Campus, even when it is active", async () => {
+    mockListSubscriptionPlansFromDB.mockResolvedValue({
+      data: [
+        {
+          productType: "ONCAMPUS",
+          planKey: "3months",
+          accessType: "SUBSCRIPTION",
+          durationMonths: 3,
+          isActive: true,
+        },
+        {
+          productType: "ONCAMPUS",
+          planKey: "oncampus",
+          accessType: "ONE_TIME",
+          durationMonths: 0,
+          isActive: true,
+        },
+      ],
+    });
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      query: { productType: "ONCAMPUS" },
+    });
+
+    await handler(req, res);
+
+    const data = JSON.parse(res._getData() as string);
+    expect(data.data.map((plan: { planKey: string }) => plan.planKey)).toEqual([
+      "oncampus",
+    ]);
   });
 });

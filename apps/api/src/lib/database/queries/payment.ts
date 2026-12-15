@@ -1,6 +1,10 @@
-import { isSubscriptionProduct } from "@tbe/constants";
+import { hasAccessRecords } from "@tbe/constants";
 
-import type { PaymentStatusType, ProductType } from "@/lib/constants/database";
+import type {
+  AccessRecordSource,
+  PaymentStatusType,
+  ProductType,
+} from "@/lib/constants/database";
 import type {
   AddPaymentToDBRequestPayloadProps,
   DatabaseQueryResponseType,
@@ -197,9 +201,10 @@ const subscriptionProductFilter = (productType: ProductType | string) => ({
 
 /**
  * Returns `{ data: { purchased: true } }` when the user has paid access.
- * Subscription products need an active, unexpired subscription; one-time
- * products need a SUCCESS payment for that item. Unpaid users — no record,
- * PENDING, FAILED, expired — get `{ data: { purchased: false } }`.
+ * App-wide products (Prep Yatra, DSA Yatra, On-Campus) need an active Access
+ * Record that hasn't ended; item products need a SUCCESS payment for that item.
+ * Unpaid users — no record, PENDING, FAILED, expired, revoked — get
+ * `{ data: { purchased: false } }`.
  * Use `isPaymentStatusQueryFailure` from `@/lib/utils` before treating `error` as fatal.
  */
 const checkPaymentStatusFromDB = async (
@@ -220,7 +225,7 @@ const checkPaymentStatusFromDB = async (
       return { error: "Invalid payment lookup parameters" };
     }
 
-    if (safeProductType && isSubscriptionProduct(safeProductType)) {
+    if (safeProductType && hasAccessRecords(safeProductType)) {
       const active = await Subscription.exists({
         userId: { $eq: safeUserId },
         isActive: true,
@@ -283,6 +288,7 @@ const createSubscriptionForOrderInDB = async (subscription: {
   startDate: Date;
   expiryDate: Date;
   features: string[];
+  source: AccessRecordSource;
 }): Promise<void> => {
   try {
     await Subscription.updateOne(
