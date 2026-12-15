@@ -49,10 +49,18 @@ const CheckoutPage = () => {
     launchPayment,
   } = useCashfreePayment();
 
-  const productType = router.query.productType as string | undefined;
-  const productId = router.query.productId as string | undefined;
-  const coupon = router.query.coupon as string | undefined;
-  const nextPath = router.query.next as string | undefined;
+  const productType =
+    typeof router.query.productType === 'string'
+      ? router.query.productType
+      : undefined;
+  const productId =
+    typeof router.query.productId === 'string'
+      ? router.query.productId
+      : undefined;
+  const coupon =
+    typeof router.query.coupon === 'string' ? router.query.coupon : undefined;
+  const nextPath =
+    typeof router.query.next === 'string' ? router.query.next : undefined;
 
   const [couponDraft, setCouponDraft] = useState('');
 
@@ -110,15 +118,29 @@ const CheckoutPage = () => {
       : routes.checkout,
   )}`;
 
-  const ownedContinueHref = useMemo(
-    () =>
-      resolvePaymentSuccessContinueHref({
-        nextQuery: nextPath,
-        productType,
-        platformFallbackPath: routes.user.dashboard,
-      }),
-    [nextPath, productType],
-  );
+  const ownedContinueHref = useMemo(() => {
+    const resolved = resolvePaymentSuccessContinueHref({
+      nextQuery: nextPath,
+      productType,
+      platformFallbackPath: routes.user.dashboard,
+    });
+    if (
+      resolved.startsWith('/') &&
+      !resolved.startsWith('//') &&
+      !resolved.includes('\\')
+    ) {
+      return resolved;
+    }
+    try {
+      const parsed = new URL(resolved);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.href;
+      }
+    } catch {
+      // fall through to safe fallback
+    }
+    return routes.user.dashboard;
+  }, [nextPath, productType]);
 
   const setCouponInUrl = useCallback(
     (code: string | null) => {
@@ -464,7 +486,7 @@ const CheckoutPage = () => {
                 >
                   Your access never expires, so there is nothing to pay.
                 </Text>
-                <a href={ownedContinueHref} className='block'>
+                <Link href={ownedContinueHref} className='block'>
                   {isDark ? (
                     <span
                       className='block w-full py-2 px-4 text-xs font-semibold rounded-lg text-white transition-all duration-200 active:scale-[0.98] cursor-pointer'
@@ -479,7 +501,7 @@ const CheckoutPage = () => {
                       className='w-full py-2 text-xs'
                     />
                   )}
-                </a>
+                </Link>
               </div>
             ) : (
               <form className='space-y-2' onSubmit={onSubmitPay}>

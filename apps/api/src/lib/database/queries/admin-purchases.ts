@@ -48,14 +48,18 @@ export const getAdminPaymentsFromDB = async ({
 }: AdminPaymentFilters): Promise<DatabaseQueryResponseType> => {
   try {
     const filter: Record<string, unknown> = {
-      productType: { $in: productTypes },
+      productType: { $in: [...productTypes] },
     };
-    if (status) filter.status = status;
-    if (fulfillmentStatus) filter.fulfillmentStatus = fulfillmentStatus;
-    const term = search?.trim();
+    if (typeof status === "string" && status) {
+      filter.status = { $eq: status };
+    }
+    if (typeof fulfillmentStatus === "string" && fulfillmentStatus) {
+      filter.fulfillmentStatus = { $eq: fulfillmentStatus };
+    }
+    const term = typeof search === "string" ? search.trim() : "";
     if (term) {
       filter.$or = [
-        { orderId: term },
+        { orderId: { $eq: term } },
         { user: { $in: await findUserIdsByEmail(term) } },
       ];
     }

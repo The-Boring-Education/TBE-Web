@@ -15,17 +15,20 @@ const PROD_APP_ORIGIN: Record<string, string> = {
 
 const stripTrailingSlash = (value: string): string => value.replace(/\/$/, "");
 
-const isAllowedAbsoluteContinueUrl = (raw: string): boolean => {
+const parseAllowedAbsoluteContinueUrl = (raw: string): URL | null => {
   try {
     const u = new URL(raw);
-    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
-    if (u.hostname === "localhost") return true;
-    return (
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    if (
+      u.hostname === "localhost" ||
       u.hostname === "theboringeducation.com" ||
       u.hostname.endsWith(".theboringeducation.com")
-    );
+    ) {
+      return u;
+    }
+    return null;
   } catch {
-    return false;
+    return null;
   }
 };
 
@@ -85,9 +88,9 @@ export const resolvePaymentSuccessContinueHref = ({
   platformFallbackPath,
 }: ResolvePaymentSuccessContinueHrefParams): string => {
   if (typeof nextQuery === "string" && /^https?:\/\//i.test(nextQuery)) {
-    const trimmed = nextQuery.trim();
-    if (isAllowedAbsoluteContinueUrl(trimmed)) {
-      return trimmed;
+    const parsed = parseAllowedAbsoluteContinueUrl(nextQuery.trim());
+    if (parsed) {
+      return `${parsed.origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
     }
   }
 
