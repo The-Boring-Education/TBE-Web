@@ -84,7 +84,8 @@ export const Question = ({
                     ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40"
                     : "border-red-400 bg-red-50 dark:bg-red-950/40"
                   : isChosen
-                    ? "border-primary bg-primary/5"
+                    ? // Neutral, not `primary`: on Platform that's the brand red and reads as "wrong".
+                      "border-slate-900 bg-slate-50 dark:border-slate-100 dark:bg-slate-800"
                     : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
               }`}
             >

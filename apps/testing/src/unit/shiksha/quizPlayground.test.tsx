@@ -121,6 +121,21 @@ describe("<Quiz> (tests 1–3)", () => {
     expect(xhrOpen).not.toHaveBeenCalled();
   });
 
+  // Platform's `primary` is the brand red, so a chosen option styled with it read as "wrong" before any check.
+  it("doesn't colour a chosen option like a result until it's checked", () => {
+    render(<StepContent compiled={compileMdx(QUIZ)} />);
+    const q1 = question(1);
+    const label = (name: string) =>
+      within(q1).getByLabelText(name).closest("label") as HTMLElement;
+    const resultColours = /\b(?:border|bg)-(?:primary|red|emerald)\b/;
+
+    fireEvent.click(within(q1).getByLabelText("Creates a commit"));
+    expect(label("Creates a commit").className).not.toMatch(resultColours);
+
+    fireEvent.click(within(q1).getByRole("button", { name: "Check answer" }));
+    expect(label("Creates a commit").className).toMatch(/\bborder-red-/);
+  });
+
   it("can't be checked before an option is chosen", () => {
     render(<StepContent compiled={compileMdx(QUIZ)} />);
     expect(
