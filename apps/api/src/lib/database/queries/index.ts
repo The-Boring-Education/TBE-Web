@@ -1,4 +1,5 @@
 // Export all database queries (non-conflicting ones)
+export * from "./admin-purchases";
 export * from "./admin-user";
 export * from "./aptitude";
 export * from "./certificate";
@@ -30,6 +31,7 @@ export * from "./shiksha";
 export * from "./siteSetting";
 export * from "./streak";
 export * from "./subscription-plan";
+export * from "./successStory";
 export * from "./unskilled";
 export * from "./user";
 export * from "./user-aptitude-topic";

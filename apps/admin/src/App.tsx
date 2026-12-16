@@ -24,9 +24,12 @@ import LeaderboardPage from "./pages/LeaderboardPage";
 import LoginPage from "./pages/LoginPage";
 import MentorshipPage from "./pages/MentorshipPage";
 import PrepLogsPage from "./pages/PrepLogsPage";
+import PricingPage from "./pages/PricingPage";
 import ProjectsPage from "./pages/ProjectsPage";
+import PurchasesPage from "./pages/PurchasesPage";
 import QuizzesPage from "./pages/QuizzesPage";
 import SiteSettingsPage from "./pages/SiteSettingsPage";
+import SuccessStoriesPage from "./pages/SuccessStoriesPage";
 import UserInterestsPage from "./pages/UserInterestsPage";
 import UsersPage from "./pages/UsersPage";
 
@@ -75,6 +78,15 @@ const App = () => {
                 element={
                   <MainLayout>
                     <ContributorsPage />
+                  </MainLayout>
+                }
+              />
+
+              <Route
+                path="/success-stories"
+                element={
+                  <MainLayout>
+                    <SuccessStoriesPage />
                   </MainLayout>
                 }
               />
@@ -237,6 +249,24 @@ const App = () => {
                 element={
                   <MainLayout>
                     <CouponsPage />
+                  </MainLayout>
+                }
+              />
+
+              <Route
+                path="/pricing"
+                element={
+                  <MainLayout>
+                    <PricingPage />
+                  </MainLayout>
+                }
+              />
+
+              <Route
+                path="/purchases"
+                element={
+                  <MainLayout>
+                    <PurchasesPage />
                   </MainLayout>
                 }
               />

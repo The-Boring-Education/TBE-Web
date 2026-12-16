@@ -38,6 +38,7 @@ export {
   USER_USAGE_OPTIONS,
   YOUFOCUS_SKILL_PLAYLISTS,
 } from "./global";
+export * from "./hallOfFame";
 export * from "./leaderboard";
 export * from "./onboarding";
 export * from "./pages";
@@ -46,6 +47,7 @@ export * from "./patternQuizData";
 export * from "./paymentConfig";
 export { getPlatformOrigin, toPlatformUrl } from "./platformUrl";
 export * from "./prepYatra";
+export * from "./productCatalog";
 export * from "./productConfigs";
 export * from "./routes";
 export * from "./seo";

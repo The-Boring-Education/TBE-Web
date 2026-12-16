@@ -49,6 +49,8 @@ export {
   prefetchSheetData,
   SheetLearningSpace,
 } from "./learn/SheetLearningSpace";
+export type { LearnTypographyToken } from "./learn/typography";
+export { LEARN_TYPOGRAPHY } from "./learn/typography";
 
 // Common Components
 export { default as Accordion } from "./common/Accordion";
@@ -135,6 +137,9 @@ export { default as NotificationPopover } from "./common/Notification";
 export { default as Pill } from "./common/Pill";
 export { default as IconPill } from "./common/Pill/IconPill";
 export type {
+  OneTimePricingPageProps,
+  OneTimePricingStat,
+  OneTimePricingTrustSignal,
   PricingAccentTheme,
   PricingFaqAccordionProps,
   PricingFaqItem,
@@ -142,6 +147,7 @@ export type {
 } from "./common/pricing";
 export {
   getPricingPlanThemeClasses,
+  OneTimePricingPage,
   PricingFaqAccordion,
   pricingPlanCardClassName,
   SubscriptionPricingPlanCard,
@@ -260,7 +266,6 @@ export { default as OnCampusLandingHero } from "./containers/Page/common/OnCampu
 export { default as PageHeroMetaContainer } from "./containers/Page/common/PageHeroMetaContainer";
 export { default as PlatformLandingHero } from "./containers/Page/common/PlatformLandingHero";
 export { default as PopoverContainer } from "./containers/Page/common/PopoverContainer";
-export { default as RevenueTransparency } from "./containers/Page/common/RevenueTransparency";
 export { default as SectionHeaderContainer } from "./containers/Page/common/SectionHeaderContainer";
 export { default as CourseHeroContainer } from "./containers/Page/Course/CourseHeroContainer";
 export { default as SheetHeroContainer } from "./containers/Page/Interview-sheet/SheetHeroContainer";
@@ -371,6 +376,7 @@ export {
 // Export all UI components from the main ui directory
 export * from "./common/Icons/ExternalIcons";
 export { PatternQuizBanner, PatternQuizPanel } from "./common/PatternQuiz";
+export * from "./hallOfFame";
 export type { PageHeaderProps } from "./layout/PageHeader";
 export { default as PageHeader } from "./layout/PageHeader";
 export { default as QuestionDetails } from "./layout/QuestionDetails";

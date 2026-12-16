@@ -22,10 +22,10 @@ export interface FreemiumLockBannerProps {
 const FreemiumLockBanner = ({
   unlockedCount,
   onUpgradeClick,
-  ctaLabel = "View Plans",
+  ctaLabel = "Get lifetime access",
   message,
 }: FreemiumLockBannerProps) => {
-  const defaultMessage = `Freemium preview — ${unlockedCount} questions unlocked. Subscribe to access all.`;
+  const defaultMessage = `Freemium preview — ${unlockedCount} questions unlocked. Pay once for lifetime access to all.`;
 
   return (
     <FlexContainer

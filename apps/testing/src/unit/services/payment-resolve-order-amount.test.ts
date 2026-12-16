@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockGetInterviewSheetByIDFromDB = vi.fn();
 const mockGetACourseFromDBById = vi.fn();
-const mockGetSubscriptionPlanPriceFromDB = vi.fn();
+const mockGetSubscriptionPlanForSaleFromDB = vi.fn();
 const mockValidateCouponForProductFromDB = vi.fn();
 
 vi.mock("../../../../api/src/lib/database", () => ({
@@ -10,8 +10,8 @@ vi.mock("../../../../api/src/lib/database", () => ({
     mockGetInterviewSheetByIDFromDB(...args),
   getACourseFromDBById: (...args: unknown[]) =>
     mockGetACourseFromDBById(...args),
-  getSubscriptionPlanPriceFromDB: (...args: unknown[]) =>
-    mockGetSubscriptionPlanPriceFromDB(...args),
+  getSubscriptionPlanForSaleFromDB: (...args: unknown[]) =>
+    mockGetSubscriptionPlanForSaleFromDB(...args),
   validateCouponForProductFromDB: (...args: unknown[]) =>
     mockValidateCouponForProductFromDB(...args),
 }));
@@ -63,7 +63,7 @@ describe("resolveAuthoritativeOrderAmount guardrails", () => {
     "WEBINAR",
     "GENERAL",
   ] as const)("requires plan pricing for %s", async (productType) => {
-    mockGetSubscriptionPlanPriceFromDB.mockResolvedValue(null);
+    mockGetSubscriptionPlanForSaleFromDB.mockResolvedValue(null);
 
     const result = await resolveAuthoritativeOrderAmount({
       productType,
@@ -77,8 +77,28 @@ describe("resolveAuthoritativeOrderAmount guardrails", () => {
     }
   });
 
+  it("refuses a plan its product no longer sells", async () => {
+    mockGetSubscriptionPlanForSaleFromDB.mockResolvedValue({
+      amountInr: 499,
+      sellable: false,
+    });
+
+    const result = await resolveAuthoritativeOrderAmount({
+      productType: "ONCAMPUS",
+      productId: "3months",
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "This plan is no longer on sale. Pick a plan on the pricing page.",
+    });
+  });
+
   it("returns coupon marketing fields on subscription quote when coupon applies", async () => {
-    mockGetSubscriptionPlanPriceFromDB.mockResolvedValue(1000);
+    mockGetSubscriptionPlanForSaleFromDB.mockResolvedValue({
+      amountInr: 1000,
+      sellable: true,
+    });
     mockValidateCouponForProductFromDB.mockResolvedValue({
       data: {
         _id: { toString: () => "coupon_id" },

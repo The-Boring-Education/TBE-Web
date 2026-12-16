@@ -1,6 +1,6 @@
 # The Boring Education
 
-How TBE rewards learners for learning, how that effort is ranked so learners stay motivated, and how learners find what to learn across every TBE app.
+How TBE rewards learners for learning, how that effort is ranked so learners stay motivated, how learners find what to learn across every TBE app, and how learners' real-world wins are celebrated so others get inspired.
 
 ## Language
 
@@ -76,6 +76,89 @@ The moment a Period ends (midnight IST). Closing freezes its **Champions** and n
 One of the top 3 Visible Learners of a closed Period. Weekly and Monthly Champions earn a **Champion Badge** shown on their dashboard; Daily Champions are recorded but not badged.
 _Avoid_: Winner, topper
 
+### Payments & Access
+
+**One-Time Product**:
+A product bought with a single payment that unlocks it for life: DSA Yatra, On-Campus, and each premium interview sheet or course. An **Owner** can't buy it again.
+_Avoid_: Lifetime subscription
+
+**Subscription Product**:
+A product whose access lasts for a paid period and can be renewed. Today only Prep Yatra.
+_Avoid_: Membership
+
+**Plan**:
+One priced way to buy a product, shown on its pricing page and identified within the product by its **Plan Key**. A One-Time Product sells exactly one Plan.
+_Avoid_: Tier, package, SKU
+
+**Plan Key**:
+The short name of a Plan within its product: `lifetime` for DSA Yatra, `oncampus` for On-Campus. Coupons target Plan Keys, so no two products share one.
+_Avoid_: SKU, product id
+
+**Sellable Plan**:
+A Plan learners can see and buy right now. It must be active and, for a One-Time Product, one-time (no duration).
+_Avoid_: Live plan
+
+**Retired Plan**:
+A Plan taken off sale for good, such as DSA Yatra's old 3 and 6-month Plans and On-Campus's old 1, 3, 6 and 12-month Plans. Learners who bought it keep their access.
+_Avoid_: "Removing pricing" (that means hiding the Pricing Surface)
+
+**Purchase**:
+A successful payment for a Plan, an interview sheet or a course.
+_Avoid_: Order (an order can fail), transaction
+
+**Product Access**:
+A learner's right to a product's premium content. For DSA Yatra, On-Campus and Prep Yatra it is held as **Access Records**; for an interview sheet or course it comes from its Purchase.
+_Avoid_: Subscription (for one-time products), entitlement, "paid user"
+
+**Access Record**:
+The proof that one learner has Product Access to DSA Yatra, On-Campus or Prep Yatra. It has an **Access Source**, a start date and, for a Subscription Product, an end date. If a learner has Access Records for a product, those records alone decide access.
+_Avoid_: Subscription
+
+**Access Source**:
+Why an Access Record exists: a **Purchase**, an **Admin Grant**, or a backfill that grandfathered or repaired a past Purchase.
+
+**Lifetime Access**:
+Product Access with no end.
+_Avoid_: Permanent plan, lifetime subscription
+
+**Owner**:
+A learner who currently has Product Access to a One-Time Product.
+_Avoid_: Subscriber, customer
+
+**Admin Grant**:
+An admin giving an existing learner Lifetime Access to a product without a Purchase, always with a note.
+_Avoid_: Comp, free access
+
+**Revoke**:
+An admin ending a learner's Access Records for a product, always with a note (for example a refund reference). The learner's Purchase stays as it was, and they can buy or be granted access again.
+_Avoid_: Refund (refunds happen in the payment gateway), ban
+
+**Grandfathering**:
+Giving Lifetime Access to everyone who bought a time-limited DSA Yatra or On-Campus Plan before the product became a One-Time Product.
+_Avoid_: Migration
+
+### Hall of Fame
+
+**Hall of Fame**:
+TBE's public page of approved **Success Stories**, so other learners get inspired, together with **Open Source Edu**. Anyone can read it, logged in or not.
+_Avoid_: Wall of fame, wall of love
+
+**Success Story**:
+A real-world win a learner shares in their own words, such as a job, internship, hackathon win or open-source milestone: a title, the story, and an optional link. Any logged-in learner can share one; it shows their account name and photo.
+_Avoid_: Achievement (names in-app unlocks such as level-up and streak achievements), testimonial (a hand-picked quote about TBE, not a win)
+
+**Story Review**:
+An admin's check of a **Success Story** before anyone else sees it. Every story waits as pending until an admin approves it (it goes on the Hall of Fame) or rejects it (it stays hidden). An admin can later take an approved story down by rejecting it.
+_Avoid_: Verification (TBE judges plausibility; it never confirms employment)
+
+**Open Source Edu**:
+The Hall of Fame section that credits everyone building TBE in the open: every **Code Contributor**, and how to become one.
+_Avoid_: Open source (on its own it means the practice, not this section)
+
+**Code Contributor**:
+A person whose work was merged into one of TBE's public GitHub repositories. Bots and AI-agent accounts are not Code Contributors.
+_Avoid_: Contributor on its own (the Contributor Program uses it for its members)
+
 ### Site Search
 
 **Site Search**:
@@ -124,6 +207,11 @@ _Avoid_: Feature flag (TBE does not target individual learners or run experiment
 - A learner has many **Point Events**; their sum is **Lifetime Points**, which determines one **Level**.
 - A **Period Score** is derived from the subset of Point Events that are **Learning Actions** and fall inside that **Period**.
 - Each **Period** has exactly one global **Leaderboard**; each learner with a non-zero Period Score has one **Rank** on it.
+- A **One-Time Product** has exactly one **Sellable Plan**; a **Subscription Product** may have several.
+- A **Purchase** of DSA Yatra or On-Campus creates exactly one **Access Record**.
+- **Revoke** beats **Purchase**: a learner whose Access Records for a product are all revoked has no Product Access, even though their Purchase stands.
+- DSA Yatra and On-Campus never unlock each other. On-Campus Product Access also unlocks premium interview sheets.
+- A learner has many **Success Stories**; only those approved in **Story Review** are on the **Hall of Fame**.
 - **Site Search** returns **Search Entries**; a Search Entry for a chapter or question points at exactly one piece of content that contains it.
 
 ## Example dialogue
@@ -133,7 +221,14 @@ _Avoid_: Feature flag (TBE does not target individual learners or run experiment
 > **Dev:** And if she completes a question and then un-completes it?
 > **Domain expert:** Two Point Events: +10 then −10. Her Period Score nets to zero.
 
+> **Dev:** Riya bought a 1-month On-Campus Plan last year. Does she still have access now that On-Campus is a One-Time Product?
+> **Domain expert:** Yes. Grandfathering gave her Lifetime Access. Her old Plan is a Retired Plan, so nobody can buy it any more, but her access doesn't depend on it.
+> **Dev:** And if she asks for a refund?
+> **Domain expert:** We refund her in Cashfree, then Revoke with the refund reference. Her Purchase still shows as successful; the revoked Access Record is what removes her access.
+
 ## Flagged ambiguities
 
 - "Leaderboard points" was used for both lifetime totals (legacy `/gamification/leaderboard` route) and period sums — resolved: rankings use **Period Score** only; **Lifetime Points** are never ranked in v1.
-- "Remove Pricing" was used to mean hiding the **Pricing Surface** — resolved: TBE keeps selling premium content and prices are unchanged; only the surface that presents plans goes away.
+- "Subscription" was used for every paid app (DSA Yatra, On-Campus, Prep Yatra). Resolved: only Prep Yatra is a **Subscription Product**; DSA Yatra and On-Campus are **One-Time Products** whose access lives in **Access Records**.
+- "Remove pricing" was used both for hiding the pricing pages and for taking the old time-limited Plans off sale. Resolved: taking a Plan off sale is **Retiring** it; "remove pricing" only ever means hiding the Pricing Surface, and selling continues.
+- "Lifetime" appears in **Lifetime Points** (gamification) and **Lifetime Access** (payments). The two are unrelated; always say which one you mean.

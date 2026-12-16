@@ -1,4 +1,8 @@
-import type { SiteSettingActor, SiteSettingKey } from "@tbe/types";
+import type {
+  SiteSettingActor,
+  SiteSettingKey,
+  SuccessStoryStatus,
+} from "@tbe/types";
 import type { Document, Schema, Types } from "mongoose";
 
 import type {
@@ -9,6 +13,7 @@ import type {
 } from "@/lib/constants";
 
 import type {
+  AccessRecordSource,
   APIMethodTypes,
   ApplicationStatusType,
   CertificateType,
@@ -24,6 +29,7 @@ import type {
   InterviewCategoryType,
   LeaderboardEnum,
   NotificationType,
+  PaymentFulfillmentStatusType,
   PaymentStatusType,
   PlatformUsageType,
   PriorityType,
@@ -448,7 +454,7 @@ export interface PaymentModel extends Document {
   productType: ProductType;
   orderId: string;
   paymentId?: string;
-  paymentLink: string;
+  paymentLink?: string;
   status: PaymentStatusType;
   gateway: string;
   appliedCoupon?: typeof Schema.Types.ObjectId;
@@ -456,6 +462,10 @@ export interface PaymentModel extends Document {
   /** Browser GA4 client/session ids captured at checkout for server-side `purchase`. */
   analyticsClientId?: string;
   analyticsSessionId?: string;
+  fulfillmentStatus?: PaymentFulfillmentStatusType;
+  fulfilledAt?: Date;
+  fulfillmentError?: string;
+  fulfillmentLockedUntil?: Date;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -492,12 +502,6 @@ export interface SubscriptionPlanModel extends Document {
   sortOrder: number;
   createdAt?: Date;
   updatedAt?: Date;
-}
-
-export interface WebhookEvent {
-  order_id: string;
-  payment_id?: string;
-  payment_status: "SUCCESS" | "FAILED";
 }
 
 export interface Video {
@@ -733,6 +737,15 @@ export interface PrepYatraSubscriptionModel extends Document {
   userId: Types.ObjectId;
   type: SubscriptionType;
   productType?: string;
+  orderId?: string;
+  planKey?: string;
+  source?: AccessRecordSource;
+  grandfatheredFromExpiry?: Date;
+  grantedBy?: string;
+  note?: string;
+  revokedAt?: Date;
+  revokedBy?: string;
+  revokeNote?: string;
   amount: number;
   duration: number;
   startDate: Date;
@@ -1198,31 +1211,12 @@ export interface AddPaymentToDBRequestPayloadProps {
   productType: string;
   amount: number;
   orderId: string;
-  paymentLink: string;
+  paymentLink?: string;
+  gateway?: string;
   appliedCoupon?: string;
   couponCode?: string;
   analyticsClientId?: string;
   analyticsSessionId?: string;
-}
-
-export interface BuildOrderPayloadProps {
-  orderId: string;
-  amount: number;
-  userId: string;
-  customerName: string;
-  customerEmail: string;
-}
-
-export interface UpdatePaymentStatusPayloadProps {
-  orderId: string;
-  paymentId: string | undefined;
-  status: "SUCCESS" | "FAILED";
-}
-
-export interface PrepYatraPaymentPayload extends AddPaymentToDBRequestPayloadProps {
-  subscriptionType: SubscriptionType;
-  subscriptionDuration: number;
-  expiresAt: Date;
 }
 
 export interface AddRecruiterToDBPayloadProps {
@@ -1548,6 +1542,22 @@ export interface ContributionDocumentModel extends Document {
   adminFeedback?: string;
   reviewedBy?: string;
   reviewedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Success Story Model (Hall of Fame)
+export interface SuccessStoryModel {
+  userId: Types.ObjectId;
+  name: string;
+  email: string;
+  photoUrl?: string | null;
+  title: string;
+  story: string;
+  link?: string | null;
+  status: SuccessStoryStatus;
+  reviewedBy?: string | null;
+  reviewedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

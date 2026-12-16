@@ -720,7 +720,7 @@ export const InterviewSheetWorkspace = ({
         onViewPlans={() => router.push(routes.oncampus.pricing)}
         onDismiss={() => setShowPaymentModal(false)}
         title="Unlock OnCampus Sheets"
-        description="Subscribe to OnCampus to access all interview sheets, questions, and detailed solutions."
+        description="Pay once for lifetime OnCampus access to all interview sheets, questions, and detailed solutions."
       />
     </Fragment>
   );

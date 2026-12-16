@@ -16,6 +16,7 @@
         "AGENTS_API_BASE",
         "AGENTS_API_BASE_DEV",
         "AGENTS_API_BASE_PROD",
+        "AGENTS_API_KEY",
         "NEXTAUTH_SECRET",
         "NEXTAUTH_URL",
         "NODE_ENV",
@@ -52,7 +53,9 @@
         "VITE_AGENTS_API_BASE",
         "NEXT_PUBLIC_PREPYATRA_BASE_URL",
         "MONGO_URI",
-        "SITE_URL"
+        "SITE_URL",
+        "NEXT_PHASE",
+        "GITHUB_API_TOKEN"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",

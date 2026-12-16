@@ -1228,7 +1228,9 @@ export interface RoadmapNode {
 }
 
 import type {
+  CodeContributor,
   PatternQuizResult,
+  PublicSuccessStory,
   StudyGuideConfig,
   StudyGuideDivider,
   StudyGuideModel,
@@ -1275,6 +1277,27 @@ export interface PatternQuizBannerProps {
   onStart?: () => void;
   className?: string;
   compact?: boolean;
+}
+
+// ================================
+// Hall of Fame
+// ================================
+
+export interface StorytellerAvatarProps {
+  name: string;
+  photoUrl?: string | null;
+  size?: "SM" | "MD";
+  className?: string;
+}
+
+export interface SuccessStoryCardProps {
+  story: PublicSuccessStory;
+}
+
+export interface CodeContributorsGridProps {
+  contributors: CodeContributor[];
+  /** How many show before "Show all". */
+  previewCount?: number;
 }
 
 // ── Site Search ──

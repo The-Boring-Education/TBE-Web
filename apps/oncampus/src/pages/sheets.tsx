@@ -69,6 +69,9 @@ import {
   useState,
 } from "react";
 
+const ONCAMPUS_DSA_UPSELL_DESCRIPTION =
+  "Pay once for lifetime OnCampus access to all DSA questions, solutions, and study guides.";
+
 /* -------------------------------------------------------------------------- */
 /* Topic UI Config matching Exact Lucide Icon Spec & Pastel Badges            */
 /* -------------------------------------------------------------------------- */
@@ -1113,6 +1116,8 @@ function SheetsClient() {
 
         <DsaUpsellModal
           open={showPayment}
+          title="Unlock OnCampus"
+          description={ONCAMPUS_DSA_UPSELL_DESCRIPTION}
           onViewPlans={() => router.push(routes.oncampus.pricing || "/pricing")}
           onDismiss={() => setShowPayment(false)}
         />
@@ -1263,6 +1268,8 @@ function SheetsClient() {
       {/* Freemium Upsell Modal */}
       <DsaUpsellModal
         open={showPayment}
+        title="Unlock OnCampus"
+        description={ONCAMPUS_DSA_UPSELL_DESCRIPTION}
         onViewPlans={() => router.push(routes.oncampus.pricing || "/pricing")}
         onDismiss={() => setShowPayment(false)}
       />

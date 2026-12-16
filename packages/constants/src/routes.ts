@@ -84,7 +84,7 @@ const routes = {
     pricing: "/pricing",
     baseUrl: "https://resumeyatra.theboringeducation.com",
   },
-  devRels: "https://devrel.theboringeducation.com/",
+  devRels: "https://contributor.theboringeducation.com/",
 
   certificate: "/certificate",
   contactUs: "/contact",
@@ -92,6 +92,8 @@ const routes = {
   termsAndConditions: "/terms-and-conditions",
   contribute: "/contribute",
   leaderboard: "/leaderboard",
+  hallOfFame: "/hall-of-fame",
+  hallOfFameShare: "/hall-of-fame/share",
   user: {
     profile: "/user/profile",
     dashboard: "/dashboard",
@@ -153,7 +155,6 @@ const routes = {
     interviewPrep: "/interview-prep",
     coreSubjects: "/interview-prep/core-subjects",
     dsaSheet: "/interview-prep/dsa-sheet",
-    dsaSync: "/interview-prep/dsa-sheet/sync",
     dsaQuestionNote: "/interview-prep/dsa-sheet/question/note",
     studyGuide: (topicId: string) =>
       `/interview-prep/dsa-sheet/study-guide?topic=${encodeURIComponent(topicId)}`,
@@ -240,6 +241,8 @@ const routes = {
     adminLeaderboard: "/admin/leaderboard",
     adminLeaderboardExclusion: "/admin/leaderboard/exclusion",
     closeLeaderboardPeriod: "/leaderboard/close-period",
+    hallOfFameStories: "/hall-of-fame/stories",
+    hallOfFameCodeContributors: "/hall-of-fame/code-contributors",
     siteSettings: "/site-settings",
     siteSearch: "/search",
   },

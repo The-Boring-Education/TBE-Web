@@ -141,9 +141,11 @@ const getAppSpecificSEOMeta = (
       [routes.dsayatra.pricing]: {
         title: "Pricing | DSAYatra",
         siteName: "DSAYatra",
-        description: "Choose a DSAYatra plan that suits your pace and goals.",
+        description:
+          "One-time payment, lifetime access to DSAYatra's problems, topic-wise sheets and revision tools.",
         url: routes.dsayatra.pricing,
-        keywords: "DSAYatra Pricing, DSA Plans, Interview Prep Plans",
+        keywords:
+          "DSAYatra Pricing, DSA Lifetime Access, One-Time Payment, Interview Prep",
         ...seoCommonMeta,
         image: appConfig.defaultImage || seoCommonMeta.image,
       },
@@ -703,6 +705,26 @@ const getPlatformSEOMeta = (
       keywords:
         "Open Source, Contribute, GitHub, Programming Projects, The Boring Education, Real-world Projects, College Students, Working Professionals, Developer Community, Career Growth, Skill Enhancement",
       ...seoCommonMeta,
+    },
+    [`${routes.hallOfFame}`]: {
+      title: "Hall of Fame | The Boring Education",
+      siteName: "TBE Hall of Fame",
+      description:
+        "Success Stories from TBE learners and the people building TBE in the open.",
+      url: routes.hallOfFame,
+      keywords:
+        "Hall of Fame, Success Stories, Placements, Internships, Open Source, Code Contributors, The Boring Education",
+      ...seoCommonMeta,
+    },
+    [`${routes.hallOfFameShare}`]: {
+      title: "Share your Success Story | The Boring Education",
+      siteName: "TBE Hall of Fame",
+      description:
+        "Share your Success Story on The Boring Education Hall of Fame.",
+      url: routes.hallOfFameShare,
+      keywords: "Hall of Fame, Success Story, The Boring Education",
+      ...seoCommonMeta,
+      robots: "noindex, nofollow",
     },
   };
 
