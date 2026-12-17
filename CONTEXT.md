@@ -199,8 +199,34 @@ An Analytics Event sent by the API through the GA4 Measurement Protocol rather t
 ### Site control
 
 **Site Setting**:
-An admin-controlled, per-environment switch that changes what every learner sees within minutes and without a release (e.g. Site Search on/off, Pricing Surface on/off). A Site Setting nobody has set keeps today's behaviour.
+An admin-controlled, per-environment switch that changes what every learner sees within minutes and without a release (e.g. Site Search on/off, Pricing Surface on/off, Referral System on/off). A Site Setting nobody has set keeps today's behaviour.
 _Avoid_: Feature flag (TBE does not target individual learners or run experiments with it), env var, config
+
+### Referrals
+
+**Referral Code**:
+An auto-generated, short, non-PII code (e.g. `TBE-7K2M`, using an ambiguity-free alphabet and never derived from `userName`) uniquely identifying a learner as a **Referrer**.
+_Avoid_: Invite username, promo code
+
+**Referral Link**:
+A Platform URL carrying `?ref=<Referral Code>` that records **Referral Attribution** for a prospective learner.
+_Avoid_: Affiliate link
+
+**Referral Attribution**:
+The pairing between an invited learner (**Referee**) and a **Referrer**, captured from a Referral Link (stored for 30 days and forwarded into onboarding) or entered manually during onboarding. Locks permanently once onboarding completes (`isOnboarded: true`).
+_Avoid_: Invite claim
+
+**Joined Referral**:
+Stage 1 of a referral, created when the Referee completes signup and onboarding (`isOnboarded: true`). Grants zero points to the Referrer.
+_Avoid_: Converted referral (conversion requires a Learning Action)
+
+**Successful Referral**:
+Stage 2 of a referral, reached atomically at most once when a Joined Referee completes their first qualifying **Learning Action**. Grants **20 Lifetime Points** (`REFER`) to the Referrer and never reverses.
+_Avoid_: Paid referral, rewarded signup
+
+**Referral Overview**:
+The read-only Admin page showing referral totals, Joined-to-Successful conversion, recent referrals, and suspicious-activity signals alongside the `referralSystem` **Site Setting**.
+_Avoid_: Referral payouts (v1 has no payouts or coupons)
 
 ## Relationships
 
@@ -213,6 +239,8 @@ _Avoid_: Feature flag (TBE does not target individual learners or run experiment
 - DSA Yatra and On-Campus never unlock each other. On-Campus Product Access also unlocks premium interview sheets.
 - A learner has many **Success Stories**; only those approved in **Story Review** are on the **Hall of Fame**.
 - **Site Search** returns **Search Entries**; a Search Entry for a chapter or question points at exactly one piece of content that contains it.
+- A learner (**Referrer**) has at most one **Referral Code**; a **Referee** has at most one **Referral Attribution** (`Joined Referral`), locked permanently when onboarding completes.
+- A **Joined Referral** becomes a **Successful Referral** at most once on the Referee's first **Learning Action**, adding **20 Lifetime Points** (`REFER`) without changing any **Period Score**.
 
 ## Example dialogue
 
@@ -226,9 +254,13 @@ _Avoid_: Feature flag (TBE does not target individual learners or run experiment
 > **Dev:** And if she asks for a refund?
 > **Domain expert:** We refund her in Cashfree, then Revoke with the refund reference. Her Purchase still shows as successful; the revoked Access Record is what removes her access.
 
+> **Dev:** Aman invited three friends who signed up and finished onboarding — why didn't his Weekly Leaderboard score go up by 60?
+> **Domain expert:** Two reasons. First, onboarding creates **Joined Referrals** (0 points) — points wait until a friend completes their first **Learning Action** (**Successful Referral**). Second, `REFER` is an **Engagement Action**, so its 20 points add to **Lifetime Points** only, never a **Period Score**.
+
 ## Flagged ambiguities
 
 - "Leaderboard points" was used for both lifetime totals (legacy `/gamification/leaderboard` route) and period sums — resolved: rankings use **Period Score** only; **Lifetime Points** are never ranked in v1.
 - "Subscription" was used for every paid app (DSA Yatra, On-Campus, Prep Yatra). Resolved: only Prep Yatra is a **Subscription Product**; DSA Yatra and On-Campus are **One-Time Products** whose access lives in **Access Records**.
 - "Remove pricing" was used both for hiding the pricing pages and for taking the old time-limited Plans off sale. Resolved: taking a Plan off sale is **Retiring** it; "remove pricing" only ever means hiding the Pricing Surface, and selling continues.
 - "Lifetime" appears in **Lifetime Points** (gamification) and **Lifetime Access** (payments). The two are unrelated; always say which one you mean.
+- "Referral" can mean signup only or rewarded conversion — resolved: Stage 1 at onboarding completion is a **Joined Referral** (`0` points); Stage 2 on the Referee's first Learning Action is a **Successful Referral** (`20` Lifetime Points, irreversible).
