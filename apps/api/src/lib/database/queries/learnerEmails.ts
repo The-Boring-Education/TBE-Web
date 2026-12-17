@@ -11,6 +11,7 @@ import { logger } from "@/lib/utils/logger";
 
 import LearnerEmailDelivery from "../models/LearnerEmailDelivery";
 import Course from "../models/Shiksha/Course";
+import UserCourse from "../models/Shiksha/UserCourse";
 import User from "../models/User";
 
 type QueryResult<T> = { data?: T; error?: string };
@@ -81,6 +82,44 @@ export const getCourseNameAndSlugFromDB = async (
       error: errorMessage(error),
     });
     return { error: "Failed to load course" };
+  }
+};
+
+/**
+ * True only when the learner has ticked every chapter the course has. UserCourse.isCompleted
+ * isn't enough: legacy enrollments start with no chapter rows, so one tick marks them complete.
+ */
+export const hasFinishedEveryCourseChapterInDB = async (
+  userId: string,
+  courseId: string,
+): Promise<QueryResult<boolean>> => {
+  try {
+    if (
+      !mongoose.isValidObjectId(userId) ||
+      !mongoose.isValidObjectId(courseId)
+    )
+      return { data: false };
+    const [course, userCourse] = await Promise.all([
+      Course.findById(courseId).select({ "chapters._id": 1 }).lean(),
+      UserCourse.findOne({ userId, courseId }).select({ chapters: 1 }).lean(),
+    ]);
+    const chapterIds = (course?.chapters || []).map((chapter) =>
+      String(chapter._id),
+    );
+    if (!userCourse || chapterIds.length === 0) return { data: false };
+    const completed = new Set(
+      (userCourse.chapters || [])
+        .filter((chapter) => chapter.isCompleted)
+        .map((chapter) => String(chapter.chapterId)),
+    );
+    return { data: chapterIds.every((id) => completed.has(id)) };
+  } catch (error) {
+    logger.error("DB: hasFinishedEveryCourseChapterInDB failed", {
+      userId,
+      courseId,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to load course progress" };
   }
 };
 

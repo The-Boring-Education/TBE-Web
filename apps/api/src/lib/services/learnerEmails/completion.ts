@@ -1,4 +1,7 @@
-import { getCourseNameAndSlugFromDB } from "@/lib/database/queries/learnerEmails";
+import {
+  getCourseNameAndSlugFromDB,
+  hasFinishedEveryCourseChapterInDB,
+} from "@/lib/database/queries/learnerEmails";
 import type { LearnerEmailOutcome } from "@/lib/interfaces";
 import { logger } from "@/lib/utils/logger";
 
@@ -13,6 +16,18 @@ export const notifyCourseCompleted = async (
   courseId: string,
 ): Promise<LearnerEmailOutcome | null> => {
   try {
+    const { data: finished, error: progressError } =
+      await hasFinishedEveryCourseChapterInDB(userId, courseId);
+    if (progressError || !finished) {
+      if (progressError) {
+        logger.warn("Completion email: could not check course progress", {
+          userId,
+          courseId,
+          error: progressError,
+        });
+      }
+      return null;
+    }
     const { data: course, error } = await getCourseNameAndSlugFromDB(courseId);
     if (error || !course) {
       logger.warn("Completion email: course not found", {

@@ -158,13 +158,15 @@ describe("Learner Emails: Completion Email for a course (integration)", () => {
       name: "Priya Sharma",
       email: "priya@example.com",
     });
+    const chapters = CHAPTERS.map((_id) => ({ _id, name: "Chapter" }));
     await Course.collection.insertMany([
       {
         _id: COURSE_ID,
         name: "DSA <script>Basics</script>",
         slug: "dsa-basics",
+        chapters,
       },
-      { _id: OTHER_COURSE_ID, name: "Git", slug: "git" },
+      { _id: OTHER_COURSE_ID, name: "Git", slug: "git", chapters },
     ]);
     await UserCourse.collection.insertMany(
       [COURSE_ID, OTHER_COURSE_ID].map((courseId) => ({
@@ -233,6 +235,21 @@ describe("Learner Emails: Completion Email for a course (integration)", () => {
         status: "FAILED",
         failure: { reason: "REJECTED", message: "quota" },
       });
+    });
+
+    it("waits for every course chapter on a legacy enrollment with no chapter rows", async () => {
+      await UserCourse.collection.updateOne(
+        { userId: PRIYA_ID, courseId: COURSE_ID },
+        { $set: { chapters: [] } },
+      );
+
+      const first = await toggle(CHAPTERS[0], true);
+      expect(first._getStatusCode()).toBe(200);
+      expect(mockSendEmail).not.toHaveBeenCalled();
+      expect(await LearnerEmailDelivery.countDocuments()).toBe(0);
+
+      await toggle(CHAPTERS[1], true);
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
     });
 
     it("never backfills a course finished while the switch was off", async () => {
