@@ -3,8 +3,15 @@ import type { AnalyticsItem, AnalyticsParamValue } from "./events";
 /** GA4 truncates event param values beyond 100 characters. */
 export const MAX_PARAM_LENGTH = 100;
 
-const truncate = (value: string): string =>
-  value.length <= MAX_PARAM_LENGTH ? value : value.slice(0, MAX_PARAM_LENGTH);
+/** GA4's own page params allow longer values; cutting page_location at 100 loses utm_* params. */
+const PAGE_PARAM_MAX_LENGTH = new Map<string, number>([
+  ["page_location", 1000],
+  ["page_referrer", 420],
+  ["page_title", 300],
+]);
+
+const truncate = (value: string, max = MAX_PARAM_LENGTH): string =>
+  value.length <= max ? value : value.slice(0, max);
 
 const sanitizeItem = (item: AnalyticsItem): AnalyticsItem => {
   const out: Record<string, string | number> = {};
@@ -31,7 +38,8 @@ export const sanitizeParams = (
       out.items = (value as AnalyticsItem[]).map(sanitizeItem);
       continue;
     }
-    if (typeof value === "string") out[key] = truncate(value);
+    if (typeof value === "string")
+      out[key] = truncate(value, PAGE_PARAM_MAX_LENGTH.get(key));
     else if (typeof value === "number") {
       if (Number.isFinite(value)) out[key] = value;
     } else if (typeof value === "boolean") out[key] = value;

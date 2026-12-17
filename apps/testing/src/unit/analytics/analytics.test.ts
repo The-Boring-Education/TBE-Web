@@ -107,6 +107,19 @@ describe("@tbe/analytics client", () => {
     expect(pageViews[0]?.[2].page_location).not.toContain("secret-code");
   });
 
+  it("keeps the full page_location so campaign params past 100 characters reach GA", () => {
+    window.gtag = gtag;
+    const url =
+      "/shiksha/system-design-for-beginners?utm_source=instagram&utm_medium=reel&utm_campaign=december-launch-week";
+    trackPageView(url);
+
+    const params = gtag.mock.calls.find(
+      ([, name]) => name === "page_view",
+    )?.[2];
+    expect(params.page_location).toBe(`${window.location.origin}${url}`);
+    expect(params.page_location).toContain("utm_campaign=december-launch-week");
+  });
+
   it("sets the GA User-ID with `set`, never `config` (which would send a page_view)", () => {
     window.gtag = gtag;
     identifyUser("user-9");
