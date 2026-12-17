@@ -16,6 +16,7 @@
         "AGENTS_API_BASE",
         "AGENTS_API_BASE_DEV",
         "AGENTS_API_BASE_PROD",
+        "AGENTS_API_KEY",
         "NEXTAUTH_SECRET",
         "NEXTAUTH_URL",
         "NODE_ENV",

@@ -2,7 +2,13 @@ import type { NextApiRequest, NextApiResponse } from "next";
 
 import { apiStatusCodes } from "@/lib/constants";
 // Import all product models
-import { Course, InterviewSheet, Project, Webinar } from "@/lib/database";
+import {
+  Course,
+  getSellableOneTimePlansFromDB,
+  InterviewSheet,
+  Project,
+  Webinar,
+} from "@/lib/database";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
 import { withApiHandler } from "@/middleware/requestLogger";
@@ -21,6 +27,20 @@ interface ProductsResponse {
   courses: ProductInfo[];
   projects: ProductInfo[];
   webinars: ProductInfo[];
+  /** Sellable DSA Yatra and On-Campus plans; `_id` is the plan key coupons match. */
+  plans: ProductInfo[];
+}
+
+const PLAN_PRODUCT_NAMES: Record<string, string> = {
+  DSA_YATRA: "DSA Yatra",
+  ONCAMPUS: "On-Campus",
+};
+
+interface SellablePlan {
+  productType: string;
+  planKey: string;
+  displayName?: string;
+  amountInr: number;
 }
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
@@ -44,23 +64,27 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 const handleGetProducts = async (res: NextApiResponse) => {
   try {
     // Fetch all product types in parallel
-    const [interviewSheets, courses, projects, webinars] = await Promise.all([
-      // Interview Sheets - only premium ones can have coupons
-      InterviewSheet.find({ isPremium: true })
-        .select("_id name price isPremium isActive")
-        .lean(),
+    const [interviewSheets, courses, projects, webinars, sellablePlans] =
+      await Promise.all([
+        // Interview Sheets - only premium ones can have coupons
+        InterviewSheet.find({ isPremium: true })
+          .select("_id name price isPremium isActive")
+          .lean(),
 
-      // Courses - only premium ones can have coupons
-      Course.find({ isPremium: true })
-        .select("_id name price isPremium")
-        .lean(),
+        // Courses - only premium ones can have coupons
+        Course.find({ isPremium: true })
+          .select("_id name price isPremium")
+          .lean(),
 
-      // Projects - all projects can have coupons (assuming they can be premium)
-      Project.find({ isActive: true }).select("_id name isActive").lean(),
+        // Projects - all projects can have coupons (assuming they can be premium)
+        Project.find({ isActive: true }).select("_id name isActive").lean(),
 
-      // Webinars - all webinars can have coupons
-      Webinar.find({}).select("_id name").lean(),
-    ]);
+        // Webinars - all webinars can have coupons
+        Webinar.find({}).select("_id name").lean(),
+
+        getSellableOneTimePlansFromDB(),
+      ]);
+    if (sellablePlans.error) throw new Error(sellablePlans.error);
 
     const productsResponse: ProductsResponse = {
       interviewSheets: interviewSheets.map((sheet) => ({
@@ -92,6 +116,16 @@ const handleGetProducts = async (res: NextApiResponse) => {
         _id: webinar._id.toString(),
         name: webinar.name,
         type: "GENERAL", // Webinars fall under general category
+        isActive: true,
+      })),
+
+      plans: (sellablePlans.data as SellablePlan[]).map((plan) => ({
+        _id: plan.planKey,
+        name: `${PLAN_PRODUCT_NAMES[plan.productType] ?? plan.productType} · ${
+          plan.displayName || plan.planKey
+        }`,
+        type: plan.productType,
+        price: plan.amountInr,
         isActive: true,
       })),
     };

@@ -4,6 +4,7 @@ import { submitAnswerInDB } from "@/lib/database";
 import { QuizSession } from "@/lib/database";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
+import { isOwnerOrAdmin, withUserAuth } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
 
 interface SubmitAnswerBody {
@@ -65,6 +66,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   try {
+    const owner = await QuizSession.findById(sessionId).lean();
+    if (!owner || !(await isOwnerOrAdmin(req, String(owner.userId)))) {
+      return res
+        .status(404)
+        .json(sendAPIResponse({ status: false, message: "Session not found" }));
+    }
+
     // Submit the answer
     const { data: result, error } = await submitAnswerInDB({
       sessionId,
@@ -138,4 +146,4 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 }
 
-export default withApiHandler(handler);
+export default withApiHandler(withUserAuth(handler));
