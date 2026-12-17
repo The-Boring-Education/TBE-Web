@@ -1,5 +1,6 @@
 "use client";
 
+import { ANALYTICS_EVENTS } from "@tbe/analytics";
 import type { FeedbackType } from "@tbe/constants";
 import { useGamifiedAction } from "@tbe/gamification";
 import { useContentFeedback } from "@tbe/hooks";
@@ -157,12 +158,14 @@ const ContentFeedbackWidget = ({
         await gamifiedAction.triggerGamifiedAction({
           gamificationAction: "FEEDBACK_SUBMIT",
           analytics: {
-            action: "FEEDBACK_SUBMITTED",
-            category: "ContentFeedback",
-            label: contentType,
+            event: ANALYTICS_EVENTS.FEEDBACK_SUBMIT,
+            params: {
+              content_type: contentType,
+              content_id: contentId,
+              source: "content_feedback_widget",
+            },
           },
           customMessage: "Thanks for your feedback! 🎉",
-          metadata: { contentType, contentId },
         });
       }
 

@@ -130,4 +130,28 @@ describe("POST /api/v1/payment/create-order", () => {
     expect(res._getStatusCode()).toBe(status);
     expect(JSON.parse(res._getData()).status).toBe(false);
   });
+
+  it("forwards browser GA client/session ids to startCheckout", async () => {
+    mockStartCheckout.mockResolvedValue({
+      ok: true,
+      free: false,
+      orderId: "order_ga",
+      amount: 299,
+      paymentSessionId: "session_ga",
+      paymentLink: "https://pay.test/ga",
+    });
+    const analytics = { clientId: "1234.5678", sessionId: "9876" };
+    const { req, res } = post({ ...validBody, analytics }, bearerFor(USER));
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(mockStartCheckout).toHaveBeenCalledWith({
+      userId: USER,
+      productType: "INTERVIEW_SHEET",
+      productId: "sheet_1",
+      couponCode: undefined,
+      customer: { name: "Priya", email: "priya@example.com" },
+      analytics,
+    });
+  });
 });

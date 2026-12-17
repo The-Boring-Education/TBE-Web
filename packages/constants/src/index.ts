@@ -1,4 +1,3 @@
-export * from "./analyticsEvents";
 export * from "./apps";
 export * from "./campusPrep";
 export * from "./challenges";
@@ -18,8 +17,6 @@ export {
   cohorts,
   COUNTRY_CODES,
   favicons,
-  googleAnalyticsScript,
-  gtag,
   imageMeta,
   IN_DEV_PAGES,
   isDevelopmentEnv,

@@ -59,6 +59,12 @@ const PaymentSchema: Schema<PaymentModel> = new Schema(
       type: String,
       default: null,
     },
+    analyticsClientId: {
+      type: String,
+    },
+    analyticsSessionId: {
+      type: String,
+    },
     /**
      * Set to PENDING by the same atomic update that marks the payment SUCCESS, so
      * enrollment runs once per order and is retried after a failure. Payments that

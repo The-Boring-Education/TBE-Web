@@ -15,6 +15,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@tbe/analytics": "workspace:*",
     "@tbe/constants": "workspace:*",
     "@tbe/interface": "workspace:*",
     "@tbe/types": "workspace:*",

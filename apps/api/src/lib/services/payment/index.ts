@@ -30,4 +30,5 @@ export {
   settleOrder,
   startCheckout,
 } from "./orders";
+export { readPaymentAnalyticsIds, trackPurchase } from "./purchaseAnalytics";
 export { resolveAuthoritativeOrderAmount } from "./resolveOrderAmount";

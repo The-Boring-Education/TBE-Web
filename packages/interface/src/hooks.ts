@@ -1,9 +1,3 @@
-import type {
-  AnalyticsCategory,
-  AnalyticsLabel,
-  LegacyAnalyticsAction,
-} from "@tbe/constants";
-
 import type { NotificationModel } from ".";
 
 export interface User {
@@ -21,13 +15,6 @@ export interface UseUserReturnType {
   isOnboarded: boolean;
   updateSession: () => Promise<any>;
 }
-
-export type TrackEventProps = {
-  action: LegacyAnalyticsAction;
-  category: AnalyticsCategory;
-  label?: AnalyticsLabel;
-  value?: unknown;
-};
 
 export interface useFeedbackProps {
   type: string;

@@ -1,3 +1,4 @@
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import {
   Button,
   DifficultyGroupedList,
@@ -18,12 +19,7 @@ import {
 } from "@tbe/components";
 import { routes } from "@tbe/constants";
 import { useGamificationFeedback, useGamifiedAction } from "@tbe/gamification";
-import {
-  useAnalytics,
-  usePaymentAccess,
-  useQuestionStarred,
-  useUser,
-} from "@tbe/hooks";
+import { usePaymentAccess, useQuestionStarred, useUser } from "@tbe/hooks";
 import type { SheetPageProps } from "@tbe/interface";
 import { queryKeys, useMutation, useQueryClient } from "@tbe/query";
 import { getSheetPageProps, sendRequest } from "@tbe/utils";
@@ -62,7 +58,6 @@ const DSASheetPage = ({ sheet, meta, slug, seoMeta }: SheetPageProps) => {
       sendRequest(params),
   });
   const { user } = useUser();
-  const { trackEvent } = useAnalytics();
   const gamifiedAction = useGamifiedAction();
   const queryClient = useQueryClient();
   const { celebrate } = useGamificationFeedback();
@@ -136,17 +131,16 @@ const DSASheetPage = ({ sheet, meta, slug, seoMeta }: SheetPageProps) => {
       gamifiedAction.triggerGamifiedAction({
         gamificationAction: "COMPLETE_INTERVIEW_SHEET",
         analytics: {
-          action: "INTERVIEW_SHEET_COMPLETE",
-          category: "Achievement",
-          label: "DSA Sheet Completed",
+          event: ANALYTICS_EVENTS.INTERVIEW_SHEET_COMPLETE,
+          params: {
+            sheet_id: sheet._id,
+            sheet_name: sheet.name,
+            total_questions: questions.length,
+            source: "oncampus_dsa_prep",
+          },
         },
         celebrationType: "achievement",
         customMessage: "DSA sheet completed! You're ready!",
-        metadata: {
-          sheetId: sheet._id,
-          sheetName: sheet.name,
-          totalQuestions: questions.length,
-        },
       });
     }
 
@@ -202,16 +196,11 @@ const DSASheetPage = ({ sheet, meta, slug, seoMeta }: SheetPageProps) => {
           celebrate(response?.gamification, {
             message: "DSA question solved! Great work!",
           });
-          trackEvent({
-            action: "QUESTION_COMPLETE",
-            category: "Learning",
-            label: "DSA Question Solved",
-            value: {
-              userId: user?.id,
-              sheetId: sheet._id,
-              questionId: currentQuestionId,
-              sheetName: sheet.name,
-            },
+          trackEvent(ANALYTICS_EVENTS.QUESTION_COMPLETE, {
+            sheet_id: sheet._id,
+            sheet_name: sheet.name,
+            question_id: currentQuestionId,
+            source: "oncampus_dsa_prep",
           });
         } else {
           await queryClient.invalidateQueries({
@@ -220,15 +209,10 @@ const DSASheetPage = ({ sheet, meta, slug, seoMeta }: SheetPageProps) => {
           await queryClient.invalidateQueries({
             queryKey: ["gamification"],
           });
-          trackEvent({
-            action: "DSA_SHEET_PROGRESS",
-            category: "DSASheet",
-            label: "DSA Sheet Progress",
-            value: {
-              userId: user?.id,
-              sheetId: sheet._id,
-              questionId: currentQuestionId,
-            },
+          trackEvent(ANALYTICS_EVENTS.QUESTION_UNCOMPLETE, {
+            sheet_id: sheet._id,
+            question_id: currentQuestionId,
+            source: "oncampus_dsa_prep",
           });
         }
 

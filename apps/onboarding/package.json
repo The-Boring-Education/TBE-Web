@@ -13,6 +13,7 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
+    "@tbe/analytics": "workspace:*",
     "@tbe/config": "workspace:*",
     "@tbe/hooks": "workspace:*",
     "@tbe/query": "workspace:*",
