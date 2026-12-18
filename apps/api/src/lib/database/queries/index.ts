@@ -27,6 +27,7 @@ export * from "./pointLedger";
 export * from "./prepyatra";
 export * from "./project";
 export * from "./quiz";
+export * from "./referral";
 export * from "./search";
 export * from "./shiksha";
 export * from "./siteSetting";
