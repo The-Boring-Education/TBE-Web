@@ -1,6 +1,6 @@
 # The Boring Education
 
-How TBE rewards learners for learning, how that effort is ranked so learners stay motivated, how learners find what to learn across every TBE app, and how learners' real-world wins are celebrated so others get inspired.
+How TBE rewards learners for learning, how that effort is ranked so learners stay motivated, how learners find what to learn across every TBE app and what to learn next, and how learners' real-world wins are celebrated so others get inspired.
 
 ## Language
 
@@ -173,6 +173,32 @@ _Avoid_: Document, record, hit
 A Search Entry that takes the learner to an app or page (e.g. DSA Yatra, Leaderboard, Webinars) rather than to content.
 _Avoid_: Quick link, nav link
 
+### Content Discovery
+
+**Content Discovery**:
+How TBE asks a learner what they want and then shows them content that fits, in the order to take it. It complements **Site Search**: search answers "where is X?", discovery answers "what should I do next?".
+_Avoid_: Personalization (the old, unused localStorage quiz), recommendations engine
+
+**Discovery Answers**:
+A learner's saved answers to the discovery questions: **Discovery Goal**, area, level and time per week. They are stored on the learner's account. Values pre-filled from onboarding are only defaults until the learner confirms or skips.
+_Avoid_: Preferences (Prep Yatra's interview-category settings), interests (`UserInterest` is product sign-up interest), quiz (quizzes are Learning Items)
+
+**Discovery Goal**:
+What the learner wants right now: crack a job or placement, learn a new skill, get good at DSA, build projects, or not sure yet. It decides which **Discovery Rules** apply.
+_Avoid_: Goal on its own (Prep Yatra's `goal` is a preparation timeline)
+
+**Discovery Rules**:
+The ordered steps, kept in code, that turn a Discovery Goal into a sequence of content kinds and topics.
+_Avoid_: Algorithm, model
+
+**Recommendation**:
+One piece of content (a **Search Entry** that is a course, project, interview sheet, quiz, DSA visualizer, webinar, resource or Shortcut) chosen for a learner from their Discovery Answers, with its position and the reason it was chosen. Never a chapter or a single question, and never something the learner has enrolled in or finished.
+_Avoid_: Suggestion, pick
+
+**For You**:
+The ordered list of a learner's Recommendations, shown as the "Recommended for you" rail on `/learn`.
+_Avoid_: Feed, Explore (the full catalog tab)
+
 ### Selling
 
 **Pricing Surface**:
@@ -213,6 +239,7 @@ _Avoid_: Feature flag (TBE does not target individual learners or run experiment
 - DSA Yatra and On-Campus never unlock each other. On-Campus Product Access also unlocks premium interview sheets.
 - A learner has many **Success Stories**; only those approved in **Story Review** are on the **Hall of Fame**.
 - **Site Search** returns **Search Entries**; a Search Entry for a chapter or question points at exactly one piece of content that contains it.
+- A learner has at most one set of **Discovery Answers**; together with **Discovery Rules** they produce the learner's **For You** list, whose **Recommendations** are all **Search Entries**.
 
 ## Example dialogue
 
@@ -232,3 +259,4 @@ _Avoid_: Feature flag (TBE does not target individual learners or run experiment
 - "Subscription" was used for every paid app (DSA Yatra, On-Campus, Prep Yatra). Resolved: only Prep Yatra is a **Subscription Product**; DSA Yatra and On-Campus are **One-Time Products** whose access lives in **Access Records**.
 - "Remove pricing" was used both for hiding the pricing pages and for taking the old time-limited Plans off sale. Resolved: taking a Plan off sale is **Retiring** it; "remove pricing" only ever means hiding the Pricing Surface, and selling continues.
 - "Lifetime" appears in **Lifetime Points** (gamification) and **Lifetime Access** (payments). The two are unrelated; always say which one you mean.
+- "Personalization" was used for the `/learn` quiz whose answers only lived in `localStorage` and changed nothing. Resolved: what a learner tells TBE are **Discovery Answers**; what TBE shows back is their **For You** list of **Recommendations**.
