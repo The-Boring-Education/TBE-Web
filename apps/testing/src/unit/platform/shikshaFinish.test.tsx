@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@tbe/components", async () => ({
+  CourseOffer: () => null,
   CertificateContent: (
     await import("../../../../../packages/components/src/common/Certificate/CertificateContent")
   ).default,
