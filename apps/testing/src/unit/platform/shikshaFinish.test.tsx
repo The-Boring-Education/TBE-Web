@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import type {
   CoursePageProps,
   ExtendedCourseChapterModel,
@@ -173,6 +176,25 @@ describe("Shiksha finish and resume", () => {
     expect(mocks.award).toHaveBeenCalledWith(
       expect.objectContaining({ gamificationAction: "SOCIAL_SHARE" }),
     );
+  });
+
+  it("scales the certificate text to the small preview instead of the viewport", () => {
+    finish();
+    const preview = screen.getByText("Priya").closest(".certificate-preview");
+    expect(preview).not.toBeNull();
+    const css = readFileSync(
+      resolve(__dirname, "../../../../platform/src/styles/globals.css"),
+      "utf8",
+    ).replace(/\s+/g, " ");
+    expect(css).toMatch(
+      /\.certificate-preview \{[^}]*container-type: inline-size/,
+    );
+    for (const layer of ["userName", "coursename", "date"])
+      expect(css).toMatch(
+        new RegExp(
+          `\\.certificate-preview \\.certificate-${layer}[^{]*\\{[^}]*font-size: [\\d.]+cqw`,
+        ),
+      );
   });
 
   it("keeps the achievement but disables motion for reduced motion", () => {
