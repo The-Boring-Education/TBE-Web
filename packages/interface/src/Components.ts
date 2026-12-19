@@ -107,6 +107,7 @@ export interface DelegatedInteractiveAnalyticsProps {
 }
 
 export interface LinkProps extends DelegatedInteractiveAnalyticsProps {
+  "aria-label"?: string;
   children?: ReactNode;
   className?: string;
   href: string;

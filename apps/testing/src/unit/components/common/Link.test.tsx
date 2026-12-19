@@ -1,11 +1,20 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
 import { Link } from "@tbe/components";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 // Mock next/link
 vi.mock("next/link", () => ({
-  default: ({ children, href, className, target, scroll, onClick }: any) => (
+  default: ({
+    children,
+    href,
+    className,
+    target,
+    scroll,
+    onClick,
+    "aria-label": label,
+  }: React.ComponentProps<"a"> & { scroll?: boolean }) => (
     <a
+      aria-label={label}
       href={href}
       className={className}
       target={target}
@@ -33,6 +42,18 @@ describe("Link Component", () => {
   });
 
   describe("Props", () => {
+    it("exposes the accessible name of an icon-only footer link", () => {
+      render(
+        <Link href="/community" aria-label="Community">
+          <svg aria-hidden="true" />
+        </Link>,
+      );
+      expect(screen.getByRole("link", { name: "Community" })).toHaveAttribute(
+        "href",
+        "/community",
+      );
+    });
+
     it("should apply custom className", () => {
       render(
         <Link href="/test" className="custom-class">
@@ -111,7 +132,7 @@ describe("Link Component", () => {
 
     it("should not apply disabled class when active is true", () => {
       render(
-        <Link href="/test" active={true}>
+        <Link href="/test" active>
           Active Link
         </Link>,
       );
