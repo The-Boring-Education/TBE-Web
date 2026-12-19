@@ -1,14 +1,15 @@
 import { ANALYTICS_EVENTS, trackEvent } from '@tbe/analytics';
 import {
+  CourseOffer,
   LandingActions,
   LandingCurriculum,
   LandingHero,
-  CourseOffer,
-  useCurrentOffer,
+  LandingProjects,
   LandingReveal,
   LandingRoot,
   LandingStory,
   SEO,
+  useCurrentOffer,
   useTrackEnrollment,
 } from '@tbe/components';
 import { buildLandingView, routes } from '@tbe/constants';
@@ -185,6 +186,8 @@ const CourseLandingPage = ({
                   <LandingStory id={id} landing={course.landing ?? {}} />
                 </LandingReveal>
               );
+            case 'build':
+              return <LandingProjects key={id} projects={view.projects} />;
             case 'curriculum':
               return (
                 <LandingReveal key={id}>

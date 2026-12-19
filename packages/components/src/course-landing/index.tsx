@@ -5,6 +5,7 @@ import type {
   LandingHeroProps,
   LandingImageProps,
   LandingOfferProps,
+  LandingProjectsProps,
   LandingRootProps,
   LandingStatProps,
   LandingStoryProps,
@@ -60,6 +61,41 @@ export const PERSONA_ICONS = {
 const card = "min-w-0 rounded-2xl bg-[var(--course-surface)] p-6";
 const grid = "grid gap-4 md:grid-cols-2";
 const heading = "mb-5 text-2xl font-bold sm:text-3xl";
+
+export function LandingProjects({ projects }: LandingProjectsProps) {
+  if (!projects.length) return null;
+  return (
+    <section aria-labelledby="landing-build">
+      <h2 id="landing-build" className={heading}>
+        What you&apos;ll build
+      </h2>
+      <p className="mb-5 text-lg text-[color:var(--course-muted)]">
+        Build {projects.length} {projects.length === 1 ? "project" : "projects"}{" "}
+        you can show on GitHub
+      </p>
+      <div className={grid}>
+        {projects.map((project) => (
+          <LandingReveal key={project._id}>
+            <article className={`${card} h-full`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-[color:var(--course-accent)]">
+                  {project.afterChapter
+                    ? `After chapter ${project.afterChapter}`
+                    : "Before chapter 1"}
+                </span>
+                <span className="rounded-full bg-[var(--course-bg)] px-3 py-1 text-sm">
+                  {project.isOptional ? "Optional" : "Required"}
+                </span>
+              </div>
+              <h3 className="my-3 text-xl font-bold">{project.title}</h3>
+              {project.durationMinutes && <p>{project.durationMinutes} min</p>}
+            </article>
+          </LandingReveal>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export function LandingStatCard({ stat }: LandingStatProps) {
   const ref = useRef<HTMLElement>(null);

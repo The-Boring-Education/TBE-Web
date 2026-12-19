@@ -11,6 +11,7 @@ import {
   LandingActions,
   LandingCurriculum,
   LandingHero,
+  LandingProjects,
   LandingRoot,
 } from "../../../../../packages/components/src/course-landing";
 
@@ -37,6 +38,66 @@ const course: LandingCourse = {
     lockedStepIds: ["first"],
   },
 };
+
+describe("What you'll build", () => {
+  const project = {
+    _id: "p1",
+    name: "Task board",
+    type: "MINI_PROJECT" as const,
+    durationMinutes: 30,
+    content: "private brief",
+  };
+  const view = buildLandingView({
+    ...course,
+    landing: {
+      who: {
+        personas: [
+          { icon: "User", title: "New developer", description: "First job" },
+        ],
+      },
+    },
+    chapters: [
+      ...course.chapters,
+      project,
+      { ...project, _id: "p2", name: "Timer", isOptional: false },
+      { _id: "two", name: "Functions", type: "CHAPTER" },
+      { ...project, _id: "p3", name: "Team dashboard" },
+    ],
+  });
+  it("counts only preceding chapters, in step order, between who and curriculum", () => {
+    expect(
+      buildLandingView(course).sections.some(
+        (section) => section.id === "build",
+      ),
+    ).toBe(false);
+    expect(view.sections.map((s) => s.id)).toEqual([
+      "hero",
+      "who",
+      "build",
+      "curriculum",
+      "cta",
+    ]);
+    expect(view.sections[2]?.data).toMatchObject([
+      { title: "Task board", afterChapter: 1, isOptional: true },
+      { title: "Timer", afterChapter: 1, isOptional: false },
+      { title: "Team dashboard", afterChapter: 2 },
+    ]);
+    expect(JSON.stringify(view)).not.toContain("private brief");
+  });
+  it("shows each title, duration, position and badge without motion", () => {
+    const { container } = render(<LandingProjects projects={view.projects} />);
+    expect(
+      screen.getByText("Build 3 projects you can show on GitHub"),
+    ).toBeInTheDocument();
+    const cards = screen.getAllByRole("article");
+    expect(cards[0]).toHaveTextContent(
+      /After chapter 1.*Optional.*Task board.*30 min/,
+    );
+    expect(cards[1]).toHaveTextContent(/Required.*Timer/);
+    expect(cards[2]).toHaveTextContent(/After chapter 2.*Team dashboard/);
+    expect(container.querySelector("[style*=transform]")).toBeNull();
+  });
+});
 
 describe("Landing template", () => {
   it("falls back to course fields, with only the required sections", () => {
