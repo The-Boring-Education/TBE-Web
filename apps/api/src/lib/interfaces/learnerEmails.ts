@@ -39,6 +39,22 @@ export type LearnerEmailSkipReason =
 
 export type LearnerEmailItemType = "COURSE" | "INTERVIEW_SHEET";
 
+/** Where a recently active learner should continue (see CONTEXT.md → Next Step). */
+export interface NextStep {
+  itemType: LearnerEmailItemType;
+  itemId: string;
+  itemName: string;
+  /** Chapter or question id. */
+  stepId: string;
+  stepTitle: string;
+  /** Deep link to the step on Platform. */
+  url: string;
+  /** Finished chapters or questions in the item's current content. */
+  done: number;
+  /** Chapters or questions in the item's current content. */
+  total: number;
+}
+
 /** Render context per shipped kind; a kind joins the Email Catalog by adding its context here. */
 export interface LearnerEmailContext {
   COMPLETION_EMAIL: {
@@ -48,6 +64,13 @@ export interface LearnerEmailContext {
       name: string;
       slug: string;
     };
+  };
+  DAILY_NUDGE: {
+    /** IST day, e.g. 2026-12-14. */
+    dayKey: string;
+    /** 1–7: days in the previous 7 with a Daily Period Score above 0. */
+    daysLearned: number;
+    nextStep: NextStep;
   };
 }
 
@@ -106,6 +129,32 @@ export type LearnerEmailOutcome =
   | { status: "DRY_RUN"; key: string; subject: string }
   | { status: "FAILED"; key: string; reason: LearnerEmailFailureReason }
   | { status: "SKIPPED"; reason: LearnerEmailSkipReason };
+
+/** Scheduled Run jobs; S5 adds COMMUNITY_INVITE and S6 adds RETRY_FAILED. */
+export type LearnerEmailJob = "DAILY_NUDGE";
+
+export type LearnerEmailRunSkipReason = LearnerEmailSkipReason | "NO_NEXT_STEP";
+
+export interface LearnerEmailRunInput {
+  job: LearnerEmailJob;
+  cursor?: string;
+  dryRun?: boolean;
+  maxSends?: number;
+}
+
+export interface LearnerEmailRunSummary {
+  job: LearnerEmailJob;
+  dryRun: boolean;
+  switchedOff: boolean;
+  processed: number;
+  /** SENT, or DRY_RUN in dry runs. */
+  sent: number;
+  failed: number;
+  skipped: Partial<Record<LearnerEmailRunSkipReason, number>>;
+  /** Last learner id processed; pass it back to resume. */
+  cursor: string | null;
+  done: boolean;
+}
 
 export interface LearnerEmailDeliveryModel {
   key: string;

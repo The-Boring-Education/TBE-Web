@@ -48,6 +48,14 @@ const LearnerEmailDeliverySchema = new Schema<LearnerEmailDeliveryModel>(
 LearnerEmailDeliverySchema.index({ key: 1 }, { unique: true });
 LearnerEmailDeliverySchema.index({ status: 1, kind: 1, createdAt: 1 });
 LearnerEmailDeliverySchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+// At most one Scheduled Email per learner per IST day.
+LearnerEmailDeliverySchema.index(
+  { userId: 1, scheduledDay: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { scheduledDay: { $exists: true } },
+  },
+);
 
 const LearnerEmailDelivery: Model<LearnerEmailDeliveryModel> =
   (models[

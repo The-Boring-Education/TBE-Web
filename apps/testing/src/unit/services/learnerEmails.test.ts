@@ -5,6 +5,7 @@ import {
 } from "@api/lib/services/learnerEmails/links";
 import {
   courseCompletionEmailTemplate,
+  dailyNudgeEmailTemplate,
   sheetCompletionEmailTemplate,
 } from "@api/lib/services/learnerEmails/templates";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -156,5 +157,66 @@ describe("sheet Completion Email template", () => {
     expect(html).toContain(
       "You're getting this because you finished an interview sheet on TBE.",
     );
+  });
+});
+
+describe("Daily Nudge template", () => {
+  const links = {
+    unsubscribeKind: "https://api/unsub-nudges",
+    unsubscribeAll: "https://api/unsub-all",
+    managePreferences: "https://www.example.com/user/profile",
+  };
+  const context = {
+    dayKey: "2026-12-14",
+    daysLearned: 4,
+    nextStep: {
+      itemType: "COURSE" as const,
+      itemId: "c1",
+      itemName: "DSA <b>Basics</b>",
+      stepId: "ch2",
+      stepTitle: "Arrays <script>x</script>",
+      url: "https://www.example.com/shiksha/dsa/learn?chapterId=ch2&x=1",
+      done: 7,
+      total: 12,
+    },
+  };
+
+  it("escapes names and titles and links to the Next Step", () => {
+    const { subject, html } = dailyNudgeEmailTemplate(
+      { name: "Priya <i>Sharma</i>" },
+      context,
+      links,
+    );
+    expect(subject).toBe(
+      "Priya, your next step in DSA <b>Basics</b> is waiting",
+    );
+    expect(html).not.toContain("<script>");
+    expect(html).not.toContain("<b>Basics");
+    expect(html).toContain("DSA &lt;b&gt;Basics&lt;/b&gt;");
+    expect(html).toContain(
+      'href="https://www.example.com/shiksha/dsa/learn?chapterId=ch2&amp;x=1"',
+    );
+    expect(html).toContain("Continue: Arrays &lt;script&gt;x&lt;/script&gt;");
+    expect(html).toContain("4 of the last 7 days");
+    expect(html).toContain("7 of 12 chapters");
+  });
+
+  it("counts questions for sheets and ends with the footer", () => {
+    const { html } = dailyNudgeEmailTemplate(
+      { name: "Priya" },
+      {
+        ...context,
+        nextStep: { ...context.nextStep, itemType: "INTERVIEW_SHEET" },
+      },
+      links,
+    );
+    expect(html).toContain("7 of 12 questions");
+    expect(html).toContain(
+      "You're getting this because you've been learning on TBE this week.",
+    );
+    expect(html).toContain("Unsubscribe from Daily Nudges");
+    expect(html).toContain('href="https://api/unsub-nudges"');
+    expect(html).toContain('href="https://api/unsub-all"');
+    expect(html).toContain('href="https://www.example.com/user/profile"');
   });
 });
