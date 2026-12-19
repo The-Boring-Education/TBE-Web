@@ -242,7 +242,7 @@ interface LearnerEmailDefinition<Context> {
 ## Further Notes
 
 - **Rollout (HITL slice):** set `LEARNER_EMAIL_RECIPIENTS` to the team on Dev and `*` on Prod. Review copy through the admin preview, then dry-run each scheduled job on Prod to see its volume. Switch on Completion Emails first, then Community Invites, then Daily Nudges, tuning the per-run cap against the provider quota.
-- **PR stacking:** Site Settings only exist on the unmerged Site Search branch (#1427). This spec PR therefore targets that branch and gets retargeted to `development` after #1427 merges. The implementation slices follow in their own PR(s), on top of it.
+- **PR stacking:** Site Settings came in with Site Search (#1427), which has merged to `development`, so this spec PR targets `development`. The implementation slices follow in their own PR(s), on top of it.
 - **Superseded code:** the existing course-completion trigger and template were never called. The new Completion Email supersedes them, and removing them is a follow-up cleanup.
 - **Known adjacent issues not fixed here:** enrollment emails are fire-and-forget and can be dropped by Vercel. The certificate creation endpoint trusts a client-supplied learner id. Neither affects Learner Emails.
 - **Link scanners:** some corporate mail scanners prefetch links, which could trigger a one-click GET unsubscribe. Most of our learners use consumer Gmail, so this risk is accepted for parity with leaderboard emails, and a confirm-first page is the fallback if it shows up.

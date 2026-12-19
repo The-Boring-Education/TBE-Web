@@ -9,7 +9,7 @@ Names and shapes shared by more than one slice (kinds, ledger rows, the Sender, 
 ## How to work a slice
 
 1. Wait until its blockers are merged.
-2. Branch from `feat/learner-emails` as `feat/learner-emails/sN-short-name`. Once #1427 and #1429 have merged, branch from `development` instead.
+2. Branch from `feat/learner-emails` as `feat/learner-emails/sN-short-name`. Once #1429 has merged, branch from `development` instead.
 3. Open a PR titled `Learner Emails SN: <slice name>` and link the slice's spec.
 4. Meet every acceptance criterion, including the tests listed in the spec. If a decision changes, update the PRD, the contracts or the spec in the same PR.
 5. When the PR merges, set the slice's status below to `done` and tick it on PR #1429.
