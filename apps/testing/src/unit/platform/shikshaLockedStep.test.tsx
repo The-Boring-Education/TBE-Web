@@ -438,6 +438,22 @@ describe("Shiksha learn page on a Paid Course without Full Access", () => {
     },
   );
 
+  it("draws the landing price in the course theme's colours, not the page default", () => {
+    const props = paidCourseProps();
+    const course = { ...props.course, theme: "midnight" as const };
+    mocks.landing.mockReturnValue({
+      data: { ...course, viewer: "learner-1", completed: [] },
+    });
+    render(<CourseOverview {...props} course={course} />);
+    for (const price of screen.getAllByText("₹499")) {
+      expect(price.className).not.toMatch(/text-foreground/);
+      expect(price.closest("[data-course-theme]")).toHaveAttribute(
+        "data-course-theme",
+        "midnight",
+      );
+    }
+  });
+
   it("renders a Free Preview step's content, and marks the sidebar", () => {
     renderLearnPage();
 

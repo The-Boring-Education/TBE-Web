@@ -187,7 +187,7 @@ test("a failed payment can be retried and returns to the unlocked lesson", async
   await page.goto(
     `/checkout?${new URLSearchParams({ productType: "SHIKSHA", productId: course.id, next })}`,
   );
-  const pay = page.getByRole("button", { name: /^pay .*499/i });
+  const pay = page.getByRole("button", { name: "Pay ₹510.78" });
   await pay.click();
   await payOnFakeGateway(page, "FAIL");
   await expect(page.getByText("Payment was not completed.")).toBeVisible();
@@ -253,8 +253,9 @@ test("from a draft course to a paid learner's portfolio and certificate", async 
   await expect(page.getByText(/Live editor is locked/)).toBeVisible();
   await page.getByRole("link", { name: /Buy now/ }).click();
   await expect(page).toHaveURL(new RegExp(`coupon=${code}`));
-  await expect(page.getByRole("button", { name: /Pay ₹99/ })).toBeVisible();
-  await page.getByRole("button", { name: /Pay ₹99/ }).click();
+  const pay = page.getByRole("button", { name: "Pay ₹101.34" });
+  await expect(pay).toBeVisible();
+  await pay.click();
   await payOnFakeGateway(page, "PAY");
   await expect(page.getByText(/Your purchase is confirmed/)).toBeVisible();
   await expect(page).toHaveURL(lockedUrl);

@@ -608,6 +608,8 @@ export interface CoursePriceTagProps {
 
 export interface CourseOfferProps extends CoursePriceTagProps {
   checkout?: { courseId: string; nextHref: string };
+  /** Inherit the Course Theme's text colours and align to the start, for the landing page. */
+  themed?: boolean;
 }
 
 export interface LockedStepCardProps {

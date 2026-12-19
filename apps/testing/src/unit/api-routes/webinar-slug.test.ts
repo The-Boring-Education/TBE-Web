@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockDeleteAWebinarFromDB = vi.fn();
 const mockGetWebinarDetailsFromDB = vi.fn();
+const mockUpdateWebinarInDB = vi.fn();
 
 vi.mock("../../../../api/src/lib/constants", () => ({
   apiStatusCodes: {
@@ -20,7 +21,7 @@ vi.mock("../../../../api/src/lib/database", () => ({
     mockDeleteAWebinarFromDB(...args),
   getWebinarDetailsFromDB: (...args: unknown[]) =>
     mockGetWebinarDetailsFromDB(...args),
-  updateWebinarInDB: vi.fn(),
+  updateWebinarInDB: (...args: unknown[]) => mockUpdateWebinarInDB(...args),
 }));
 
 vi.mock("../../../../api/src/lib/utils", () => ({
@@ -66,6 +67,20 @@ describe("Webinar API — /api/v1/webinar/[slug]", () => {
 
     expect(res._getStatusCode()).toBe(200);
     expect(mockDeleteAWebinarFromDB).toHaveBeenCalledWith("intro");
+  });
+
+  it("does not update the webinar when the caller is not an admin", async () => {
+    adminGuardMock.mockResolvedValue(false);
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "PATCH",
+      query: { slug: "intro" },
+      body: { title: "Hijacked", link: "https://evil.example" },
+    });
+
+    await handler(req, res);
+
+    expect(adminGuardMock).toHaveBeenCalledTimes(1);
+    expect(mockUpdateWebinarInDB).not.toHaveBeenCalled();
   });
 
   it("serves GET without the admin guard", async () => {

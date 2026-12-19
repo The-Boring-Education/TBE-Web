@@ -170,6 +170,29 @@ describe("/api/v1/contributor/submissions handler", () => {
       });
     });
 
+    it.each([
+      "javascript:alert(1)",
+      "data:text/html,x",
+      "JAVASCRIPT:alert(1)",
+      "github.com/x",
+      "ftp://x.com/a",
+    ])("returns 400 and saves nothing for proofUrl %s", async (proofUrl) => {
+      mockGetAuthenticatedUserId.mockReturnValue(validUserId);
+
+      const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+        method: "POST",
+        body: { category: "PR_BUG_FIX", title: "Fix bug", proofUrl },
+      });
+
+      await handler(req, res);
+
+      expect(res._getStatusCode()).toBe(400);
+      expect(res._getJSONData().message).toBe(
+        "Proof URL must be a full http or https link",
+      );
+      expect(mockCreateContributionInDB).not.toHaveBeenCalled();
+    });
+
     it("returns 500 when user lookup suffers a database failure", async () => {
       mockGetAuthenticatedUserId.mockReturnValue(validUserId);
       mockGetUserByIdFromDB.mockResolvedValueOnce({ error: "DB down" });
@@ -282,7 +305,11 @@ describe("/api/v1/contributor/submissions handler", () => {
       mockGetOrCreateContributorInDB.mockResolvedValueOnce({
         data: { _id: "c-1", email: "user@example.com", name: "User" },
       });
-      const createdDoc = { _id: "contrib-1", title: "Fix crash", status: "pending" };
+      const createdDoc = {
+        _id: "contrib-1",
+        title: "Fix crash",
+        status: "pending",
+      };
       mockCreateContributionInDB.mockResolvedValueOnce({
         data: createdDoc,
       });

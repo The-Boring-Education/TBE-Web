@@ -141,7 +141,7 @@ describe("Coupon Validate API Route", () => {
     expect(data.data.code).toBe("SAVE20");
     expect(data.data.discountPercentage).toBe(20);
     expect(data.data.discountType).toBe("PERCENT");
-    expect(data.data.finalAmount).toBe(799);
+    expect(data.data.finalAmount).toBe(817.86);
     expect(data.data.isValid).toBe(true);
 
     // Verify sensitive fields are NOT leaked (sanitized in Phase 1.4)
@@ -211,7 +211,7 @@ describe("Coupon Validate API Route", () => {
     expect(quote).toMatchObject({
       discountType: "FLAT",
       discountAmount: 100,
-      finalAmount: 899,
+      finalAmount: 920.22,
     });
     expect(quote).not.toHaveProperty("discountPercentage");
     expect((await validate(1000))._getStatusCode()).toBe(400);
