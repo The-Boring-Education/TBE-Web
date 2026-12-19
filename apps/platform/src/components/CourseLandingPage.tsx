@@ -18,6 +18,7 @@ import type { LandingPageProps } from '@tbe/interface';
 import { useQuery, useQueryClient } from '@tbe/query';
 import type { LandingCourse } from '@tbe/types';
 import { sendRequest } from '@tbe/utils';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 const CourseLandingPage = ({
@@ -169,6 +170,12 @@ const CourseLandingPage = ({
         </p>
       )}
       <LandingRoot theme={view.theme}>
+        <Link
+          href={routes.shikshaExplore}
+          className='inline-block mb-4 underline'
+        >
+          ← Back to Courses
+        </Link>
         {view.sections.map(({ id }) => {
           switch (id) {
             case 'hero':
@@ -210,6 +217,7 @@ const CourseLandingPage = ({
                   )}
                   <LandingCurriculum
                     course={course}
+                    linkComponent={Link}
                     stepHref={(stepId) =>
                       `${learnHref}${previewToken ? '&' : '?'}chapterId=${encodeURIComponent(stepId)}`
                     }

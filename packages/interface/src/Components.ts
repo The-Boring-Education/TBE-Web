@@ -60,6 +60,7 @@ export interface LandingActionsProps {
 }
 export interface LandingCurriculumProps {
   course: LandingCourse;
+  linkComponent?: ElementType;
   stepHref: (id: string) => string;
 }
 
