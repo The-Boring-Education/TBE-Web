@@ -203,6 +203,8 @@ NEXT_PUBLIC_SENTRY_DSN=your-sentry-dsn
 
 Each app can override shared variables with its own `.env.local` file.
 
+For Shiksha ISR, set the same high-entropy server-only `COURSE_REVALIDATE_SECRET` in API and Platform. API posts to `NEXT_PUBLIC_PLATFORM_URL/api/revalidate-course` after course saves. Without it the 600-second ISR backstop still applies. Set Admin's `VITE_PLATFORM_URL` to the matching Platform origin for learner previews.
+
 ## 🔍 SEO & Indexability
 
 Automated SEO tooling for all TBE apps.

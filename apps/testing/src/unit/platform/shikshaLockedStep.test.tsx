@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { PropsWithChildren, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import CourseOverview from "../../../../platform/src/pages/shiksha/[courseSlug]/index";
+import CourseOverview from "../../../../platform/src/components/CourseLandingPage";
 import CourseLearnRoute from "../../../../platform/src/pages/shiksha/[courseSlug]/learn";
 
 /**
@@ -14,7 +14,7 @@ import CourseLearnRoute from "../../../../platform/src/pages/shiksha/[courseSlug
 
 const { routerState, mocks } = vi.hoisted(() => ({
   routerState: { query: {} as Record<string, string> },
-  mocks: { captureException: vi.fn(), request: vi.fn() },
+  mocks: { captureException: vi.fn(), request: vi.fn(), landing: vi.fn() },
 }));
 
 vi.mock("next/router", () => ({
@@ -44,7 +44,10 @@ vi.mock("@tbe/components", async () => {
   const Pass = ({ children }: PropsWithChildren) => <>{children}</>;
   return {
     CourseOffer,
-    CourseHeroContainer: () => null,
+    ...(await import("../../../../../packages/components/src/course-landing")),
+    useCurrentOffer: (
+      await import("../../../../../packages/components/src/common/Learning/CoursePriceTag")
+    ).useCurrentOffer,
     MDXRenderer: () => null,
     LockedStepCard,
     CertificateContent,
@@ -121,14 +124,17 @@ vi.mock("@tbe/hooks", () => ({
 vi.mock("@tbe/query", () => ({
   useMutation: () => ({ mutateAsync: mocks.request }),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-  useQuery: () => ({
-    data: {
-      programName: "React Basics",
-      userName: "Priya",
-      type: "SHIKSHA",
-      date: "12 Dec 2026",
-    },
-  }),
+  useQuery: ({ queryKey }: { queryKey: string[] }) =>
+    queryKey[0] === "shiksha-course-access"
+      ? mocks.landing()
+      : {
+          data: {
+            programName: "React Basics",
+            userName: "Priya",
+            type: "SHIKSHA",
+            date: "12 Dec 2026",
+          },
+        },
 }));
 
 vi.mock("@tbe/utils", async () => {
@@ -378,7 +384,7 @@ describe("Shiksha learn page on a Paid Course without Full Access", () => {
           ...props.course,
           featuredCoupon: {
             code: "LAUNCH99",
-            discountType: "FLAT",
+            discountType: "FLAT" as const,
             discountAmount: 400,
             finalAmount: 99,
             expiresAt,
@@ -388,20 +394,28 @@ describe("Shiksha learn page on a Paid Course without Full Access", () => {
           courseSlug: "react-basics",
           chapterId: LOCKED_ID,
         };
-        const Page = surface === "overview" ? CourseOverview : CourseLearnRoute;
-        render(
-          <Page {...({ ...props, course } as unknown as CoursePageProps)} />,
-        );
-        expect(screen.getByText("₹99")).toBeVisible();
-        expect(screen.getByText("₹499").tagName).toBe("S");
+        if (surface === "overview") {
+          mocks.landing.mockReturnValue({
+            data: { ...course, viewer: "learner-1", completed: [] },
+          });
+          render(<CourseOverview {...props} course={course} />);
+        } else {
+          render(
+            <CourseLearnRoute
+              {...({ ...props, course } as unknown as CoursePageProps)}
+            />,
+          );
+        }
+        expect(screen.getAllByText("₹99")[0]).toBeVisible();
+        expect(screen.getAllByText("₹499")[0].tagName).toBe("S");
         expect(
-          screen.getByText("Launch offer: ₹99 with LAUNCH99"),
+          screen.getAllByText("Launch offer: ₹99 with LAUNCH99")[0],
         ).toBeVisible();
-        expect(screen.getByText(/Ends /)).toHaveAttribute(
+        expect(screen.getAllByText(/Ends /)[0]).toHaveAttribute(
           "datetime",
           expiresAt,
         );
-        const buy = screen.getByRole("link", { name: "Buy now" });
+        const buy = screen.getAllByRole("link", { name: /^Buy / })[0];
         expect(buy.getAttribute("href")).toContain("coupon=LAUNCH99");
         act(() => {
           vi.advanceTimersByTime(60_001);
