@@ -251,6 +251,33 @@ describe("Mini Projects with real auth, enrollment and ledger", () => {
     expect((await issue()).status).toBe(403);
   });
 
+  it("returns the issued certificate and finish counts on later reads, including a skipped project built afterwards", async () => {
+    const { get, mark, issue, put } = await setup();
+    await mark();
+    await put({ liveUrl });
+    const id = (await issue()).json().data._id;
+    expect(id).toBeTruthy();
+    const finished = await get();
+    expect(finished).toMatchObject({
+      isCompleted: true,
+      certificateId: id,
+      progress: {
+        completedRequired: 2,
+        totalRequired: 2,
+        projectsBuilt: 1,
+        projectsTotal: 2,
+      },
+    });
+    expect(finished.chapters[1].submission).toMatchObject({ repoUrl, liveUrl });
+    expect(finished.chapters[2]).not.toHaveProperty("submission");
+    await put({ stepId: finished.chapters[2]._id });
+    expect(await get()).toMatchObject({
+      isCompleted: true,
+      certificateId: id,
+      progress: { projectsBuilt: 2 },
+    });
+  });
+
   it("guards learner data and CSV with real admin auth and reports purchase, legacy and preview access", async () => {
     const { courseId, token, put, learner } = await setup(499);
     const admin = await seedAdmin();

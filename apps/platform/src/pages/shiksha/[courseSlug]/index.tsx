@@ -20,6 +20,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Fragment, useState } from 'react';
 
+import { learningPath } from '../../../lib/shiksha/learningPath';
+
 const CourseLandingPage = ({
   course: initialCourse,
   meta,
@@ -35,12 +37,9 @@ const CourseLandingPage = ({
   const rawSlug =
     (router.query.courseSlug as string) || slug || course?.slug || '';
   const cleanSlug = rawSlug.replace(/^\/?(shiksha\/)?/, '');
-  const learnHref = `/shiksha/${cleanSlug}/learn`;
-
-  const totalChapters = chapters.length;
-  const completedChapters = chapters.filter(
-    (chapter) => chapter.isCompleted,
-  ).length;
+  const path = learningPath(cleanSlug, chapters);
+  const { totalRequired: totalChapters, completedRequired: completedChapters } =
+    path;
   const isDataLoading = !course || chapters.length === 0;
   const isPaidCourse = Boolean(course?.access?.isPaid);
   const hasFullAccess = Boolean(course?.access?.hasFullAccess);
@@ -61,7 +60,7 @@ const CourseLandingPage = ({
           completedChapters={completedChapters}
           totalChapters={totalChapters}
           onEnrollSuccess={() => setIsEnrolled(true)}
-          startLearningHref={learnHref}
+          startLearningHref={path.resumeHref}
           enrollLabel={
             isPaidCourse ? 'Enroll free to preview →' : 'Enroll in Course →'
           }
@@ -125,7 +124,8 @@ const CourseLandingPage = ({
                       </h3>
                     </div>
                     <span className='text-xs font-semibold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20'>
-                      {totalChapters} Chapters
+                      {chapters.length}{' '}
+                      {path.projects.length ? 'Steps' : 'Chapters'}
                     </span>
                   </div>
 
@@ -143,18 +143,32 @@ const CourseLandingPage = ({
                     />
                   </div>
 
-                  {isEnrolled && totalChapters > 0 && (
+                  {isEnrolled && (
                     <div className='space-y-2'>
                       <div className='flex items-center justify-between text-xs font-medium text-muted-foreground'>
-                        <span>Your Progress</span>
+                        <span>Required steps</span>
                         <span>
                           {completedChapters}/{totalChapters} completed
                         </span>
                       </div>
-                      <LinerProgressBar
-                        completedChapters={completedChapters}
-                        totalChapters={totalChapters}
-                      />
+                      {totalChapters > 0 && (
+                        <LinerProgressBar
+                          completedChapters={completedChapters}
+                          totalChapters={totalChapters}
+                        />
+                      )}
+                      <p className='text-sm font-semibold'>
+                        Projects Built {path.projectsBuilt} of{' '}
+                        {path.projects.length}
+                      </p>
+                      {path.isCourseComplete && (
+                        <Link
+                          className='block text-primary underline'
+                          href={path.finishHref}
+                        >
+                          Your certificate
+                        </Link>
+                      )}
                     </div>
                   )}
 
@@ -162,7 +176,7 @@ const CourseLandingPage = ({
                   <div className='flex flex-col gap-1.5 max-h-[500px] overflow-y-auto pr-1 custom-scrollbar scroll-smooth'>
                     {chapters.map((ch, idx) => {
                       const chId = ch._id?.toString();
-                      const targetUrl = `${learnHref}?chapterId=${chId}`;
+                      const targetUrl = path.stepHref(chId);
                       // Locked only after enrolling; before that every chapter shows a lock anyway.
                       const isStepLocked =
                         isEnrolled && lockedChapterIds.has(chId ?? '');
