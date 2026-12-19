@@ -11,11 +11,14 @@
  * what powers the Admin importer's pre-flight confirmation.
  */
 
+import { isDeepStrictEqual } from "node:util";
+
 import type {
   CourseBundle,
   CourseBundleChapter,
   CourseBundleImportReport,
 } from "@tbe/types";
+import { COURSE_BUNDLE_SCHEMA_VERSION } from "@tbe/utils/courseBundle";
 
 import { COURSE_STATUS_DEFAULT } from "@/lib/constants";
 import type {
@@ -43,8 +46,6 @@ type StoredChapter = Record<string, unknown> & {
   isOptional?: boolean;
 };
 
-const normalizeOptional = (value: unknown): boolean => value === true;
-
 const normalizeText = (value: unknown): string =>
   typeof value === "string" ? value : "";
 
@@ -66,6 +67,8 @@ const courseFieldsFromBundle = (bundle: CourseBundle) => ({
   roadmap: bundle.course.roadmap,
   difficultyLevel: bundle.course.difficulty,
   features: normalizeFeatures(bundle.course.features),
+  theme: bundle.course.theme,
+  landing: bundle.course.landing,
 });
 
 const courseMetadataChanged = (
@@ -81,10 +84,29 @@ const courseMetadataChanged = (
     normalizeText(course.meta) !== next.meta ||
     course.roadmap !== next.roadmap ||
     course.difficultyLevel !== next.difficultyLevel ||
+    (next.theme !== undefined && course.theme !== next.theme) ||
+    (next.landing !== undefined &&
+      !isDeepStrictEqual(course.landing, next.landing)) ||
     normalizeFeatures(course.features).join("\u0000") !==
       next.features.join("\u0000")
   );
 };
+
+const stepFields = (step: CourseBundleChapter | CourseChapterModel) => ({
+  type: step.type ?? "CHAPTER",
+  contentFormat: step.contentFormat ?? "MARKDOWN",
+  isOptional: step.isOptional ?? step.type === "MINI_PROJECT",
+  isFreePreview: step.isFreePreview ?? false,
+  durationMinutes: step.durationMinutes ?? undefined,
+  requirements:
+    step.type === "MINI_PROJECT"
+      ? Array.from(step.requirements ?? [])
+      : undefined,
+  starterRepoUrl:
+    step.type === "MINI_PROJECT" ? step.starterRepoUrl || undefined : undefined,
+  solutionUrl:
+    step.type === "MINI_PROJECT" ? step.solutionUrl || undefined : undefined,
+});
 
 const chapterChanged = (
   stored: CourseChapterModel,
@@ -92,15 +114,14 @@ const chapterChanged = (
 ): boolean =>
   normalizeText(stored.name) !== normalizeText(bundleChapter.title) ||
   normalizeText(stored.content) !== normalizeText(bundleChapter.content) ||
-  normalizeOptional(stored.isOptional) !==
-    normalizeOptional(bundleChapter.isOptional);
+  !isDeepStrictEqual(stepFields(stored), stepFields(bundleChapter));
 
 /** Plain object for a brand new chapter — Mongoose assigns its `_id`. */
 const newStoredChapter = (chapter: CourseBundleChapter): StoredChapter => ({
   key: chapter.chapterKey,
   name: chapter.title,
   content: chapter.content,
-  isOptional: normalizeOptional(chapter.isOptional),
+  ...stepFields(chapter),
 });
 
 /** The stored chapter as a plain object, `_id` and timestamps included. */
@@ -119,10 +140,7 @@ const mergedStoredChapter = (
   chapter: CourseBundleChapter,
 ): StoredChapter => ({
   ...storedChapterAsIs(stored),
-  key: stored.key,
-  name: chapter.title,
-  content: chapter.content,
-  isOptional: normalizeOptional(chapter.isOptional),
+  ...newStoredChapter(chapter),
 });
 
 /**
@@ -171,6 +189,9 @@ const importCourseBundleToDB = async ({
 
       if (dryRun) return { data: report };
 
+      const firstChapter = bundle.chapters.find(
+        (step) => step.type !== "MINI_PROJECT",
+      );
       const created = await Course.create({
         // New courses arrive Free; an admin sets the price.
         ...courseFieldsFromBundle(bundle),
@@ -178,7 +199,12 @@ const importCourseBundleToDB = async ({
         isPremium: false,
         liveOn: new Date(),
         status: COURSE_STATUS_DEFAULT,
-        chapters: bundle.chapters.map(newStoredChapter),
+        chapters: bundle.chapters.map((step) =>
+          newStoredChapter({
+            ...step,
+            isFreePreview: step.isFreePreview ?? step === firstChapter,
+          }),
+        ),
       });
 
       await revalidateCourse(created.slug);
@@ -209,10 +235,14 @@ const importCourseBundleToDB = async ({
         continue;
       }
 
-      if (chapterChanged(stored, bundleChapter)) {
+      const incoming = {
+        ...bundleChapter,
+        isFreePreview: bundleChapter.isFreePreview ?? stored.isFreePreview,
+      };
+      if (chapterChanged(stored, incoming)) {
         chaptersUpdated.push(bundleChapter.chapterKey);
       }
-      nextChapters.push(mergedStoredChapter(stored, bundleChapter));
+      nextChapters.push(mergedStoredChapter(stored, incoming));
     }
 
     // Orphans keep their relative order and are appended untouched.
@@ -254,6 +284,10 @@ const importCourseBundleToDB = async ({
     course.roadmap = nextCourseFields.roadmap;
     course.difficultyLevel = nextCourseFields.difficultyLevel;
     course.features = nextCourseFields.features;
+    if (nextCourseFields.theme !== undefined)
+      course.theme = nextCourseFields.theme;
+    if (nextCourseFields.landing !== undefined)
+      course.landing = nextCourseFields.landing;
     // `status`, `slug` and pricing are deliberately left alone: Import can
     // never publish, unpublish, re-address or re-price an existing course.
 
@@ -290,7 +324,7 @@ const exportCourseBundleFromDB = async (
     const features = normalizeFeatures(course.features);
 
     const bundle: CourseBundle = {
-      schemaVersion: "shiksha-course@1",
+      schemaVersion: COURSE_BUNDLE_SCHEMA_VERSION,
       course: {
         slug: course.slug,
         title: normalizeText(course.name),
@@ -301,12 +335,14 @@ const exportCourseBundleFromDB = async (
         difficulty:
           course.difficultyLevel as CourseBundle["course"]["difficulty"],
         ...(features.length ? { features } : {}),
+        ...(course.theme && { theme: course.theme }),
+        ...(course.landing && { landing: course.landing }),
       },
       chapters: (course.chapters ?? []).map((chapter) => ({
         chapterKey: chapter.key,
         title: normalizeText(chapter.name),
         content: normalizeText(chapter.content),
-        isOptional: normalizeOptional(chapter.isOptional),
+        ...stepFields(chapter),
       })),
     };
 

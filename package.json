@@ -11,6 +11,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,cjs,mjs,json,md,yml,yaml,css,scss}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,cjs,mjs,json,md,yml,yaml,css,scss}\"",
     "check-types": "turbo run check-types",
+    "validate:course-bundles": "pnpm --filter @tbe/api exec tsx scripts/validate-course-bundles.ts",
     "quality:fix": "pnpm lint && pnpm format",
     "quality:check": "pnpm lint:check && pnpm format:check && pnpm check-types",
     "dev:platform": "turbo run dev --filter=@tbe/platform",

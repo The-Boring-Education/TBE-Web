@@ -84,7 +84,7 @@ describe("validateCourseBundle", () => {
   });
 
   it("rejects an unknown schema version", () => {
-    const bundle = { ...validBundle(), schemaVersion: "shiksha-course@2" };
+    const bundle = { ...validBundle(), schemaVersion: "shiksha-course@3" };
 
     expect(errorFields(bundle)).toEqual(["schemaVersion"]);
   });
