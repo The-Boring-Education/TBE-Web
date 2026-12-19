@@ -1,6 +1,9 @@
 import type { LearnerEmailCatalog } from "@/lib/interfaces";
 
-import { courseCompletionEmailTemplate } from "./templates";
+import {
+  courseCompletionEmailTemplate,
+  sheetCompletionEmailTemplate,
+} from "./templates";
 
 /** Email Catalog: the only place a kind of Learner Email declares its rules. */
 export const LEARNER_EMAIL_CATALOG: LearnerEmailCatalog = {
@@ -12,7 +15,9 @@ export const LEARNER_EMAIL_CATALOG: LearnerEmailCatalog = {
     deliveryKey: (userId, { item }) =>
       `COMPLETION_EMAIL:${userId}:${item.type}:${item.id}`,
     render: (learner, context, links) =>
-      courseCompletionEmailTemplate(learner, context, links),
+      context.item.type === "INTERVIEW_SHEET"
+        ? sheetCompletionEmailTemplate(learner, context, links)
+        : courseCompletionEmailTemplate(learner, context, links),
   },
 };
 
