@@ -4,7 +4,11 @@ import {
   PRODUCT_CATALOG,
 } from "@tbe/constants";
 import type { CouponDiscount } from "@tbe/types";
-import { calculatePriceBreakdown, isPaidCourse } from "@tbe/utils";
+import {
+  calculateGatewayFee,
+  calculatePriceBreakdown,
+  isPaidCourse,
+} from "@tbe/utils";
 
 import { COURSE_STATUS_PUBLISHED } from "@/lib/constants";
 import type { ProductType } from "@/lib/constants/database";
@@ -35,6 +39,8 @@ export interface ResolvedOrderAmount extends CouponDiscount {
   couponDiscountAmount?: number;
   couponExpiryDate?: string;
   couponMinimumAmount?: number;
+  /** Payment gateway charges (incl. GST) already included in `finalAmount`. Course orders only. */
+  gatewayFee?: number;
 }
 
 /** Gateways take INR with at most two decimals; float math can produce 334.33000000000004. */
@@ -115,10 +121,7 @@ const resolveFlatPrice = async ({
   };
 };
 
-/**
- * Server-side price resolution for Cashfree orders. Never trust client-supplied amounts.
- */
-export const resolveAuthoritativeOrderAmount = async ({
+const resolveOrderAmount = async ({
   productType,
   productId,
   couponCode,
@@ -205,4 +208,40 @@ export const resolveAuthoritativeOrderAmount = async ({
       error: e instanceof Error ? e.message : "Failed to resolve order amount",
     };
   }
+};
+
+/**
+ * Server-side price resolution for Cashfree orders. Never trust client-supplied amounts.
+ * Course orders add the payment gateway fee on top of the price after the coupon; a ₹0 order stays ₹0.
+ */
+export const resolveAuthoritativeOrderAmount = async (
+  params: ResolveOrderAmountParams,
+): Promise<
+  | {
+      ok: true;
+      data: ResolvedOrderAmount;
+    }
+  | { ok: false; error: string }
+> => {
+  const resolved = await resolveOrderAmount(params);
+  if (
+    !resolved.ok ||
+    PRODUCT_CATALOG[params.productType]?.pricing !== "COURSE"
+  ) {
+    return resolved;
+  }
+
+  const gatewayFee = calculateGatewayFee(resolved.data.finalAmount);
+  if (gatewayFee <= 0) {
+    return resolved;
+  }
+
+  return {
+    ok: true,
+    data: {
+      ...resolved.data,
+      gatewayFee,
+      finalAmount: toPaise(resolved.data.finalAmount + gatewayFee),
+    },
+  };
 };
