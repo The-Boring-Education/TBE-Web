@@ -285,6 +285,7 @@ const updateCourseChapterInDB = async (
     content,
     isOptional,
     isFreePreview,
+    durationMinutes,
   }: UpdateChapterInCourseRequestProps,
 ) => {
   try {
@@ -296,6 +297,10 @@ const updateCourseChapterInDB = async (
     if (isOptional !== undefined) updates["chapters.$.isOptional"] = isOptional;
     if (isFreePreview !== undefined)
       updates["chapters.$.isFreePreview"] = Boolean(isFreePreview);
+    const unsets: Record<string, ""> = {};
+    if (durationMinutes === null) unsets["chapters.$.durationMinutes"] = "";
+    else if (durationMinutes !== undefined)
+      updates["chapters.$.durationMinutes"] = durationMinutes;
 
     const isObjectId = Types.ObjectId.isValid(chapterId);
     const filter = isObjectId
@@ -304,7 +309,10 @@ const updateCourseChapterInDB = async (
 
     const course = await Course.findOneAndUpdate(
       filter,
-      Object.keys(updates).length ? { $set: updates } : {},
+      {
+        ...(Object.keys(updates).length ? { $set: updates } : {}),
+        ...(Object.keys(unsets).length ? { $unset: unsets } : {}),
+      },
       { new: true },
     );
 

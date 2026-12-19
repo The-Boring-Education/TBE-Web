@@ -190,6 +190,7 @@ export interface CourseModel extends Document {
   description: string;
   isPremium: boolean;
   price: number;
+  compareAtPrice?: number | null;
   coverImageURL: string;
   liveOn: Date;
   status: CourseStatusType;
@@ -207,6 +208,7 @@ export interface CourseChapterModel {
   isOptional?: boolean;
   /** Open to every enrolled learner of a Paid Course, before buying. */
   isFreePreview?: boolean;
+  durationMinutes?: number;
   toObject: () => UserCourseModel;
 }
 
@@ -918,8 +920,12 @@ export interface AddCourseRequestPayloadProps {
   slug: string;
   meta?: string;
   roadmap: RoadmapsType;
+  /** Derived from `price` by the API; a value sent here is ignored. */
   isPremium?: boolean;
-  price?: number;
+  /** Whole rupees. Missing or 0 means a Free Course. */
+  price?: number | null;
+  /** Crossed-out original price, whole rupees. */
+  compareAtPrice?: number | null;
   features?: string[];
   status?: CourseStatusType;
 }
@@ -961,7 +967,8 @@ export interface UpdateCourseRequestPayloadProps {
     description?: string;
     coverImageURL?: string;
     meta?: string;
-    price?: number;
+    price?: number | null;
+    compareAtPrice?: number | null;
     isPremium?: boolean;
     features?: string[];
     status?: CourseStatusType;
@@ -976,6 +983,7 @@ export interface AddChapterToCourseRequestProps {
   content: string;
   isOptional?: boolean;
   isFreePreview?: boolean;
+  durationMinutes?: number | null;
 }
 
 export interface UpdateChapterInCourseRequestProps {
@@ -983,6 +991,8 @@ export interface UpdateChapterInCourseRequestProps {
   content?: string;
   isOptional?: boolean;
   isFreePreview?: boolean;
+  /** `null` clears it. */
+  durationMinutes?: number | null;
 }
 
 export interface EnrollCourseInDBRequestProps {

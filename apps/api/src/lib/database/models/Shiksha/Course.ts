@@ -45,6 +45,10 @@ const chapterSchema = new Schema<CourseChapterModel>(
       type: Boolean,
       default: false,
     },
+    durationMinutes: {
+      type: Number,
+      min: [1, "Duration must be at least 1 minute"],
+    },
   },
   { timestamps: true, _id: true },
 );
@@ -88,8 +92,14 @@ const CourseSchema = new Schema<CourseModel>(
       type: Boolean,
       default: false,
     },
+    // Whole rupees. Missing or 0 means a Free Course.
     price: {
       type: Number,
+    },
+    // Crossed-out original price, whole rupees.
+    compareAtPrice: {
+      type: Number,
+      min: [0, "Crossed-out price cannot be negative"],
     },
     chapters: [chapterSchema],
     roadmap: { type: String, enum: ROADMAPS, required: true },

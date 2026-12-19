@@ -8,6 +8,7 @@ import {
 } from "@/lib/database";
 import type { AddChapterToCourseRequestProps } from "@/lib/interfaces";
 import { sendAPIResponse } from "@/lib/utils";
+import { stepDurationError } from "@/lib/validation/shiksha";
 import { withApiHandler } from "@/middleware/requestLogger";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
@@ -33,6 +34,17 @@ const handleAddBulkChapters = async (
   courseId: string,
 ) => {
   const { chaptersData } = req.body;
+
+  const durationError = (
+    (chaptersData ?? []) as AddChapterToCourseRequestProps[]
+  )
+    .map((chapter) => stepDurationError(chapter?.durationMinutes))
+    .find(Boolean);
+  if (durationError) {
+    return res
+      .status(apiStatusCodes.BAD_REQUEST)
+      .json(sendAPIResponse({ status: false, message: durationError }));
+  }
 
   try {
     for (const chapterData of chaptersData as AddChapterToCourseRequestProps[]) {
