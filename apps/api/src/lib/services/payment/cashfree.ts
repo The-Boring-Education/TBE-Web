@@ -208,16 +208,11 @@ const fetchOrderOutcome = async (
   }
 };
 
-const readWebhook = (
+export const readSignedWebhook = (
   rawBody: string,
   headers: Record<string, string | string[] | undefined>,
+  secret: string,
 ): GatewayWebhookResult => {
-  const secret = paymentConfig.CASHFREE_SECRET_KEY;
-  if (!secret) {
-    logger.error("Cashfree webhook rejected — CASHFREE_SECRET_KEY not set");
-    return { kind: "unauthorized", message: "Webhook secret not configured" };
-  }
-
   const signature = firstHeader(headers["x-webhook-signature"]);
   const timestamp = firstHeader(headers["x-webhook-timestamp"]);
   if (!signature || !timestamp) {
@@ -279,5 +274,12 @@ export const cashfreeGateway: PaymentGateway = {
   name: "CASHFREE",
   createCheckout,
   fetchOrderOutcome,
-  readWebhook,
+  readWebhook(rawBody, headers) {
+    const secret = paymentConfig.CASHFREE_SECRET_KEY;
+    if (!secret) {
+      logger.error("Cashfree webhook rejected — CASHFREE_SECRET_KEY not set");
+      return { kind: "unauthorized", message: "Webhook secret not configured" };
+    }
+    return readSignedWebhook(rawBody, headers, secret);
+  },
 };

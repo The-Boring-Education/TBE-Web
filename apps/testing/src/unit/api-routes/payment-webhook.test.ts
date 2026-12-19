@@ -12,9 +12,9 @@ vi.mock("../../../../api/src/middleware/requestLogger", () => ({
   withApiHandler: (handler: unknown) => handler,
 }));
 vi.mock("../../../../api/src/lib/services/payment", () => ({
-  cashfreeGateway: {
+  selectPaymentGateway: () => ({
     readWebhook: (...args: unknown[]) => mockReadWebhook(...args),
-  },
+  }),
   settleOrder: (...args: unknown[]) => mockSettleOrder(...args),
 }));
 

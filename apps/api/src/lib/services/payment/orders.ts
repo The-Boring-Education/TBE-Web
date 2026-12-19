@@ -15,11 +15,11 @@ import { logger } from "@/lib/utils/logger";
 import { captureAPIError } from "@/lib/utils/sentry";
 
 import { ownsOneTimeProduct } from "./access";
-import { cashfreeGateway } from "./cashfree";
 import { fulfillPayment } from "./fulfillment";
 import type { GatewayPaymentEvent, PaymentGateway } from "./gateway";
 import { readPaymentAnalyticsIds, trackPurchase } from "./purchaseAnalytics";
 import { resolveAuthoritativeOrderAmount } from "./resolveOrderAmount";
+import { selectPaymentGateway } from "./selectGateway";
 
 /** Long enough for an enrollment to finish; short enough that a crashed worker does not block retries for long. */
 const FULFILLMENT_LOCK_MS = 60_000;
@@ -140,7 +140,7 @@ export const settleOrder = async (
 /** Prices the order on the server, then hands the buyer to the gateway (or settles a free order). */
 export const startCheckout = async (
   input: StartCheckoutInput,
-  gateway: PaymentGateway = cashfreeGateway,
+  gateway: PaymentGateway = selectPaymentGateway(),
 ): Promise<StartCheckoutResult> => {
   const { userId, productType, productId } = input;
 
@@ -260,7 +260,7 @@ export const startCheckout = async (
  */
 export const refreshOrder = async (
   payment: PaymentModel,
-  gateway: PaymentGateway = cashfreeGateway,
+  gateway: PaymentGateway = selectPaymentGateway(),
 ): Promise<PaymentModel> => {
   if (payment.status === "PENDING" && payment.gateway !== FREE_ORDER_GATEWAY) {
     const outcome = await gateway.fetchOrderOutcome(payment.orderId);
