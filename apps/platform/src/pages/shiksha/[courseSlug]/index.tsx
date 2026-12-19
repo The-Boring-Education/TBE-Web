@@ -137,7 +137,7 @@ const CourseLandingPage = ({
                       featuredCoupon={course.featuredCoupon}
                       checkout={
                         isPaidCourse && !hasFullAccess
-                          ? { courseId: course._id, nextHref: learnHref }
+                          ? { courseId: course._id, nextHref: path.resumeHref }
                           : undefined
                       }
                     />
