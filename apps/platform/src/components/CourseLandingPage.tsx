@@ -6,6 +6,7 @@ import {
   LandingHero,
   LandingReveal,
   LandingRoot,
+  LandingStory,
   SEO,
   useCurrentOffer,
   useTrackEnrollment,
@@ -175,6 +176,16 @@ const CourseLandingPage = ({
                   {offer}
                 </LandingHero>
               );
+            case 'why':
+            case 'who':
+            case 'outcomes':
+            case 'testimonials':
+            case 'faq':
+              return (
+                <LandingReveal key={id}>
+                  <LandingStory id={id} landing={course.landing ?? {}} />
+                </LandingReveal>
+              );
             case 'curriculum':
               return (
                 <LandingReveal key={id}>
@@ -209,9 +220,8 @@ const CourseLandingPage = ({
                     style={{ background: 'var(--course-wash)' }}
                     className='space-y-4 rounded-3xl p-8'
                   >
-                    <h2 className='text-2xl font-bold'>
-                      Ready to learn {course.name}?
-                    </h2>
+                    <h2 className='text-2xl font-bold'>{view.cta.title}</h2>
+                    {view.cta.subtitle && <p>{view.cta.subtitle}</p>}
                     {offer}
                   </section>
                 </LandingReveal>
