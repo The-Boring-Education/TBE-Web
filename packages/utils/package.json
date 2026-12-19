@@ -8,7 +8,6 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./analytics": "./src/analytics.ts",
     "./delegatedInteractiveAnalyticsAttrs": "./src/delegatedInteractiveAnalyticsAttrs.ts",
     "./api": "./src/api.ts",
     "./auth": "./src/auth.ts",
@@ -29,6 +28,7 @@
   },
   "dependencies": {
     "@sentry/nextjs": "^9.38.0",
+    "@tbe/analytics": "workspace:*",
     "@tbe/constants": "workspace:*",
     "@tbe/interface": "workspace:*",
     "@tbe/types": "workspace:*",

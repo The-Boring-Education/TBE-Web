@@ -4,13 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockTrackEvent = vi.fn();
-vi.mock("@tbe/utils", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@tbe/utils")>();
-  return {
-    ...actual,
-    trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
-  };
-});
+vi.mock("@tbe/analytics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tbe/analytics")>()),
+  trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
+}));
 
 vi.mock("next/link", () => ({
   default: ({
@@ -68,14 +65,8 @@ describe("ChapterLink", () => {
     );
     await user.click(anchor);
     expect(baseProps.handleChapterClick).toHaveBeenCalledWith("mdx", "ch-1");
-    expect(mockTrackEvent).toHaveBeenCalledWith(
-      "COURSE_CHAPTER_START",
-      expect.objectContaining({
-        category: "Course",
-        label: "Intro",
-        chapterId: "ch-1",
-      }),
-    );
+    // The learn page's handleChapterClick sends course_chapter_start; the link must not double-count it.
+    expect(mockTrackEvent).not.toHaveBeenCalled();
   });
 
   it("prevents navigation and skips handler when locked", async () => {

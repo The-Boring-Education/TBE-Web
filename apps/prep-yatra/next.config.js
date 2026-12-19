@@ -7,6 +7,7 @@ const nextConfig = {
   },
 
   transpilePackages: [
+    "@tbe/analytics",
     "@tbe/auth",
     "@tbe/components",
     "@tbe/utils",

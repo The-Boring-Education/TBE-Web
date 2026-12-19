@@ -1,30 +1,29 @@
 "use client";
 
-import { useAuthAnalytics } from "@tbe/hooks";
-import {
-  initGA,
-  installGlobalAnalyticsListeners,
-  trackPageview,
-} from "@tbe/utils";
+import type { AnalyticsAppId } from "@tbe/analytics";
+import { useAnalyticsShell } from "@tbe/analytics/react";
+import { useAuth } from "@tbe/auth";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
 
-const AnalyticsWrapper = ({ children }: { children: React.ReactNode }) => {
+/** Analytics for an App Router app. Mount once in the root providers. */
+const AnalyticsWrapper = ({
+  appId,
+  children,
+}: {
+  appId: AnalyticsAppId;
+  children: React.ReactNode;
+}) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { user, isLoading } = useAuth();
+  const query = searchParams?.toString();
 
-  useAuthAnalytics();
-
-  useEffect(() => {
-    initGA();
-    installGlobalAnalyticsListeners();
-  }, []);
-
-  useEffect(() => {
-    if (!pathname) return;
-    const url = `${pathname}${searchParams?.toString() ? `?${searchParams.toString()}` : ""}`;
-    trackPageview(url);
-  }, [pathname, searchParams]);
+  useAnalyticsShell({
+    appId,
+    url: pathname ? `${pathname}${query ? `?${query}` : ""}` : undefined,
+    userId: user?.id ?? null,
+    isUserLoading: isLoading,
+  });
 
   return <>{children}</>;
 };

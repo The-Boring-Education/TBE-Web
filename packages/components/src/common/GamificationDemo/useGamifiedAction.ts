@@ -1,6 +1,12 @@
+import {
+  ANALYTICS_EVENTS,
+  type AnalyticsEventInput,
+  trackEvent,
+  trackEventInput,
+} from "@tbe/analytics";
 import { routes } from "@tbe/constants";
-import { useAnalytics, useApi, useGamification, useUser } from "@tbe/hooks";
-import type { TrackEventProps, UserPointsActionType } from "@tbe/interface";
+import { useApi, useGamification, useUser } from "@tbe/hooks";
+import type { UserPointsActionType } from "@tbe/interface";
 import {
   calculateUserPointsForAction,
   getUserGamificationLevel,
@@ -11,10 +17,9 @@ import { useGamificationContext } from "./GamificationProvider";
 
 export interface GamificationEvent {
   gamificationAction?: UserPointsActionType;
-  analytics: Omit<TrackEventProps, "value">;
+  analytics?: AnalyticsEventInput;
   celebrationType?: "points" | "levelup" | "achievement";
   customMessage?: string;
-  metadata?: any;
 }
 
 export interface GamificationState {
@@ -36,7 +41,6 @@ export interface GamificationState {
 
 const useGamifiedAction = () => {
   const { user } = useUser();
-  const { trackEvent } = useAnalytics();
   const { points: currentPoints } = useGamification();
   const { makeRequest } = useApi("gamification");
   const { triggerCelebration, showToast } = useGamificationContext();
@@ -57,13 +61,7 @@ const useGamifiedAction = () => {
 
       try {
         // Track analytics event
-        trackEvent({
-          ...event.analytics,
-          value: {
-            userId: user.id,
-            ...event.metadata,
-          },
-        });
+        if (event.analytics) trackEventInput(event.analytics);
 
         // Handle gamification if applicable
         if (event.gamificationAction) {
@@ -95,17 +93,10 @@ const useGamifiedAction = () => {
             toastMessage = `Level Up! Welcome to ${newLevel.currentLevelName}!`;
 
             // Track level up event
-            trackEvent({
-              action: "LEVEL_UP",
-              category: "Gamification",
-              label: "Level Up Achievement",
-              value: {
-                userId: user.id,
-                previousLevel: previousLevel.currentLevel,
-                newLevel: newLevel.currentLevel,
-                previousLevelName: previousLevel.currentLevelName,
-                newLevelName: newLevel.currentLevelName,
-              },
+            trackEvent(ANALYTICS_EVENTS.LEVEL_UP, {
+              level: newLevel.currentLevel,
+              character: newLevel.currentLevelName,
+              source: "gamification",
             });
           } else if (pointsEarned >= 50) {
             celebrationIntensity = "high";
@@ -138,16 +129,11 @@ const useGamifiedAction = () => {
           );
 
           // Track points earned event
-          trackEvent({
-            action: "POINTS_EARNED",
-            category: "Gamification",
-            label: "Points Earned",
-            value: {
-              userId: user.id,
-              pointsEarned,
-              actionType: event.gamificationAction,
-              totalPoints: newTotalPoints,
-            },
+          trackEvent(ANALYTICS_EVENTS.POINTS_EARNED, {
+            points: pointsEarned,
+            action_type: event.gamificationAction,
+            total_points: newTotalPoints,
+            source: "gamification",
           });
         }
       } catch (error) {
@@ -156,14 +142,7 @@ const useGamifiedAction = () => {
         setState((prev) => ({ ...prev, isLoading: false }));
       }
     },
-    [
-      user?.id,
-      trackEvent,
-      currentPoints,
-      makeRequest,
-      triggerCelebration,
-      showToast,
-    ],
+    [user?.id, currentPoints, makeRequest, triggerCelebration, showToast],
   );
 
   const dismissCelebration = useCallback(() => {

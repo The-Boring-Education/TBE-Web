@@ -141,4 +141,4 @@ const handleDeletePlaylistById = async (
   );
 };
 
-export default withApiHandler(handler);
+export default withApiHandler(handler, { admin: { methods: ["DELETE"] } });

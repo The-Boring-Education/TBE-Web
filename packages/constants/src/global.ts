@@ -135,16 +135,6 @@ const LINKS = {
   quizApp: "https://theboringeducation.com/quizzes",
 };
 
-// Google analytics
-const gtag = `https://www.googletagmanager.com/gtag/js?id=${envConfig.GA_TRACKING_ID}`;
-
-const googleAnalyticsScript = `
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){window.dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', '${envConfig.GA_TRACKING_ID}');
-          `;
-
 const favicons: Array<ComponentPropsWithoutRef<"link">> = [
   {
     rel: "apple-touch-icon",
@@ -485,8 +475,6 @@ export {
   cohorts,
   COUNTRY_CODES,
   favicons,
-  googleAnalyticsScript,
-  gtag,
   imageMeta,
   IN_DEV_PAGES,
   isDevelopmentEnv,

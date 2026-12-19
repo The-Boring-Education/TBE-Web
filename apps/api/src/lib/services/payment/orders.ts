@@ -18,6 +18,7 @@ import { ownsOneTimeProduct } from "./access";
 import { cashfreeGateway } from "./cashfree";
 import { fulfillPayment } from "./fulfillment";
 import type { GatewayPaymentEvent, PaymentGateway } from "./gateway";
+import { readPaymentAnalyticsIds, trackPurchase } from "./purchaseAnalytics";
 import { resolveAuthoritativeOrderAmount } from "./resolveOrderAmount";
 
 /** Long enough for an enrollment to finish; short enough that a crashed worker does not block retries for long. */
@@ -41,6 +42,8 @@ export interface StartCheckoutInput {
   productId: string;
   couponCode?: string;
   customer: { name: string; email: string };
+  /** Raw GA4 client/session ids from checkout; validated and stored on Payment. */
+  analytics?: unknown;
 }
 
 export type StartCheckoutResult =
@@ -95,6 +98,8 @@ const fulfillOnce = async (orderId: string): Promise<void> => {
  */
 export const settleOrder = async (
   event: GatewayPaymentEvent,
+  analyticsSource:
+    "payment_webhook" | "payment_order_status" = "payment_webhook",
 ): Promise<SettleResult> => {
   if (event.outcome === "PENDING") {
     const { data } = await getPaymentByOrderIdFromDB(event.orderId);
@@ -115,8 +120,11 @@ export const settleOrder = async (
   }
 
   const { payment, transitioned } = data;
-  if (transitioned && payment.status === "SUCCESS" && payment.appliedCoupon) {
-    await incrementCouponUsageFromDB(String(payment.appliedCoupon));
+  if (transitioned && payment.status === "SUCCESS") {
+    if (payment.appliedCoupon) {
+      await incrementCouponUsageFromDB(String(payment.appliedCoupon));
+    }
+    await trackPurchase(payment, analyticsSource);
   }
   if (payment.status === "SUCCESS") {
     await fulfillOnce(payment.orderId);
@@ -158,6 +166,7 @@ export const startCheckout = async (
     orderId,
     ...(appliedCoupon && { appliedCoupon }),
     ...(couponCode && { couponCode }),
+    ...readPaymentAnalyticsIds(input.analytics),
   };
 
   if (finalAmount <= 0) {
@@ -169,7 +178,7 @@ export const startCheckout = async (
     if (error) {
       return { ok: false, reason: "INTERNAL", message: "Failed to save order" };
     }
-    await settleOrder({ orderId, outcome: "SUCCESS" });
+    await settleOrder({ orderId, outcome: "SUCCESS" }, "payment_order_status");
     return { ok: true, free: true, orderId, amount: 0 };
   }
 
@@ -227,7 +236,10 @@ export const refreshOrder = async (
   if (payment.status === "PENDING" && payment.gateway !== FREE_ORDER_GATEWAY) {
     const outcome = await gateway.fetchOrderOutcome(payment.orderId);
     if (outcome && outcome !== "PENDING") {
-      const settled = await settleOrder({ orderId: payment.orderId, outcome });
+      const settled = await settleOrder(
+        { orderId: payment.orderId, outcome },
+        "payment_order_status",
+      );
       if (settled.kind === "settled") return settled.payment;
     }
     return payment;
