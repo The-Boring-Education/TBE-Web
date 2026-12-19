@@ -235,10 +235,11 @@ const getCoursePageProps = async (context: any) => {
 
   if (courseSlug) {
     try {
-      const user = await isUserAuthenticated(req);
-
+      // The API decides what this learner may see from their token, so it is
+      // forwarded instead of a userId (Locked Steps arrive without content).
       const { status, data } = await fetchAPIData(
-        routes.api.courseBySlugWithUser(courseSlug, user?.id),
+        routes.api.courseBySlugWithUser(courseSlug),
+        getAccessTokenFromRequest(req),
       );
 
       // If the course data is not found, return the message
@@ -292,7 +293,7 @@ const getCoursePageProps = async (context: any) => {
 
       if (firstChapter) {
         currentChapterId = firstChapter._id.toString();
-        meta = firstChapter.content;
+        meta = firstChapter.content ?? "";
       }
 
       if (isLearnRoute && requestedChapterId) {
@@ -302,7 +303,7 @@ const getCoursePageProps = async (context: any) => {
 
         if (requestedChapter) {
           currentChapterId = requestedChapter._id.toString();
-          meta = requestedChapter.content;
+          meta = requestedChapter.content ?? "";
         } else {
           // Unrecognised chapter id: redirect to the canonical first chapter so
           // the mismatched heading/body is never rendered. The destination

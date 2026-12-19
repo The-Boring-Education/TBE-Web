@@ -6,7 +6,8 @@ const mockAddACourseToDB = vi.fn();
 const mockGetAllCourseFromDB = vi.fn();
 const mockGetAllEnrolledCoursesFromDB = vi.fn();
 const mockGetCourseBySlugFromDB = vi.fn();
-const mockGetCourseBySlugWithUserFromDB = vi.fn();
+const mockLoadCourseForViewer = vi.fn();
+const mockGetOptionalUserId = vi.fn();
 const mockIsAdminRequest = vi.fn();
 
 vi.mock("../../../../api/src/lib/constants", () => ({
@@ -25,8 +26,14 @@ vi.mock("../../../../api/src/lib/database", () => ({
     mockGetAllEnrolledCoursesFromDB(...args),
   getCourseBySlugFromDB: (...args: unknown[]) =>
     mockGetCourseBySlugFromDB(...args),
-  getCourseBySlugWithUserFromDB: (...args: unknown[]) =>
-    mockGetCourseBySlugWithUserFromDB(...args),
+}));
+
+vi.mock("../../../../api/src/lib/services/shiksha/courseAccess", () => ({
+  loadCourseForViewer: (...args: unknown[]) => mockLoadCourseForViewer(...args),
+}));
+
+vi.mock("../../../../api/src/middleware/userAuth", () => ({
+  getOptionalUserId: (...args: unknown[]) => mockGetOptionalUserId(...args),
 }));
 
 vi.mock("../../../../api/src/lib/utils", () => ({
@@ -51,6 +58,7 @@ describe("Shiksha Index API Route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsAdminRequest.mockResolvedValue(false);
+    mockGetOptionalUserId.mockReturnValue(null);
   });
 
   it("rejects unsupported methods", async () => {
@@ -131,10 +139,7 @@ describe("Shiksha Index API Route", () => {
       title: "Test",
       isEnrolled: false,
     };
-    mockGetCourseBySlugWithUserFromDB.mockResolvedValue({
-      data: courseData,
-      error: null,
-    });
+    mockLoadCourseForViewer.mockResolvedValue({ data: courseData });
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "GET",
@@ -150,9 +155,9 @@ describe("Shiksha Index API Route", () => {
   });
 
   it("GET with slug - course not found returns 404", async () => {
-    mockGetCourseBySlugWithUserFromDB.mockResolvedValue({
-      data: null,
+    mockLoadCourseForViewer.mockResolvedValue({
       error: "Course not found",
+      notFound: true,
     });
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
@@ -216,9 +221,11 @@ describe("Shiksha Index API Route", () => {
       error: null,
     });
 
+    // The viewer comes from the verified token, not a userId query parameter.
+    mockGetOptionalUserId.mockReturnValue("user-123");
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "GET",
-      query: { userId: "user-123" },
+      query: {},
     });
 
     await handler(req, res);
@@ -234,6 +241,20 @@ describe("Shiksha Index API Route", () => {
     );
     expect(enrolledCourse?.isEnrolled).toBe(true);
     expect(notEnrolledCourse?.isEnrolled).toBeUndefined();
+  });
+
+  it("GET - a userId query parameter never marks enrollment for someone else", async () => {
+    mockGetAllCourseFromDB.mockResolvedValue({ data: [], error: null });
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      query: { userId: "someone-else" },
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(mockGetAllEnrolledCoursesFromDB).not.toHaveBeenCalled();
   });
 
   it("GET - getAllCourseFromDB error returns 500", async () => {
@@ -268,9 +289,11 @@ describe("Shiksha Index API Route", () => {
       error: "Enrolled fetch error",
     });
 
+    // The viewer comes from the verified token, not a userId query parameter.
+    mockGetOptionalUserId.mockReturnValue("user-123");
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "GET",
-      query: { userId: "user-123" },
+      query: {},
     });
 
     await handler(req, res);
@@ -312,9 +335,8 @@ describe("Shiksha Index API Route", () => {
 
   it("GET with slug - admin-authenticated read is not status filtered", async () => {
     mockIsAdminRequest.mockResolvedValue(true);
-    mockGetCourseBySlugWithUserFromDB.mockResolvedValue({
+    mockLoadCourseForViewer.mockResolvedValue({
       data: { _id: "c1", slug: "draft-slug", status: "DRAFT" },
-      error: null,
     });
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
@@ -324,11 +346,10 @@ describe("Shiksha Index API Route", () => {
 
     await handler(req, res);
 
-    expect(mockGetCourseBySlugWithUserFromDB).toHaveBeenCalledWith(
-      "draft-slug",
-      undefined,
-      { includeAllStatuses: true },
-    );
+    expect(mockLoadCourseForViewer).toHaveBeenCalledWith({
+      slug: "draft-slug",
+      viewer: { userId: null, isAdmin: true },
+    });
   });
 
   it("POST - slug uniqueness check covers courses in every status", async () => {

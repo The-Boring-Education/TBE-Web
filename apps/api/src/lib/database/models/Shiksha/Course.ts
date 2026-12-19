@@ -41,6 +41,10 @@ const chapterSchema = new Schema<CourseChapterModel>(
     isOptional: {
       type: Boolean,
     },
+    isFreePreview: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true, _id: true },
 );

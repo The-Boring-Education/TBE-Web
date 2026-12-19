@@ -205,6 +205,8 @@ export interface CourseChapterModel {
   name: string;
   content: string;
   isOptional?: boolean;
+  /** Open to every enrolled learner of a Paid Course, before buying. */
+  isFreePreview?: boolean;
   toObject: () => UserCourseModel;
 }
 
@@ -215,6 +217,8 @@ export interface UserCourseModel {
   chapters: UserCourseChapterModel[];
   isCompleted: boolean;
   certificateId: string;
+  /** Set once at enrollment. Missing (enrollments before paid courses) counts as true. */
+  enrolledWhileFree?: boolean;
 }
 
 export interface UserCourseChapterModel {

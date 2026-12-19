@@ -3,22 +3,23 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { apiStatusCodes } from "@/lib/constants";
 import {
   deleteACourseFromDBById,
-  getACourseForUserFromDB,
   getACourseFromDBById,
   updateACourseInDB,
 } from "@/lib/database";
 import type { AddCourseRequestPayloadProps } from "@/lib/interfaces";
+import { loadCourseForViewer } from "@/lib/services/shiksha/courseAccess";
 import { sendAPIResponse } from "@/lib/utils";
 import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
+import { getOptionalUserId } from "@/middleware/userAuth";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const { method, query } = req;
-  const { courseId, userId } = query as { courseId: string; userId: string };
+  const { courseId } = query as { courseId: string };
 
   switch (method) {
     case "GET":
-      return handleGetCourseById(req, res, userId, courseId);
+      return handleGetCourseById(req, res, courseId);
     case "PUT":
     case "PATCH":
       return handleUpdateCourse(req, res, courseId);
@@ -125,23 +126,34 @@ const handleUpdateCourse = async (
 const handleGetCourseById = async (
   req: NextApiRequest,
   res: NextApiResponse,
-  userId: string,
   courseId: string,
 ) => {
   try {
     // Admins can read courses in any lifecycle status; everyone else is
-    // restricted to PUBLISHED.
-    const { data, error } = await getACourseForUserFromDB(userId, courseId, {
-      includeAllStatuses: await isAdminRequest(req),
+    // restricted to PUBLISHED, except learners already enrolled. The viewer
+    // comes from the verified token, never from a `userId` query parameter.
+    const { data, error, notFound } = await loadCourseForViewer({
+      courseId,
+      viewer: {
+        userId: getOptionalUserId(req),
+        isAdmin: await isAdminRequest(req),
+      },
+      allowEnrolledWhenUnpublished: true,
     });
 
-    if (error) {
-      return res.status(apiStatusCodes.NOT_FOUND).json(
-        sendAPIResponse({
-          status: false,
-          message: error,
-        }),
-      );
+    if (error || !data) {
+      return res
+        .status(
+          notFound
+            ? apiStatusCodes.NOT_FOUND
+            : apiStatusCodes.INTERNAL_SERVER_ERROR,
+        )
+        .json(
+          sendAPIResponse({
+            status: false,
+            message: error,
+          }),
+        );
     }
 
     return res.status(apiStatusCodes.OKAY).json(
@@ -162,5 +174,5 @@ const handleGetCourseById = async (
 };
 
 export default withApiHandler(handler, {
-  admin: { methods: ["PATCH", "DELETE"] },
+  admin: { methods: ["PUT", "PATCH", "DELETE"] },
 });

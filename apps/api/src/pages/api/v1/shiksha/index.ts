@@ -1,3 +1,4 @@
+import { isPaidCourse } from "@tbe/utils";
 import type mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -7,25 +8,28 @@ import {
   getAllCourseFromDB,
   getAllEnrolledCoursesFromDB,
   getCourseBySlugFromDB,
-  getCourseBySlugWithUserFromDB,
 } from "@/lib/database";
 import type {
   AddCourseRequestPayloadProps,
   BaseShikshaCourseResponseProps,
 } from "@/lib/interfaces";
+import { loadCourseForViewer } from "@/lib/services/shiksha/courseAccess";
 import { sendAPIResponse } from "@/lib/utils";
 import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
+import { getOptionalUserId } from "@/middleware/userAuth";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const { method, query } = req;
-  const { userId, slug } = query as { userId: string; slug: string };
+  const { slug } = query as { slug?: string };
 
   switch (method) {
     case "POST":
       return handleAddACourse(req, res);
     case "GET":
-      return handleAllGetCourse(req, res, userId, slug);
+      // The viewer always comes from the verified token; a `userId` query
+      // parameter is ignored so nobody can read as someone else.
+      return handleAllGetCourse(req, res, getOptionalUserId(req), slug);
     default:
       return res.status(apiStatusCodes.BAD_REQUEST).json(
         sendAPIResponse({
@@ -88,30 +92,40 @@ const handleAddACourse = async (req: NextApiRequest, res: NextApiResponse) => {
 const handleAllGetCourse = async (
   req: NextApiRequest,
   res: NextApiResponse,
-  userId: string,
+  userId: string | null,
   slug?: string,
 ) => {
   try {
     // Admin-authenticated reads see courses in every lifecycle status;
     // everyone else only sees PUBLISHED courses.
-    const readOptions = { includeAllStatuses: await isAdminRequest(req) };
+    const isAdmin = await isAdminRequest(req);
+    const readOptions = { includeAllStatuses: isAdmin };
 
-    // If slug is provided, fetch specific course by slug with user data
+    // A single course can carry step content, so it goes through Course Access.
     if (slug) {
-      const { data: course, error } = await getCourseBySlugWithUserFromDB(
+      const {
+        data: course,
+        error,
+        notFound,
+      } = await loadCourseForViewer({
         slug,
-        userId,
-        readOptions,
-      );
+        viewer: { userId, isAdmin },
+      });
 
       if (error || !course) {
-        return res.status(apiStatusCodes.NOT_FOUND).json(
-          sendAPIResponse({
-            status: false,
-            message: "Course not found",
-            error,
-          }),
-        );
+        return res
+          .status(
+            notFound
+              ? apiStatusCodes.NOT_FOUND
+              : apiStatusCodes.INTERNAL_SERVER_ERROR,
+          )
+          .json(
+            sendAPIResponse({
+              status: false,
+              message: notFound ? "Course not found" : "Failed to fetch course",
+              error,
+            }),
+          );
       }
 
       return res.status(apiStatusCodes.OKAY).json(
@@ -144,7 +158,13 @@ const handleAllGetCourse = async (
       allCourses.map((course: BaseShikshaCourseResponseProps) => {
         const courseDoc = course as mongoose.Document &
           BaseShikshaCourseResponseProps;
-        return [courseDoc._id.toString(), { ...courseDoc.toObject() }];
+        const courseObj =
+          courseDoc.toObject() as BaseShikshaCourseResponseProps;
+        const isPaid = isPaidCourse(courseObj);
+        return [
+          courseDoc._id.toString(),
+          { ...courseObj, isPaid, isPremium: isPaid },
+        ];
       }),
     );
 

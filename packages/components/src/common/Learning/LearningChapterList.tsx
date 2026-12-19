@@ -11,6 +11,8 @@ const LearningChapterList = ({
   onChapterSelect,
   includeIndex = true,
   className = "",
+  lockedChapterIds = [],
+  previewChapterIds = [],
 }: LearningChapterListProps) => {
   return (
     <LearningSidebarList
@@ -36,6 +38,8 @@ const LearningChapterList = ({
               isCompleted={item.isCompleted}
               name={title}
               isLocked={isLocked}
+              isStepLocked={lockedChapterIds.includes(chapterId)}
+              isFreePreview={previewChapterIds.includes(chapterId)}
             />
           </div>
         );

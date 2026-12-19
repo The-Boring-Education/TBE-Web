@@ -31,7 +31,7 @@ export const toCourseEntries = (
       subtitle: course.name,
       app: "platform",
       path: `${coursePath}/learn?chapterId=${encodeURIComponent(chapter.id)}`,
-      isPremium: course.isPremium,
+      isPremium: chapter.isPremium,
     })),
   ];
 };

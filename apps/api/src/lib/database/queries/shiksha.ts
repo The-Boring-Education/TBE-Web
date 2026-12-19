@@ -1,4 +1,8 @@
-import { isValidChapterKey, normalizeChapterKey } from "@tbe/utils";
+import {
+  isPaidCourse,
+  isValidChapterKey,
+  normalizeChapterKey,
+} from "@tbe/utils";
 import { Types } from "mongoose";
 import { v4 as uuidv4 } from "uuid";
 
@@ -22,7 +26,7 @@ import type {
 } from "@/lib/interfaces";
 import { logger } from "@/lib/utils/logger";
 
-import { Course, UserCourse } from "../models";
+import { Course, Payment, UserCourse } from "../models";
 import { updateUserPointsInDB } from "./gamification";
 
 type CourseReadOptions = {
@@ -73,6 +77,7 @@ const addACourseToDB = async (
     }
     const course = new Course({
       ...courseDetails,
+      isPremium: isPaidCourse(courseDetails),
       status: courseDetails.status || COURSE_STATUS_DEFAULT,
       contentId: uuidv4(),
     });
@@ -118,9 +123,18 @@ const updateACourseInDB = async ({
       };
     }
 
+    // `isPremium` is derived from the price on every save and is never taken
+    // from the request, so the two can't disagree.
+    const { isPremium: _ignoredIsPremium, ...writableData } = (updatedData ??
+      {}) as Record<string, unknown>;
+    const nextPrice =
+      "price" in writableData
+        ? (writableData.price as number | null | undefined)
+        : existingCourse.price;
+
     const updatedCourse = await Course.findByIdAndUpdate(
       courseId,
-      updatedData,
+      { ...writableData, isPremium: isPaidCourse({ price: nextPrice }) },
       { new: true },
     );
 
@@ -230,10 +244,19 @@ const addChapterToCourseInDB = async (
       return { error: INVALID_CHAPTER_KEY_ERROR };
     }
 
+    // A new course's first chapter is its Free Preview unless the admin says otherwise.
+    let isFreePreview = chapter?.isFreePreview;
+    if (isFreePreview === undefined) {
+      const existing = await Course.findById(courseId)
+        .select("chapters._id")
+        .lean();
+      isFreePreview = (existing?.chapters?.length ?? 0) === 0;
+    }
+
     // Filtering on the key makes the duplicate check atomic with the push.
     const updatedCourse = await Course.findOneAndUpdate(
       { _id: courseId, "chapters.key": { $ne: key } },
-      { $push: { chapters: { ...chapter, key } } },
+      { $push: { chapters: { ...chapter, key, isFreePreview } } },
       { new: true },
     );
 
@@ -257,7 +280,12 @@ const addChapterToCourseInDB = async (
 const updateCourseChapterInDB = async (
   courseId: string,
   chapterId: string,
-  { name, content, isOptional }: UpdateChapterInCourseRequestProps,
+  {
+    name,
+    content,
+    isOptional,
+    isFreePreview,
+  }: UpdateChapterInCourseRequestProps,
 ) => {
   try {
     // `key` is deliberately not updatable: it is the stable identity of a
@@ -266,6 +294,8 @@ const updateCourseChapterInDB = async (
     if (name !== undefined) updates["chapters.$.name"] = name;
     if (content !== undefined) updates["chapters.$.content"] = content;
     if (isOptional !== undefined) updates["chapters.$.isOptional"] = isOptional;
+    if (isFreePreview !== undefined)
+      updates["chapters.$.isFreePreview"] = Boolean(isFreePreview);
 
     const isObjectId = Types.ObjectId.isValid(chapterId);
     const filter = isObjectId
@@ -335,6 +365,7 @@ const enrollInACourse = async ({
       userId,
       courseId,
       chapters,
+      enrolledWhileFree: !isPaidCourse(course),
     });
 
     // Enrollment was successful add Points
@@ -455,6 +486,7 @@ const getCourseBySlugFromDB = async (
   }
 };
 
+/** Returns every step's content unredacted. Routes must read courses through `loadCourseForViewer`. */
 const getCourseBySlugWithUserFromDB = async (
   slug: string,
   userId?: string,
@@ -566,6 +598,7 @@ const updateUserCourseChapterInDB = async ({
   }
 };
 
+/** Returns every step's content unredacted. Routes must read courses through `loadCourseForViewer`. */
 const getACourseForUserFromDB = async (
   userId: string,
   courseId: string,
@@ -635,6 +668,83 @@ const getACourseForUserFromDB = async (
       error: "Failed to fetch courses with chapter status",
       details: error,
     };
+  }
+};
+
+export interface CourseAccessFactsFromDB {
+  userCourse: {
+    chapters: { chapterId: unknown; isCompleted?: boolean }[];
+    isCompleted?: boolean;
+    certificateId?: string | null;
+    enrolledWhileFree?: boolean;
+  } | null;
+  isOwner: boolean;
+}
+
+/**
+ * What the database knows about one learner and one course: their enrollment
+ * (with progress) and whether they bought it. Only paid courses are checked for
+ * a purchase, so free-course reads cost one query.
+ */
+const getCourseAccessFactsFromDB = async ({
+  userId,
+  courseId,
+  checkPurchase,
+}: {
+  userId: string;
+  courseId: string;
+  checkPurchase: boolean;
+}): Promise<{ data?: CourseAccessFactsFromDB; error?: string }> => {
+  try {
+    const [userCourse, purchase] = await Promise.all([
+      UserCourse.findOne({ userId, courseId })
+        .select("chapters isCompleted certificateId enrolledWhileFree")
+        .lean(),
+      checkPurchase
+        ? Payment.exists({
+            user: userId,
+            productId: String(courseId),
+            productType: "SHIKSHA",
+            status: "SUCCESS",
+          })
+        : null,
+    ]);
+
+    return {
+      data: {
+        userCourse:
+          (userCourse as CourseAccessFactsFromDB["userCourse"]) ?? null,
+        isOwner: Boolean(purchase),
+      },
+    };
+  } catch (error) {
+    logger.error("DB: getCourseAccessFactsFromDB failed", {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+    return { error: "Failed to load course access" };
+  }
+};
+
+/** A course with every lifecycle status, for access-aware reads that filter status themselves. */
+const findCourseForReadFromDB = async ({
+  courseId,
+  slug,
+}: {
+  courseId?: string;
+  slug?: string;
+}): Promise<{ data?: Record<string, any> | null; error?: string }> => {
+  try {
+    if (courseId && !Types.ObjectId.isValid(courseId)) return { data: null };
+    const filter = courseId ? { _id: courseId } : { slug: String(slug) };
+    const course = await Course.findOne(filter).lean();
+    return { data: (course as Record<string, any> | null) ?? null };
+  } catch (error) {
+    logger.error("DB: findCourseForReadFromDB failed", {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+    return { error: "Failed to fetch course" };
   }
 };
 
@@ -725,10 +835,12 @@ export {
   deleteCourseChapterByIdFromDB,
   DUPLICATE_CHAPTER_KEY_ERROR,
   enrollInACourse,
+  findCourseForReadFromDB,
   getACourseForUserFromDB,
   getACourseFromDBById,
   getAllCourseFromDB,
   getAllEnrolledCoursesFromDB,
+  getCourseAccessFactsFromDB,
   getCourseBySlugFromDB,
   getCourseBySlugWithUserFromDB,
   getEnrolledCourseFromDB,

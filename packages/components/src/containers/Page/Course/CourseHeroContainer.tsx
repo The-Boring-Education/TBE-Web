@@ -11,8 +11,11 @@ import { routes } from "@tbe/constants";
 import { useGamifiedAction } from "@tbe/gamification";
 import { useApi, useUser } from "@tbe/hooks";
 import type { CourseHeroContainerProps } from "@tbe/interface";
+import { isPaidCourse } from "@tbe/utils";
 import { Award, BookOpen, GraduationCap, Play } from "lucide-react";
 import { useMemo } from "react";
+
+import CoursePriceTag from "../../../common/Learning/CoursePriceTag";
 
 const getCourseTechIcons = (
   courseSlug?: string,
@@ -85,9 +88,13 @@ const CourseHeroContainer = ({
   totalChapters = 0,
   onEnrollSuccess,
   startLearningHref,
+  enrollLabel = "Enroll in Course →",
+  price,
+  compareAtPrice,
 }: CourseHeroContainerProps) => {
   const { user, isAuth } = useUser();
   const gamifiedAction = useGamifiedAction();
+  const isPaid = isPaidCourse({ price });
 
   const { urls: techIconUrls, isMathLogo } = useMemo(
     () => getCourseTechIcons(slug, name),
@@ -141,7 +148,7 @@ const CourseHeroContainer = ({
   } else if (isAuth && !isEnrolled && !isPremium) {
     headerActionButton = (
       <Button
-        text="Enroll in Course →"
+        text={enrollLabel}
         variant="PRIMARY"
         onClick={enrollCourse}
         className="px-8 py-3.5 text-base font-bold rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200 bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white border-none cursor-pointer"
@@ -330,7 +337,14 @@ const CourseHeroContainer = ({
                 <div className="flex flex-wrap gap-2.5 pt-1">
                   <div className="inline-flex items-center gap-2 bg-card/80 backdrop-blur-md border border-border/80 text-foreground text-xs font-medium px-3.5 py-1.5 rounded-lg shadow-2xs hover:border-rose-500/40 transition-all">
                     <Play className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                    <span>100% Free Course</span>
+                    {isPaid ? (
+                      <CoursePriceTag
+                        price={price}
+                        compareAtPrice={compareAtPrice}
+                      />
+                    ) : (
+                      <span>100% Free Course</span>
+                    )}
                   </div>
                   <div className="inline-flex items-center gap-2 bg-card/80 backdrop-blur-md border border-border/80 text-foreground text-xs font-medium px-3.5 py-1.5 rounded-lg shadow-2xs hover:border-rose-500/40 transition-all">
                     <GraduationCap className="w-3.5 h-3.5 text-rose-500 shrink-0" />
@@ -438,7 +452,9 @@ const CourseHeroContainer = ({
                       </div>
                       {!isEnrolled && (
                         <p className="text-rose-600 dark:text-rose-400 text-xs font-bold pt-1">
-                          Free Access • No Card Required
+                          {isPaid
+                            ? "Preview free • Buy to unlock every chapter"
+                            : "Free Access • No Card Required"}
                         </p>
                       )}
                     </div>
