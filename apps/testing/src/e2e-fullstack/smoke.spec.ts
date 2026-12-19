@@ -43,7 +43,7 @@ test("buy a paid course through hosted checkout and return to success", async ({
   const course = await api.seedCourse({ price: 499 });
   await asLearner(page);
   await page.goto(`/checkout?productType=SHIKSHA&productId=${course.id}`);
-  await page.getByRole("button", { name: /^pay .*499/i }).click();
+  await page.getByRole("button", { name: "Pay ₹510.78" }).click();
   await payOnFakeGateway(page, "PAY");
   await expect(
     page.getByText("PAYMENT CONFIRMED", { exact: true }),

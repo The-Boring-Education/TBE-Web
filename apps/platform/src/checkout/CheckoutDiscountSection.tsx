@@ -2,7 +2,11 @@ import { Text } from '@tbe/components';
 import { couponDiscountLabel } from '@tbe/constants';
 
 import { shouldShowCheckoutApplyButton } from './checkoutCouponApplyVisibility';
-import { formatInr, formatShortDate } from './formatters';
+import {
+  formatInr,
+  formatShortDate,
+  quotePriceAfterCoupon,
+} from './formatters';
 import type { CheckoutQuote, PricingBannerRow } from './types';
 
 type CheckoutDiscountSectionProps = {
@@ -159,7 +163,7 @@ export const CheckoutDiscountSection = ({
       ) : null}
       {quote?.couponCode &&
         !couponApplyError &&
-        quote.baseAmount === quote.finalAmount && (
+        quote.baseAmount === quotePriceAfterCoupon(quote) && (
           <p
             className={`mt-0.5 text-[9px] ${isDark ? 'text-amber-500/90' : 'text-amber-700/90'}`}
           >

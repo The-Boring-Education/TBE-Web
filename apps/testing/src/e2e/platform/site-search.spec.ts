@@ -82,6 +82,12 @@ const courseProps = (slug: string, name: string) => ({
     _id: `course-${slug}`,
     name,
     slug,
+    access: {
+      isEnrolled: false,
+      isPaid: false,
+      hasFullAccess: false,
+      lockedStepIds: [`chapter-${slug}`],
+    },
     isEnrolled: false,
     chapters: [
       {
@@ -110,7 +116,7 @@ const mockCoursePages = async (page: Page) => {
     const slug = /\/shiksha\/([^/?]+)\.json/.exec(route.request().url())?.[1];
     const pageProps = slug ? COURSE_PAGE_PROPS[slug] : undefined;
     return pageProps
-      ? route.fulfill({ json: { pageProps, __N_SSP: true } })
+      ? route.fulfill({ json: { pageProps, __N_SSG: true } })
       : route.continue();
   });
 };
@@ -119,7 +125,7 @@ const searchDialog = (page: Page) =>
   page.getByRole("dialog", { name: "Search TBE" });
 
 const courseHeading = (page: Page, name: string) =>
-  page.getByRole("heading", { name: `Master ${name}` });
+  page.getByRole("heading", { name, exact: true });
 
 test.describe("Site Search", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
