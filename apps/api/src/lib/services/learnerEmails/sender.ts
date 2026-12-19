@@ -35,7 +35,8 @@ const definitionOf = <K extends ShippedLearnerEmailKind>(kind: K) =>
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-const readSiteSettings = async (): Promise<SiteSettings> => {
+/** Effective Site Settings; batch callers read them once per page. Throws if unavailable. */
+export const readSiteSettings = async (): Promise<SiteSettings> => {
   const { data, error } = await getSiteSettingRecordsFromDB();
   if (error !== undefined || !data) {
     throw new Error(error || "Site settings unavailable");
