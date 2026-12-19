@@ -1,3 +1,4 @@
+import { ANALYTICS_EVENTS } from "@tbe/analytics";
 import {
   Button,
   LinkButton,
@@ -7,7 +8,7 @@ import {
 } from "@tbe/components";
 import { projectGroupWhatsapp, routes } from "@tbe/constants";
 import { useGamifiedAction } from "@tbe/gamification";
-import { useAnalytics, useApi, useUser } from "@tbe/hooks";
+import { useApi, useUser } from "@tbe/hooks";
 import type { ProjectHeroContainerProps } from "@tbe/interface";
 import { FaBolt, FaCode, FaRocket } from "react-icons/fa";
 
@@ -19,7 +20,6 @@ const ProjectHeroContainer = ({
   isEnrolled,
 }: ProjectHeroContainerProps) => {
   const { user, isAuth } = useUser();
-  const { trackEvent } = useAnalytics();
   const gamifiedAction = useGamifiedAction();
   const { makeRequest, loading } = useApi("projects/enrollProject");
 
@@ -37,17 +37,15 @@ const ProjectHeroContainer = ({
       await gamifiedAction.triggerGamifiedAction({
         gamificationAction: "ENROLL_PROJECT",
         analytics: {
-          action: "PROJECT_ENROLL",
-          category: "Project",
-          label: "Project Enrolled",
+          event: ANALYTICS_EVENTS.PROJECT_ENROLL,
+          params: {
+            project_id: id,
+            project_name: name,
+            difficulty_level: difficultyLevel,
+            source: "project_hero",
+          },
         },
         customMessage: "Project enrolled! Time to build something amazing!",
-        metadata: {
-          projectId: id,
-          projectName: name,
-          roadmap,
-          difficultyLevel,
-        },
       });
 
       setTimeout(() => {

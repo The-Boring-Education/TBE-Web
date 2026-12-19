@@ -1,4 +1,4 @@
-import { ANALYTICS_EVENTS } from "@tbe/constants";
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import type {
   Challenge,
   ChallengeLog,
@@ -9,7 +9,6 @@ import type {
   UpdateChallengeRequest,
 } from "@tbe/types";
 
-import { trackEvent } from "./analytics";
 import { sendRequest } from "./api";
 
 /**
@@ -57,10 +56,9 @@ export const challengesService = {
       // Analytics
       try {
         trackEvent(ANALYTICS_EVENTS.CHALLENGE_CREATE, {
-          category: "challenge",
-          value: data.totalDays,
-          challengeName: data.name,
-          challengeCategory: data.category,
+          total_days: data.totalDays,
+          challenge_category: data.category,
+          source: "challenges",
         });
       } catch {
         /* Ignore tracking errors */
@@ -94,11 +92,8 @@ export const challengesService = {
       // Analytics
       try {
         trackEvent(ANALYTICS_EVENTS.CHALLENGE_UPDATE, {
-          category: "challenge",
-          challengeId: data.challengeId,
-          updatedFields: Object.keys(data).filter(
-            (key) => key !== "challengeId",
-          ),
+          item_id: data.challengeId,
+          source: "challenges",
         });
       } catch {
         /* Ignore tracking errors */
@@ -126,8 +121,8 @@ export const challengesService = {
       // Analytics
       try {
         trackEvent(ANALYTICS_EVENTS.CHALLENGE_DELETE, {
-          category: "challenge",
-          challengeId,
+          item_id: challengeId,
+          source: "challenges",
         });
       } catch {
         /* Ignore tracking errors */
@@ -173,10 +168,10 @@ export const challengesService = {
       // Analytics
       try {
         trackEvent(ANALYTICS_EVENTS.CHALLENGE_LOG_CREATE, {
-          category: "challenge",
-          challengeId: data.challengeId,
+          item_id: data.challengeId,
           day: data.day,
-          hoursSpent: data.hoursSpent,
+          hours_spent: data.hoursSpent,
+          source: "challenges",
         });
       } catch {
         /* Ignore tracking errors */

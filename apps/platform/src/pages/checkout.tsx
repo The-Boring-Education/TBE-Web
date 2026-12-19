@@ -1,10 +1,20 @@
 import { LockClosedIcon, ShieldCheckIcon } from '@heroicons/react/20/solid';
+import {
+  ANALYTICS_EVENTS,
+  type AnalyticsItem,
+  getAnalyticsClientIds,
+  trackEvent,
+} from '@tbe/analytics';
 import { getAccessToken } from '@tbe/auth';
 import { Button, Text } from '@tbe/components';
-import type { ProductType } from '@tbe/constants';
-import { getProductConfig, routes } from '@tbe/constants';
+import {
+  getProductConfig,
+  hasAccessRecords,
+  isCheckoutProduct,
+  routes,
+} from '@tbe/constants';
 import { useCashfreePayment, useUser } from '@tbe/hooks';
-import { sendRequest } from '@tbe/utils';
+import { resolvePaymentSuccessContinueHref, sendRequest } from '@tbe/utils';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -13,6 +23,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -20,20 +31,6 @@ import { CheckoutDiscountSection } from '../checkout/CheckoutDiscountSection';
 import { CheckoutOrderSummary } from '../checkout/CheckoutOrderSummary';
 import { formatInr } from '../checkout/formatters';
 import { useCheckoutPricing } from '../checkout/useCheckoutPricing';
-
-const SUPPORTED: ProductType[] = [
-  'INTERVIEW_SHEET',
-  'SHIKSHA',
-  'PREPYATRA',
-  'DSA_YATRA',
-  'ONCAMPUS',
-];
-
-const SUBSCRIPTION_PRODUCT_TYPES: ProductType[] = [
-  'PREPYATRA',
-  'DSA_YATRA',
-  'ONCAMPUS',
-];
 
 const PageSkeleton = ({ isDark }: { isDark: boolean }) => (
   <div
@@ -59,16 +56,22 @@ const CheckoutPage = () => {
     launchPayment,
   } = useCashfreePayment();
 
-  const productType = router.query.productType as string | undefined;
-  const productId = router.query.productId as string | undefined;
-  const coupon = router.query.coupon as string | undefined;
-  const nextPath = router.query.next as string | undefined;
+  const productType =
+    typeof router.query.productType === 'string'
+      ? router.query.productType
+      : undefined;
+  const productId =
+    typeof router.query.productId === 'string'
+      ? router.query.productId
+      : undefined;
+  const coupon =
+    typeof router.query.coupon === 'string' ? router.query.coupon : undefined;
+  const nextPath =
+    typeof router.query.next === 'string' ? router.query.next : undefined;
 
   const [couponDraft, setCouponDraft] = useState('');
 
-  const isSupported = Boolean(
-    productType && SUPPORTED.includes(productType as ProductType) && productId,
-  );
+  const isSupported = Boolean(isCheckoutProduct(productType) && productId);
 
   const isDark = useMemo(() => {
     return productType === 'ONCAMPUS' || productType === 'DSA_YATRA';
@@ -85,6 +88,7 @@ const CheckoutPage = () => {
 
   const {
     quote,
+    alreadyOwned,
     quoteError,
     couponApplyError,
     isQuoting,
@@ -115,11 +119,74 @@ const CheckoutPage = () => {
     return getProductConfig(productType).name;
   }, [productType]);
 
+  const checkoutItems = useMemo<AnalyticsItem[]>(
+    () =>
+      productId && quote
+        ? [
+            {
+              item_id: productId,
+              item_name: productLabel,
+              item_category: productType,
+              price: quote.finalAmount,
+              quantity: 1,
+            },
+          ]
+        : [],
+    [productId, productLabel, productType, quote],
+  );
+
+  const beginCheckoutTrackedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!quote || !productId) return;
+    const key = `${productType}:${productId}`;
+    if (beginCheckoutTrackedFor.current === key) return;
+    beginCheckoutTrackedFor.current = key;
+    trackEvent(ANALYTICS_EVENTS.BEGIN_CHECKOUT, {
+      currency: 'INR',
+      value: quote.finalAmount,
+      coupon: quote.couponCode,
+      items: checkoutItems,
+      source: 'checkout_page',
+    });
+  }, [quote, productId, productType, checkoutItems]);
+
+  const trackPaymentFailed = (errorMessage: string) =>
+    trackEvent(ANALYTICS_EVENTS.CHECKOUT_PAYMENT_FAILED, {
+      item_id: productId,
+      product_type: productType,
+      error_message: errorMessage,
+      source: 'checkout_page',
+    });
+
   const loginHref = `${routes.login}?redirect=${encodeURIComponent(
     typeof window !== 'undefined'
       ? window.location.pathname + window.location.search
       : routes.checkout,
   )}`;
+
+  const ownedContinueHref = useMemo(() => {
+    const resolved = resolvePaymentSuccessContinueHref({
+      nextQuery: nextPath,
+      productType,
+      platformFallbackPath: routes.user.dashboard,
+    });
+    if (
+      resolved.startsWith('/') &&
+      !resolved.startsWith('//') &&
+      !resolved.includes('\\')
+    ) {
+      return resolved;
+    }
+    try {
+      const parsed = new URL(resolved);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.href;
+      }
+    } catch {
+      // fall through to safe fallback
+    }
+    return routes.user.dashboard;
+  }, [nextPath, productType]);
 
   const setCouponInUrl = useCallback(
     (code: string | null) => {
@@ -167,6 +234,7 @@ const CheckoutPage = () => {
     setPayError(null);
     try {
       const token = getAccessToken();
+      const analyticsIds = await getAnalyticsClientIds();
       const res = await sendRequest({
         method: 'POST',
         url: routes.api.createOrder,
@@ -180,10 +248,17 @@ const CheckoutPage = () => {
           customerName: user.name,
           customerEmail: user.email,
           ...(quote?.couponCode ? { couponCode: quote.couponCode } : {}),
+          analytics: analyticsIds,
         },
       });
 
-      if (!res.status || !res.data?.paymentSessionId || !res.data?.orderId) {
+      const orderId = res.data?.orderId;
+      const isFreeOrder = res.data?.free === true;
+      if (
+        !res.status ||
+        typeof orderId !== 'string' ||
+        (!isFreeOrder && !res.data?.paymentSessionId)
+      ) {
         throw new Error(
           typeof res.message === 'string'
             ? res.message
@@ -191,20 +266,35 @@ const CheckoutPage = () => {
         );
       }
 
-      const { paymentSessionId, orderId } = res.data;
+      if (quote) {
+        trackEvent(ANALYTICS_EVENTS.ADD_PAYMENT_INFO, {
+          currency: 'INR',
+          value: quote.finalAmount,
+          coupon: quote.couponCode,
+          payment_type: isFreeOrder ? 'coupon' : 'cashfree',
+          items: checkoutItems,
+          source: 'checkout_page',
+        });
+      }
+
+      const defaultNext = hasAccessRecords(productType)
+        ? '/dashboard'
+        : routes.user.dashboard;
+      // The status page validates `next` (relative path or a TBE host) before linking to it.
+      const next = nextPath || defaultNext;
+      const paymentStatusAbsoluteUrl = `${window.location.origin}${routes.paymentStatus}?order_id=${encodeURIComponent(orderId)}&next=${encodeURIComponent(next)}`;
+
+      // A 100% coupon settles on the server; there is nothing to pay.
+      if (isFreeOrder) {
+        void router.replace(paymentStatusAbsoluteUrl);
+        return;
+      }
+
+      const paymentSessionId = res.data.paymentSessionId as string;
       const paymentLink =
         typeof res.data.paymentLink === 'string'
           ? res.data.paymentLink
           : undefined;
-
-      const defaultNext =
-        productType &&
-        SUBSCRIPTION_PRODUCT_TYPES.includes(productType as ProductType)
-          ? '/dashboard'
-          : routes.user.dashboard;
-      const next =
-        nextPath && nextPath.startsWith('/') ? nextPath : defaultNext;
-      const paymentStatusAbsoluteUrl = `${window.location.origin}${routes.paymentStatus}?order_id=${encodeURIComponent(orderId)}&next=${encodeURIComponent(next)}`;
 
       await launchPayment(
         paymentSessionId,
@@ -212,6 +302,7 @@ const CheckoutPage = () => {
           void router.replace(paymentStatusAbsoluteUrl);
         },
         () => {
+          trackPaymentFailed('gateway_failure');
           setPayError('Payment failed. You can try again.');
           setIsPaying(false);
         },
@@ -222,7 +313,9 @@ const CheckoutPage = () => {
         paymentLink,
       );
     } catch (e) {
-      setPayError(e instanceof Error ? e.message : 'Something went wrong');
+      const message = e instanceof Error ? e.message : 'Something went wrong';
+      trackPaymentFailed(message);
+      setPayError(message);
       setIsPaying(false);
     }
   };
@@ -253,6 +346,7 @@ const CheckoutPage = () => {
     if (isPaying) return 'Opening secure payment…';
     if (!isCashfreeLoaded) return 'Preparing checkout…';
     if (isQuoting || !quote) return 'Loading price…';
+    if (quote.finalAmount === 0) return 'Unlock for free';
     return `Pay ${formatInr(quote.finalAmount)}`;
   })();
 
@@ -431,6 +525,40 @@ const CheckoutPage = () => {
                   ) : (
                     <Button
                       text='Sign in to continue'
+                      variant='PRIMARY'
+                      className='w-full py-2 text-xs'
+                    />
+                  )}
+                </Link>
+              </div>
+            ) : alreadyOwned ? (
+              <div
+                className='space-y-3 py-1 text-center'
+                data-testid='checkout-already-owned'
+              >
+                <Text
+                  level='p'
+                  className={`text-sm font-semibold ${isDark ? 'text-zinc-100' : 'text-slate-900'}`}
+                >
+                  You already own {productLabel}
+                </Text>
+                <Text
+                  level='p'
+                  className={`text-[11px] leading-relaxed ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}
+                >
+                  Your access never expires, so there is nothing to pay.
+                </Text>
+                <Link href={ownedContinueHref} className='block'>
+                  {isDark ? (
+                    <span
+                      className='block w-full py-2 px-4 text-xs font-semibold rounded-lg text-white transition-all duration-200 active:scale-[0.98] cursor-pointer'
+                      style={{ backgroundColor: '#FF5757' }}
+                    >
+                      Go to dashboard
+                    </span>
+                  ) : (
+                    <Button
+                      text='Go to dashboard'
                       variant='PRIMARY'
                       className='w-full py-2 text-xs'
                     />

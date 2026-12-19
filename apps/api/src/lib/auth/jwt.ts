@@ -87,7 +87,7 @@ export const signOAuthState = (
 };
 
 export const verifyToken = <T = Record<string, unknown>>(token: string): T => {
-  return jwt.verify(token, getSecret()) as T;
+  return jwt.verify(token, getSecret(), { algorithms: ["HS256"] }) as T;
 };
 
 /**

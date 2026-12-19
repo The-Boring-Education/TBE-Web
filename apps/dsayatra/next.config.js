@@ -4,6 +4,7 @@ const path = require("path");
 const nextConfig = {
   reactStrictMode: true,
   transpilePackages: [
+    "@tbe/analytics",
     "@tbe/components",
     "@tbe/hooks",
     "@tbe/utils",

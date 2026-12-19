@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
-import { type AccessTokenPayload, verifyToken } from "@/lib/auth/jwt";
-import { extractBearerToken } from "@/lib/auth/token";
+import type { AccessTokenPayload } from "@/lib/auth/jwt";
+import { extractBearerToken, verifyAccessToken } from "@/lib/auth/token";
 import { apiStatusCodes } from "@/lib/constants";
 import { isAdminEmail } from "@/lib/services/admin-cache";
 import { sendAPIResponse } from "@/lib/utils";
@@ -25,15 +25,7 @@ export const verifyAuthenticatedUser = (
   req: NextApiRequest,
 ): AccessTokenPayload | null => {
   const token = extractBearerToken(req);
-  if (!token) return null;
-
-  try {
-    const payload = verifyToken<AccessTokenPayload>(token);
-    if (payload.type !== "access") return null;
-    return payload;
-  } catch {
-    return null;
-  }
+  return token ? verifyAccessToken(token) : null;
 };
 
 const toAdminUser = (payload: AccessTokenPayload): AdminAuthenticatedUser => ({
@@ -159,20 +151,20 @@ export const withUserAuth = (
     }
 
     if (options?.ownerRequired) {
-      const queryUserId = req.query.userId;
-      const bodyUserId = req.body?.userId;
-      const userId =
-        normalizeStringVal(queryUserId) || normalizeStringVal(bodyUserId);
-
-      const queryEmail = req.query.email;
-      const bodyEmail = req.body?.email;
-      const email =
-        normalizeStringVal(queryEmail) || normalizeStringVal(bodyEmail);
+      // A route may read userId from either place, so both must belong to the caller.
+      const userIds = [
+        normalizeStringVal(req.query.userId),
+        normalizeStringVal(req.body?.userId),
+      ].filter((id): id is string => Boolean(id));
+      const emails = [
+        normalizeStringVal(req.query.email),
+        normalizeStringVal(req.body?.email),
+      ].filter((email): email is string => Boolean(email));
 
       const userIsAdmin = await isAdminEmail(payload.email);
 
       if (!userIsAdmin) {
-        if (userId && payload.sub !== userId) {
+        if (userIds.some((userId) => payload.sub !== userId)) {
           return res.status(apiStatusCodes.FORBIDDEN).json(
             sendAPIResponse({
               status: false,
@@ -180,17 +172,18 @@ export const withUserAuth = (
             }),
           );
         }
-        if (email) {
-          const normalizedPayloadEmail = payload.email.trim().toLowerCase();
-          const normalizedTargetEmail = email.trim().toLowerCase();
-          if (normalizedPayloadEmail !== normalizedTargetEmail) {
-            return res.status(apiStatusCodes.FORBIDDEN).json(
-              sendAPIResponse({
-                status: false,
-                message: "Access denied: Cannot access another user's resource",
-              }),
-            );
-          }
+        const normalizedPayloadEmail = payload.email.trim().toLowerCase();
+        if (
+          emails.some(
+            (email) => email.trim().toLowerCase() !== normalizedPayloadEmail,
+          )
+        ) {
+          return res.status(apiStatusCodes.FORBIDDEN).json(
+            sendAPIResponse({
+              status: false,
+              message: "Access denied: Cannot access another user's resource",
+            }),
+          );
         }
       }
     }
@@ -198,4 +191,14 @@ export const withUserAuth = (
     (req as any).user = payload;
     return handler(req, res);
   };
+};
+
+/** True when the caller verified by `withUserAuth` is `userId` or an admin. */
+export const isOwnerOrAdmin = async (
+  req: NextApiRequest,
+  userId: string,
+): Promise<boolean> => {
+  const caller = (req as { user?: AccessTokenPayload }).user;
+  if (!caller) return false;
+  return caller.sub === userId || (await isAdminEmail(caller.email));
 };

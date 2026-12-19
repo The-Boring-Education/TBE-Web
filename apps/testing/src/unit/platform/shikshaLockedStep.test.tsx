@@ -201,4 +201,19 @@ describe("Shiksha learn page on a Paid Course without Full Access", () => {
     ).toBeInTheDocument();
     expect(screen.queryByTestId("step-content")).not.toBeInTheDocument();
   });
+
+  it("drops the Preview badge once the learner has Full Access", () => {
+    const props = paidCourseProps();
+    props.course.access = {
+      ...props.course.access,
+      hasFullAccess: true,
+      fullAccessReason: "PURCHASE" as never,
+      lockedStepIds: [],
+    };
+    render(<CourseLearnRoute {...(props as never)} />);
+
+    const sidebar = screen.getAllByRole("list", { name: "Chapters" })[0];
+    expect(within(sidebar).getByText("Intro")).toBeInTheDocument();
+    expect(screen.queryByText(/\(preview\)/)).not.toBeInTheDocument();
+  });
 });

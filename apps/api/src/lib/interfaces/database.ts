@@ -13,6 +13,7 @@ import type {
 } from "@/lib/constants";
 
 import type {
+  AccessRecordSource,
   APIMethodTypes,
   ApplicationStatusType,
   CertificateType,
@@ -28,6 +29,7 @@ import type {
   InterviewCategoryType,
   LeaderboardEnum,
   NotificationType,
+  PaymentFulfillmentStatusType,
   PaymentStatusType,
   PlatformUsageType,
   PriorityType,
@@ -458,11 +460,18 @@ export interface PaymentModel extends Document {
   productType: ProductType;
   orderId: string;
   paymentId?: string;
-  paymentLink: string;
+  paymentLink?: string;
   status: PaymentStatusType;
   gateway: string;
   appliedCoupon?: typeof Schema.Types.ObjectId;
   couponCode?: string;
+  /** Browser GA4 client/session ids captured at checkout for server-side `purchase`. */
+  analyticsClientId?: string;
+  analyticsSessionId?: string;
+  fulfillmentStatus?: PaymentFulfillmentStatusType;
+  fulfilledAt?: Date;
+  fulfillmentError?: string;
+  fulfillmentLockedUntil?: Date;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -499,12 +508,6 @@ export interface SubscriptionPlanModel extends Document {
   sortOrder: number;
   createdAt?: Date;
   updatedAt?: Date;
-}
-
-export interface WebhookEvent {
-  order_id: string;
-  payment_id?: string;
-  payment_status: "SUCCESS" | "FAILED";
 }
 
 export interface Video {
@@ -740,6 +743,15 @@ export interface PrepYatraSubscriptionModel extends Document {
   userId: Types.ObjectId;
   type: SubscriptionType;
   productType?: string;
+  orderId?: string;
+  planKey?: string;
+  source?: AccessRecordSource;
+  grandfatheredFromExpiry?: Date;
+  grantedBy?: string;
+  note?: string;
+  revokedAt?: Date;
+  revokedBy?: string;
+  revokeNote?: string;
   amount: number;
   duration: number;
   startDate: Date;
@@ -1232,29 +1244,12 @@ export interface AddPaymentToDBRequestPayloadProps {
   productType: string;
   amount: number;
   orderId: string;
-  paymentLink: string;
+  paymentLink?: string;
+  gateway?: string;
   appliedCoupon?: string;
   couponCode?: string;
-}
-
-export interface BuildOrderPayloadProps {
-  orderId: string;
-  amount: number;
-  userId: string;
-  customerName: string;
-  customerEmail: string;
-}
-
-export interface UpdatePaymentStatusPayloadProps {
-  orderId: string;
-  paymentId: string | undefined;
-  status: "SUCCESS" | "FAILED";
-}
-
-export interface PrepYatraPaymentPayload extends AddPaymentToDBRequestPayloadProps {
-  subscriptionType: SubscriptionType;
-  subscriptionDuration: number;
-  expiresAt: Date;
+  analyticsClientId?: string;
+  analyticsSessionId?: string;
 }
 
 export interface AddRecruiterToDBPayloadProps {

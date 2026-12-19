@@ -30,7 +30,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           onNavigate={(href) => router.push(href)}
         >
           <Suspense fallback={<>{content}</>}>
-            <AnalyticsWrapper>
+            <AnalyticsWrapper appId="techyatra">
               <TechYatraOnboardingGate />
               {content}
             </AnalyticsWrapper>

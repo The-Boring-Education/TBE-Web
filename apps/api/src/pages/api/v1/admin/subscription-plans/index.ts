@@ -1,3 +1,4 @@
+import { isSellablePlan } from "@tbe/constants";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { validate as uuidValidate } from "uuid";
 
@@ -36,6 +37,34 @@ interface SeedPlanBody {
 interface SeedBody {
   plans: SeedPlanBody[];
 }
+
+interface ListedPlan {
+  productType?: string;
+  isActive?: boolean;
+  accessType?: string;
+  durationMonths?: number;
+}
+
+const PLAN_KEY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Why a plan's price or key is invalid, or null when it is fine. */
+const planPriceOrKeyError = (plan: SeedPlanBody): string | null => {
+  if (!Number.isFinite(plan.amountInr) || plan.amountInr <= 0) {
+    return `Price must be above 0 (${plan.planKey})`;
+  }
+  const original = plan.originalAmountInr;
+  if (
+    original !== undefined &&
+    original !== 0 &&
+    !(Number.isFinite(original) && original >= plan.amountInr)
+  ) {
+    return `Crossed-out price must be 0 or at least the price (${plan.planKey})`;
+  }
+  if (!PLAN_KEY_PATTERN.test(plan.planKey.trim().toLowerCase())) {
+    return `Plan key must be a lowercase slug like "lifetime" (${plan.planKey})`;
+  }
+  return null;
+};
 
 const handler = async (
   req: NextApiRequest,
@@ -84,7 +113,10 @@ const handleGet = async (res: NextApiResponse<APIResponseType>) => {
     sendAPIResponse({
       status: true,
       message: "OK",
-      data,
+      data: (data as ListedPlan[]).map((plan) => ({
+        ...plan,
+        isSellable: isSellablePlan(plan.productType, plan),
+      })),
     }),
   );
 };
@@ -126,6 +158,15 @@ const handlePost = async (
         sendAPIResponse({
           status: false,
           message: `Invalid planUuid (expected RFC 4122): ${p.planUuid}`,
+        }),
+      );
+    }
+    const planError = planPriceOrKeyError(p);
+    if (planError) {
+      return res.status(apiStatusCodes.BAD_REQUEST).json(
+        sendAPIResponse({
+          status: false,
+          message: planError,
         }),
       );
     }

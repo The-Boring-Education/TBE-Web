@@ -60,6 +60,10 @@ jobs:
           echo "This will fail if any unused imports, unused variables, or other lint errors are found."
           pnpm run lint
 
+      - name: 🧠 Type-check API
+        # Payments, auth and every route live here; tsc catches broken contracts lint cannot.
+        run: pnpm --filter @tbe/api run check-types
+
       - name: ✅ Lint Summary
         if: always()
         run: |
