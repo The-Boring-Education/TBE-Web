@@ -124,4 +124,71 @@ describe("resolveAuthoritativeOrderAmount guardrails", () => {
       expect(result.data.couponMinimumAmount).toBe(500);
     }
   });
+
+  describe("payment gateway fee", () => {
+    const percentCoupon = (discountPercentage: number) => ({
+      data: {
+        _id: { toString: () => "coupon_id" },
+        code: "LAUNCH",
+        description: "Launch offer",
+        discountPercentage,
+        minimumAmount: 0,
+      },
+    });
+
+    it("adds the fee to a course order after the coupon", async () => {
+      mockGetACourseFromDBById.mockResolvedValue({
+        data: { price: 500, status: "PUBLISHED" },
+      });
+      mockValidateCouponForProductFromDB.mockResolvedValue(percentCoupon(98));
+
+      const result = await resolveAuthoritativeOrderAmount({
+        productType: "SHIKSHA",
+        productId: "course_1",
+        couponCode: "LAUNCH",
+      });
+
+      expect(result).toMatchObject({
+        ok: true,
+        data: { baseAmount: 500, gatewayFee: 0.24, finalAmount: 10.24 },
+      });
+    });
+
+    it("keeps a 100%-off course order at ₹0 with no fee", async () => {
+      mockGetACourseFromDBById.mockResolvedValue({
+        data: { price: 500, status: "PUBLISHED" },
+      });
+      mockValidateCouponForProductFromDB.mockResolvedValue(percentCoupon(100));
+
+      const result = await resolveAuthoritativeOrderAmount({
+        productType: "SHIKSHA",
+        productId: "course_1",
+        couponCode: "LAUNCH",
+      });
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.data.finalAmount).toBe(0);
+        expect(result.data.gatewayFee).toBeUndefined();
+      }
+    });
+
+    it("adds no fee to a plan-priced order", async () => {
+      mockGetSubscriptionPlanForSaleFromDB.mockResolvedValue({
+        amountInr: 1399,
+        sellable: true,
+      });
+
+      const result = await resolveAuthoritativeOrderAmount({
+        productType: "DSA_YATRA",
+        productId: "lifetime",
+      });
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.data.finalAmount).toBe(1399);
+        expect(result.data.gatewayFee).toBeUndefined();
+      }
+    });
+  });
 });

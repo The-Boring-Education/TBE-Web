@@ -50,7 +50,7 @@ const CertificatePanel = ({ id }: { id: string }) => {
           </button>
         </p>
       ) : (
-        <div className='max-w-md mx-auto'>
+        <div className='max-w-md mx-auto certificate-preview'>
           <CertificateContent
             certificateRef={certificateRef}
             courseName={data.programName}

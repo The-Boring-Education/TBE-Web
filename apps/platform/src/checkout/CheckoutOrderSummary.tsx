@@ -1,6 +1,6 @@
 import { Button, Text } from '@tbe/components';
 
-import { formatInr } from './formatters';
+import { formatInr, quotePriceAfterCoupon } from './formatters';
 import type { CheckoutQuote } from './types';
 
 const QuoteSkeleton = ({ isDark }: { isDark: boolean }) => (
@@ -72,7 +72,7 @@ export const CheckoutOrderSummary = ({
           </div>
         ) : quote ? (
           <div className='space-y-0.5'>
-            {quote.baseAmount > quote.finalAmount ? (
+            {quote.baseAmount > quotePriceAfterCoupon(quote) ? (
               <>
                 <div className='flex items-baseline justify-between text-[10px]'>
                   <span className={isDark ? 'text-zinc-400' : 'text-slate-500'}>
@@ -89,10 +89,29 @@ export const CheckoutOrderSummary = ({
                 >
                   <span>You save</span>
                   <span className='font-medium'>
-                    {formatInr(quote.baseAmount - quote.finalAmount)}
+                    {formatInr(quote.baseAmount - quotePriceAfterCoupon(quote))}
                   </span>
                 </div>
               </>
+            ) : quote.gatewayFee && quote.gatewayFee > 0 ? (
+              <div className='flex items-baseline justify-between text-[10px]'>
+                <span className={isDark ? 'text-zinc-400' : 'text-slate-500'}>
+                  Course price
+                </span>
+                <span className={isDark ? 'text-zinc-300' : 'text-slate-600'}>
+                  {formatInr(quote.baseAmount)}
+                </span>
+              </div>
+            ) : null}
+            {quote.gatewayFee && quote.gatewayFee > 0 ? (
+              <div className='flex items-baseline justify-between text-[10px]'>
+                <span className={isDark ? 'text-zinc-400' : 'text-slate-500'}>
+                  Payment gateway charges (incl. GST)
+                </span>
+                <span className={isDark ? 'text-zinc-300' : 'text-slate-600'}>
+                  {formatInr(quote.gatewayFee)}
+                </span>
+              </div>
             ) : null}
             <div
               className={`flex items-end justify-between border-t pt-1 ${isDark ? 'border-zinc-800/60' : 'border-slate-100'}`}
