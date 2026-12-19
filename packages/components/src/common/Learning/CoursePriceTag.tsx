@@ -29,7 +29,8 @@ const Price = ({
   compareAtPrice,
   featuredCoupon: offer,
   className = "",
-}: CoursePriceTagProps) => {
+  themed = false,
+}: CoursePriceTagProps & { themed?: boolean }) => {
   if (!isPaidCourse({ price })) {
     return (
       <span
@@ -45,9 +46,13 @@ const Price = ({
 
   return (
     <span className={`inline-flex items-baseline gap-1.5 ${className}`}>
-      <span className="font-bold text-foreground">{formatRupees(final)}</span>
+      <span
+        className={themed ? "text-2xl font-bold" : "font-bold text-foreground"}
+      >
+        {formatRupees(final)}
+      </span>
       {typeof original === "number" && original > final && (
-        <s className="text-xs text-muted-foreground">
+        <s className={themed ? "opacity-80" : "text-xs text-muted-foreground"}>
           {formatRupees(original)}
         </s>
       )}
@@ -63,12 +68,15 @@ const CoursePriceTag = ({ featuredCoupon, ...price }: CoursePriceTagProps) => {
 export const CourseOffer = ({
   checkout,
   featuredCoupon,
+  themed = false,
   ...price
 }: CourseOfferProps) => {
   const offer = useCurrentOffer(featuredCoupon);
   return (
-    <div className="flex flex-col items-center gap-3">
-      <Price {...price} featuredCoupon={offer} />
+    <div
+      className={`flex flex-col gap-3 ${themed ? "items-start" : "items-center"}`}
+    >
+      <Price {...price} featuredCoupon={offer} themed={themed} />
       {offer && (
         <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">
           Launch offer: {formatRupees(offer.finalAmount)} with {offer.code}
