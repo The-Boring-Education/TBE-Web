@@ -6,6 +6,7 @@ import type {
   PaymentStatusType,
   ProductType,
 } from "@tbe/constants";
+import type { CouponDiscount } from "@tbe/types";
 import type { Document, Schema, Types } from "mongoose";
 
 import type {
@@ -169,9 +170,8 @@ export interface InterviewSheetQuestionModel {
   resources?: QuestionResourcesModel;
 }
 
-export interface CouponModel extends Document {
+export interface CouponModel extends Document, CouponDiscount {
   code: string;
-  discountPercentage: number;
   description: string;
   isActive: boolean;
   expiryDate: Date;

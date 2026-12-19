@@ -1,5 +1,7 @@
+import type { CouponDiscount } from '@tbe/types';
+
 /** Quote row from `GET /payment/quote` (subset used on checkout). */
-export type CheckoutQuote = {
+export type CheckoutQuote = CouponDiscount & {
   baseAmount: number;
   finalAmount: number;
   couponCode?: string;
@@ -10,9 +12,8 @@ export type CheckoutQuote = {
   gatewayFee?: number;
 };
 
-export type PricingBannerRow = {
+export type PricingBannerRow = CouponDiscount & {
   code: string;
-  discountPercentage: number;
   description: string;
   expiryDate: string;
   minimumAmount: number;
