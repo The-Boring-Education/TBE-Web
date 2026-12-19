@@ -3,6 +3,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { apiStatusCodes } from "@/lib/constants";
 import {
   awardPoints,
+  dsaQuestionExistsInDB,
   getDsaYatraProgressFromDB,
   mergeDsaYatraProgressInDB,
   patchDsaYatraQuestionCompletionInDB,
@@ -148,6 +149,16 @@ const handlePatchQuestion = async (
       sendAPIResponse({
         status: false,
         message: "isCompleted must be a boolean",
+      }),
+    );
+  }
+
+  // Only real questions can be marked done; un-marking stays open so old ids can be cleared.
+  if (isCompleted && !(await dsaQuestionExistsInDB(String(questionId)))) {
+    return res.status(apiStatusCodes.NOT_FOUND).json(
+      sendAPIResponse({
+        status: false,
+        message: "DSA question not found",
       }),
     );
   }
