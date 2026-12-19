@@ -8,6 +8,8 @@ import Callout from "./Callout";
 import Checklist from "./Checklist";
 import CodeTabs from "./CodeTabs";
 import Diagram from "./Diagram";
+import Playground from "./Playground";
+import { Option, Question, Quiz } from "./Quiz";
 import StepImage from "./StepImage";
 import Video from "./Video";
 
@@ -19,6 +21,10 @@ const COMPONENTS: Record<string, ComponentType<never>> = {
   Checklist,
   Image: StepImage,
   Diagram,
+  Quiz,
+  Question,
+  Option,
+  Playground,
 };
 
 const TYPOGRAPHY = [

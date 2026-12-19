@@ -46,7 +46,12 @@ type PropRule = {
 interface ComponentRule {
   props: Record<string, PropRule>;
   /** Returns an error message when the children aren't what the component needs. */
-  children?: (children: MdastNodes[]) => string | null;
+  children?: (
+    children: MdastNodes[],
+    props: Record<string, string>,
+  ) => string | null;
+  /** Only allowed directly inside this component (e.g. Option inside Question). */
+  parent?: string;
 }
 
 const oneOf =
@@ -60,7 +65,29 @@ const httpsUrl = (value: string): string | null =>
 const meaningful = (children: MdastNodes[]) =>
   children.filter((child) => !(child.type === "text" && !child.value.trim()));
 
-/** C7 components. C8 adds Quiz and Playground. */
+const jsxChildren = (children: MdastNodes[], name: string) =>
+  meaningful(children).every(
+    (child) => isJsx(child) && (child as unknown as JsxElement).name === name,
+  );
+
+const PLAYGROUND_TEMPLATES = [
+  "vanilla",
+  "vanilla-ts",
+  "react",
+  "react-ts",
+  "static",
+];
+
+/** `file=/App.js active` or `file="/App.js"` on a Playground code block. */
+const playgroundFileOf = (meta?: string | null) => {
+  const match = meta?.match(/(?:^|\s)file=(?:"([^"]+)"|(\S+))/);
+  const file = match?.[1] ?? match?.[2];
+  return file
+    ? { file, active: /(?:^|\s)active(?:\s|$)/.test(meta ?? "") }
+    : null;
+};
+
+/** C7 components, plus C8's Quiz (Question, Option) and Playground. */
 const COMPONENTS: Record<string, ComponentRule> = {
   Video: {
     props: {
@@ -110,6 +137,67 @@ const COMPONENTS: Record<string, ComponentRule> = {
       caption: {},
     },
   },
+  Quiz: {
+    props: {},
+    children: (children) => {
+      const questions = meaningful(children);
+      if (!questions.length || !jsxChildren(children, "Question")) {
+        return "<Quiz> must contain only <Question> elements";
+      }
+      return questions.length > 10
+        ? "<Quiz> can have at most 10 questions"
+        : null;
+    },
+  },
+  Question: {
+    parent: "Quiz",
+    props: {
+      text: { required: true },
+      answer: {
+        required: true,
+        check: (value) =>
+          /^\d+$/.test(value)
+            ? null
+            : "must be the number of the right option (1, 2, …)",
+      },
+      explanation: {},
+    },
+    children: (children, props) => {
+      const options = meaningful(children);
+      if (!jsxChildren(children, "Option")) {
+        return "<Question> must contain only <Option> elements";
+      }
+      if (options.length < 2 || options.length > 6) {
+        return "<Question> needs 2 to 6 options";
+      }
+      const answer = Number(props.answer);
+      return answer >= 1 && answer <= options.length
+        ? null
+        : `<Question answer="${props.answer}"> must be between 1 and ${options.length}`;
+    },
+  },
+  Option: { parent: "Question", props: {} },
+  Playground: {
+    props: {
+      template: { required: true, check: oneOf(PLAYGROUND_TEMPLATES) },
+    },
+    children: (children) => {
+      const blocks = meaningful(children);
+      if (!blocks.length || !blocks.every((child) => child.type === "code")) {
+        return "<Playground> must contain only fenced code blocks, one per file";
+      }
+      if (blocks.length > 20) return "<Playground> can have at most 20 files";
+      const files = (blocks as Code[]).map((block) =>
+        playgroundFileOf(block.meta),
+      );
+      if (files.some((file) => !file?.file.startsWith("/"))) {
+        return 'Each <Playground> code block needs a file="/path" (e.g. ```jsx file=/App.js)';
+      }
+      return new Set(files.map((file) => file?.file)).size === files.length
+        ? null
+        : "<Playground> files must have different names";
+    },
+  },
   Diagram: {
     props: {},
     children: (children) => {
@@ -123,7 +211,10 @@ const COMPONENTS: Record<string, ComponentRule> = {
   },
 };
 
-export const STEP_CONTENT_COMPONENTS = Object.keys(COMPONENTS);
+// Only components usable on their own; <Question>/<Option> live inside <Quiz>.
+export const STEP_CONTENT_COMPONENTS = Object.keys(COMPONENTS).filter(
+  (name) => !COMPONENTS[name]?.parent,
+);
 
 class StepContentProblem extends Error {
   constructor(
@@ -137,7 +228,7 @@ class StepContentProblem extends Error {
 const isJsx = (node: { type: string }): node is JsxElement =>
   node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement";
 
-const checkElement = (node: JsxElement) => {
+const checkElement = (node: JsxElement, parentName: string | null) => {
   if (!node.name) {
     throw new StepContentProblem(
       "Fragments (<>…</>) aren't allowed",
@@ -200,7 +291,17 @@ const checkElement = (node: JsxElement) => {
     }
   }
 
-  const childProblem = rule.children?.(node.children);
+  if (rule.parent && parentName !== rule.parent) {
+    throw new StepContentProblem(
+      `<${node.name}> can only be used directly inside <${rule.parent}>`,
+      node.position,
+    );
+  }
+
+  const props = Object.fromEntries(
+    node.attributes.map((attribute) => [attribute.name, attribute.value]),
+  ) as Record<string, string>;
+  const childProblem = rule.children?.(node.children, props);
   if (childProblem) throw new StepContentProblem(childProblem, node.position);
 };
 
@@ -213,28 +314,41 @@ const checkElement = (node: JsxElement) => {
 const liftBlockComponents = (node: MdastNodes | MdastRoot) => {
   if (!("children" in node)) return;
   const children = node.children as MdastNodes[];
+  const lifted = new Map<number, MdastNodes[]>();
   children.forEach((child, index) => {
     if (child.type !== "paragraph") return;
     const content = meaningful(child.children as MdastNodes[]);
     const components = content.filter((item) => isJsx(item));
     if (!components.length) return;
-    if (content.length !== 1) {
+    if (components.length !== content.length) {
       const first = components[0] as unknown as JsxElement;
       throw new StepContentProblem(
         `<${first.name ?? ""}> must be on its own line, not inside a sentence`,
         first.position,
       );
     }
-    const element = content[0] as unknown as JsxElement;
-    children[index] = {
-      ...element,
-      type: "mdxJsxFlowElement",
-    } as unknown as MdastNodes;
+    // A paragraph made only of components (e.g. one <Option> per line) becomes those blocks.
+    lifted.set(
+      index,
+      components.map(
+        (element) =>
+          ({ ...element, type: "mdxJsxFlowElement" }) as unknown as MdastNodes,
+      ),
+    );
   });
+  if (lifted.size) {
+    const next = children.flatMap(
+      (child, index) => lifted.get(index) ?? [child],
+    );
+    children.splice(0, children.length, ...next);
+  }
   for (const child of children) liftBlockComponents(child);
 };
 
-const checkTree = (node: MdastNodes | MdastRoot) => {
+const checkTree = (
+  node: MdastNodes | MdastRoot,
+  parentName: string | null = null,
+) => {
   const type = node.type as string;
   if (type === "mdxjsEsm") {
     throw new StepContentProblem(
@@ -248,9 +362,12 @@ const checkTree = (node: MdastNodes | MdastRoot) => {
       (node as { position?: Position }).position,
     );
   }
-  if (isJsx(node)) checkElement(node);
+  if (isJsx(node)) checkElement(node, parentName);
+  const childParent = isJsx(node) ? node.name : null;
   if ("children" in node) {
-    for (const child of node.children as MdastNodes[]) checkTree(child);
+    for (const child of node.children as MdastNodes[]) {
+      checkTree(child, childParent);
+    }
   }
 };
 
@@ -308,6 +425,29 @@ const jsxHandler = (state: State, node: JsxElement): Element => {
     if (attribute.name && typeof attribute.value === "string") {
       properties[attribute.name] = attribute.value;
     }
+  }
+
+  // A Playground's files travel as one JSON prop; Sandpack builds the sandbox from it.
+  if (node.name === "Playground") {
+    const files: Record<string, { code: string; active?: boolean }> = {};
+    for (const block of meaningful(node.children) as Code[]) {
+      const file = playgroundFileOf(block.meta);
+      if (file) {
+        files[file.file] = {
+          code: block.value,
+          ...(file.active ? { active: true } : {}),
+        };
+      }
+    }
+    return {
+      type: "element",
+      tagName: "Playground",
+      properties: {
+        template: properties.template ?? "",
+        files: JSON.stringify(files),
+      },
+      children: [],
+    };
   }
 
   // A Diagram's Mermaid source travels as a prop; the browser renders it.
@@ -381,8 +521,8 @@ const compileMdx = (content: string): StepCompileResult => {
       .use(remarkGfm)
       .parse(content) as MdastRoot;
 
-    checkTree(mdast);
     liftBlockComponents(mdast);
+    checkTree(mdast);
 
     const hast = toHast(mdast, {
       handlers: {
