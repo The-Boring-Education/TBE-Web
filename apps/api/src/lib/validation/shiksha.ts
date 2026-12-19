@@ -1,7 +1,81 @@
 import { getCoursePricingError } from "@tbe/constants";
+import type { CourseStepFields } from "@tbe/types";
 
 import type { StepCompileError, StepContentFormat } from "@/lib/interfaces";
 import { compileStepContent } from "@/lib/services/shiksha/stepContent";
+
+export const httpsUrl = (url: unknown): url is string => {
+  if (typeof url !== "string" || !/^https:\/\/[^\s\\]+$/i.test(url))
+    return false;
+  try {
+    const parsed = new URL(url);
+    return !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+};
+
+export const validRepository = (url: unknown): url is string =>
+  httpsUrl(url) &&
+  url.length <= 300 &&
+  /^https:\/\/github\.com\/[a-z\d](?:[a-z\d-]*[a-z\d])?\/(?!\.{1,2}\/?$)[\w.-]+\/?$/i.test(
+    url,
+  );
+
+export const projectFieldsError = (
+  step: CourseStepFields & { isOptional?: boolean; content?: string },
+): string | null => {
+  if (step.isOptional !== undefined && typeof step.isOptional !== "boolean")
+    return "isOptional must be boolean";
+  if (step.type === undefined || step.type === "CHAPTER") {
+    return step.requirements || step.starterRepoUrl || step.solutionUrl
+      ? "Project fields require a Mini Project"
+      : null;
+  }
+  if (step.type !== "MINI_PROJECT") return "Unknown step type";
+  if (typeof step.content !== "string" || !step.content.trim())
+    return "A project brief is required";
+  if (
+    !Array.isArray(step.requirements) ||
+    step.requirements.length < 1 ||
+    step.requirements.length > 20 ||
+    step.requirements.some(
+      (item) => typeof item !== "string" || !item.trim() || item.length > 200,
+    )
+  ) {
+    return "Provide 1–20 requirements of up to 200 characters each";
+  }
+  if (
+    step.starterRepoUrl != null &&
+    step.starterRepoUrl !== "" &&
+    (!httpsUrl(step.starterRepoUrl) ||
+      !/^https:\/\/github\.com\/[^/]/i.test(step.starterRepoUrl))
+  ) {
+    return "Starter repo must be an HTTPS GitHub URL";
+  }
+  if (
+    step.solutionUrl != null &&
+    step.solutionUrl !== "" &&
+    !httpsUrl(step.solutionUrl)
+  ) {
+    return "Solution must be an HTTPS URL";
+  }
+  return null;
+};
+
+export const courseStepsError = (value: unknown) => {
+  if (value === undefined) return null;
+  if (!Array.isArray(value)) return "Expected a list of course steps";
+  for (const step of value) {
+    if (!step || typeof step !== "object") return "Invalid step";
+    const error =
+      projectFieldsError(step) ?? stepDurationError(step.durationMinutes);
+    if (error) return error;
+    const compileError = stepContentError(step.content, step.contentFormat);
+    if (compileError) return describeStepContentError(compileError);
+  }
+  return null;
+};
 
 /**
  * Field checks for Shiksha course and step writes. Each returns a message for

@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useCourse, useUpdateCourseStatus } from "@/api/coursesApi";
 import { CourseCouponsPanel } from "@/components/courses/CourseCouponsPanel";
 import { CourseDetailsForm } from "@/components/courses/CourseDetailsForm";
+import { CourseLearnersPanel } from "@/components/courses/CourseLearnersPanel";
 import { CourseStepsPanel } from "@/components/courses/CourseStepsPanel";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -30,7 +31,7 @@ export const COURSE_EDITOR_TABS = [
   { id: "landing", label: "Landing Page", comingIn: "C11" },
   { id: "steps", label: "Steps" },
   { id: "coupons", label: "Coupons" },
-  { id: "learners", label: "Learners & Submissions", comingIn: "C9" },
+  { id: "learners", label: "Learners & Submissions" },
 ] as const;
 
 type TabId = (typeof COURSE_EDITOR_TABS)[number]["id"];
@@ -185,6 +186,9 @@ const CourseEditorPage = () => {
           {course && <CourseCouponsPanel key={course._id} course={course} />}
         </TabsContent>
 
+        <TabsContent value="learners" className="pt-4">
+          {course && <CourseLearnersPanel courseId={course._id} />}
+        </TabsContent>
         {COURSE_EDITOR_TABS.filter(
           (
             tab,

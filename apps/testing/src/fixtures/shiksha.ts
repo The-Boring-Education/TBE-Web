@@ -6,6 +6,7 @@
 import { signAccessToken } from "@api/lib/auth/jwt";
 import { Coupon, Course, Payment, User } from "@api/lib/database/models";
 import type { CouponDiscount } from "@tbe/types";
+import type { CourseStepFields } from "@tbe/types";
 import mongoose from "mongoose";
 
 let sequence = 0;
@@ -14,11 +15,12 @@ const next = () => {
   return sequence;
 };
 
-export interface ChapterFixture {
+export interface ChapterFixture extends CourseStepFields {
   _id?: mongoose.Types.ObjectId;
   key: string;
   name: string;
   content: string;
+  contentFormat?: "MARKDOWN" | "MDX";
   isFreePreview?: boolean;
   isOptional?: boolean;
 }
@@ -36,10 +38,23 @@ export const makeChapter = (
   };
 };
 
+export const makeMiniProject = (overrides: Partial<ChapterFixture> = {}) =>
+  makeChapter({
+    type: "MINI_PROJECT",
+    name: "Build a timer",
+    content: "# Build a timer",
+    contentFormat: "MDX",
+    requirements: ["Start", "Stop"],
+    starterRepoUrl: "https://github.com/tbe/timer",
+    solutionUrl: "https://example.org/timer",
+    ...overrides,
+  });
+
 /** A published, live course. `price` in whole rupees; omit it for a Free Course. */
 export const makeCourse = async ({
   price,
-  chapters = [
+  steps,
+  chapters = steps ?? [
     makeChapter({ isFreePreview: true }),
     makeChapter(),
     makeChapter(),
@@ -47,6 +62,7 @@ export const makeCourse = async ({
   status = "PUBLISHED",
 }: {
   price?: number;
+  steps?: ChapterFixture[];
   chapters?: ChapterFixture[];
   status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
 } = {}) => {

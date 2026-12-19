@@ -162,6 +162,7 @@ const routes = {
     enrollProject: "/user/projects/enroll",
     enrollSheet: "/user/interview-prep/enroll",
     markCourseChapterAsCompleted: "/user/shiksha/course",
+    submitMiniProject: "/user/shiksha/course/submission",
     markProjectChapterAsCompleted: "/user/projects/project",
     markSheetQuestionAsCompleted: "/user/interview-prep/sheet",
     markAptitudeQuestionProgress: "/user/interview-prep/aptitude/progress",

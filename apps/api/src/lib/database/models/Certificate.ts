@@ -51,8 +51,13 @@ const CertificateSchema = new Schema<CertificateModel>(
   },
 );
 
+CertificateSchema.index(
+  { userId: 1, programId: 1 },
+  { unique: true, partialFilterExpression: { type: "SHIKSHA" } },
+);
+
 const Certificate: Model<CertificateModel> =
-  models?.Certificate ||
+  models[DATABASE_MODELS.CERTIFICATE] ||
   model<CertificateModel>(DATABASE_MODELS.CERTIFICATE, CertificateSchema);
 
 export default Certificate;

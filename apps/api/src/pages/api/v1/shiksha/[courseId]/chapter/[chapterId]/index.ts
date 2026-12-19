@@ -10,6 +10,7 @@ import type { UpdateChapterInCourseRequestProps } from "@/lib/interfaces";
 import { sendAPIResponse } from "@/lib/utils";
 import {
   describeStepContentError,
+  projectFieldsError,
   stepContentError,
   stepDurationError,
 } from "@/lib/validation/shiksha";
@@ -70,22 +71,39 @@ const handleUpdateChapter = async (
       );
     }
 
+    const stored = course?.chapters?.find(
+      (step: { _id: unknown; key: string }) =>
+        String(step._id) === chapterId || step.key === chapterId,
+    );
+    if (
+      updatedData.type !== undefined &&
+      updatedData.type !== (stored?.type ?? "CHAPTER")
+    ) {
+      updatedData.isOptional ??= updatedData.type === "MINI_PROJECT";
+    }
+    const projectError = projectFieldsError(
+      updatedData.type === "CHAPTER"
+        ? updatedData
+        : {
+            type: stored?.type,
+            requirements: stored?.requirements,
+            content: stored?.content,
+            starterRepoUrl: stored?.starterRepoUrl,
+            solutionUrl: stored?.solutionUrl,
+            ...updatedData,
+          },
+    );
+    if (projectError) {
+      return res
+        .status(apiStatusCodes.BAD_REQUEST)
+        .json(sendAPIResponse({ status: false, message: projectError }));
+    }
     // Check the step as it will be after the write: a format-only or
     // content-only change still has to compile.
     if (
       updatedData?.content !== undefined ||
       updatedData?.contentFormat !== undefined
     ) {
-      const stored = (
-        (course?.chapters ?? []) as {
-          _id?: unknown;
-          key?: string;
-          content?: string;
-          contentFormat?: string;
-        }[]
-      ).find(
-        (step) => String(step._id) === chapterId || step.key === chapterId,
-      );
       const contentError = stepContentError(
         updatedData.content ?? stored?.content,
         updatedData.contentFormat ?? stored?.contentFormat ?? "MARKDOWN",

@@ -1,11 +1,10 @@
-import { describe, expect, it } from "vitest";
-
 import {
   classifyPointAction,
   isLearningAction,
   POINT_ACTION_CLASS,
   POINTS_RULES,
 } from "@tbe/constants";
+import { describe, expect, it } from "vitest";
 
 describe("Action Classification", () => {
   it("classifies every points rule exactly once", () => {
@@ -17,6 +16,8 @@ describe("Action Classification", () => {
   it("treats question/chapter/quiz completion as BASE learning", () => {
     expect(classifyPointAction("COMPLETE_QUESTION")).toBe("BASE");
     expect(classifyPointAction("COMPLETE_COURSE_CHAPTER")).toBe("BASE");
+    expect(classifyPointAction("COMPLETE_COURSE_MINI_PROJECT")).toBe("BASE");
+    expect(POINTS_RULES.COMPLETE_COURSE_MINI_PROJECT).toBe(30);
     expect(classifyPointAction("COMPLETE_QUIZ")).toBe("BASE");
   });
 

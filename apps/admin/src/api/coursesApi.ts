@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CourseLearner } from "@tbe/types";
 
 import api from "@/lib/axios";
 import type {
@@ -9,6 +10,30 @@ import type {
   StepContentFormat,
   UserCourse,
 } from "@/types";
+
+const learnersPath = (courseId: string) =>
+  `/admin/shiksha/${encodeURIComponent(courseId)}/learners`;
+
+export const useCourseLearners = (courseId: string) =>
+  useQuery({
+    queryKey: ["course", courseId, "learners"],
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () =>
+      (await api.get<{ data: CourseLearner[] }>(learnersPath(courseId))).data
+        .data,
+  });
+
+export const exportCourseLearners = async (courseId: string) => {
+  const { data } = await api.get<Blob>(learnersPath(courseId), {
+    params: { format: "csv" },
+    responseType: "blob",
+  });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(data);
+  link.download = `learners-${courseId}.csv`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+};
 
 interface UserCoursesResponse {
   data: UserCourse[];

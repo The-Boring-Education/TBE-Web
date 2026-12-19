@@ -256,7 +256,36 @@ export interface UpdateUserChapterInCourseRequestProps {
   isCompleted: boolean;
 }
 
+export interface CourseProgress {
+  completedRequired: number;
+  totalRequired: number;
+  projectsBuilt: number;
+  projectsTotal: number;
+}
+
+export interface CourseLearner {
+  userId: string;
+  name: string;
+  email: string;
+  enrolledAt: string | null;
+  fullAccessReason: "PURCHASE" | "ENROLLED_WHILE_FREE" | "FREE_COURSE" | null;
+  progress: CourseProgress;
+  projects: {
+    stepId: string;
+    name: string;
+    submission?: import("./database").ProjectSubmission<string>;
+  }[];
+}
+
+export interface SubmitMiniProjectRequest {
+  courseId: string;
+  stepId: string;
+  repoUrl: string;
+  liveUrl?: string;
+}
+
 export interface ExtendedCourseChapterModel extends CourseChapterModel {
+  submission?: import("./database").ProjectSubmission<string>;
   isCompleted: boolean; // Add `isCompleted` flag
 }
 
