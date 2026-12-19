@@ -280,4 +280,19 @@ describe("Shiksha learn page with MDX steps (C7 test 9)", () => {
       extra: { courseId: "course-1", stepId: PREVIEW_ID },
     });
   });
+
+  it("drops the Preview badge once the learner has Full Access", () => {
+    const props = paidCourseProps();
+    props.course.access = {
+      ...props.course.access,
+      hasFullAccess: true,
+      fullAccessReason: "PURCHASE" as never,
+      lockedStepIds: [],
+    };
+    render(<CourseLearnRoute {...(props as never)} />);
+
+    const sidebar = screen.getAllByRole("list", { name: "Chapters" })[0];
+    expect(within(sidebar).getByText("Intro")).toBeInTheDocument();
+    expect(screen.queryByText(/\(preview\)/)).not.toBeInTheDocument();
+  });
 });

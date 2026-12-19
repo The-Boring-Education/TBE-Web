@@ -8,6 +8,7 @@ const nextConfig = {
 
   // Transpile TypeScript packages from monorepo
   transpilePackages: [
+    "@tbe/analytics",
     "@tbe/auth",
     "@tbe/components",
     "@tbe/hooks",

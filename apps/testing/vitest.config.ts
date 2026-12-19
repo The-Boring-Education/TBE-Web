@@ -130,6 +130,7 @@ export default defineConfig({
         __dirname,
         "../../packages/components/src/stepContent/index.ts",
       ),
+      "@tbe/analytics": path.resolve(__dirname, "../../packages/analytics/src"),
       "@tbe/components": path.resolve(
         __dirname,
         "../../packages/components/src",

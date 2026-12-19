@@ -78,6 +78,25 @@ describe("Admin step content editor", () => {
     );
   });
 
+  it("inserts each next snippet after the one before it", async () => {
+    render(<Editor />);
+    const textarea = screen.getByLabelText(
+      "Step content *",
+    ) as HTMLTextAreaElement;
+
+    typeContent("# Title\n\nIntro");
+    textarea.setSelectionRange("# Title".length, "# Title".length);
+    fireEvent.click(screen.getByRole("button", { name: "Callout" }));
+    fireEvent.click(screen.getByRole("button", { name: "Video" }));
+
+    const { value } = textarea;
+    const order = ["# Title", "<Callout", "<Video", "Intro"].map((part) =>
+      value.indexOf(part),
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(textarea).toHaveFocus();
+  });
+
   it("inserts a component snippet and doesn't compile Markdown", async () => {
     render(<Editor format="MARKDOWN" />);
 

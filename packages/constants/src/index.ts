@@ -1,4 +1,3 @@
-export * from "./analyticsEvents";
 export * from "./apps";
 export * from "./campusPrep";
 export * from "./challenges";
@@ -18,8 +17,6 @@ export {
   cohorts,
   COUNTRY_CODES,
   favicons,
-  googleAnalyticsScript,
-  gtag,
   imageMeta,
   IN_DEV_PAGES,
   isDevelopmentEnv,
@@ -50,6 +47,7 @@ export * from "./patternQuizData";
 export * from "./paymentConfig";
 export { getPlatformOrigin, toPlatformUrl } from "./platformUrl";
 export * from "./prepYatra";
+export * from "./productCatalog";
 export * from "./productConfigs";
 export * from "./routes";
 export * from "./seo";

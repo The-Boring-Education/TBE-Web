@@ -1,3 +1,4 @@
+import { ANALYTICS_EVENTS, trackEvent } from '@tbe/analytics';
 import {
   ActionBanner,
   Button,
@@ -21,7 +22,7 @@ import {
 } from '@tbe/components';
 import { routes } from '@tbe/constants';
 import { useGamificationFeedback, useGamifiedAction } from '@tbe/gamification';
-import { useAnalytics, useUser } from '@tbe/hooks';
+import { useUser } from '@tbe/hooks';
 import type {
   AddCertificateRequestPayloadProps,
   CoursePageProps,
@@ -114,18 +115,19 @@ const CourseLearnPage = ({
   const { user } = useUser();
   const isLocked = !isEnrolled;
   const isPaidCourse = Boolean(course?.access?.isPaid);
+  const hasFullAccess = Boolean(course?.access?.hasFullAccess);
   const lockedChapterIds = useMemo(
     () => course?.access?.lockedStepIds ?? [],
     [course?.access?.lockedStepIds],
   );
   const previewChapterIds = useMemo(
     () =>
-      isPaidCourse
+      isPaidCourse && !hasFullAccess
         ? chapters
             .filter((chapter) => chapter.isFreePreview)
             .map((chapter) => chapter._id.toString())
         : [],
-    [chapters, isPaidCourse],
+    [chapters, isPaidCourse, hasFullAccess],
   );
   const isCurrentChapterLocked =
     isEnrolled && lockedChapterIds.includes(currentChapterIdState);
@@ -208,7 +210,6 @@ const CourseLearnPage = ({
     mutationFn: (params: Parameters<typeof sendRequest>[0]) =>
       sendRequest(params),
   });
-  const { trackEvent } = useAnalytics();
   const { triggerGamifiedAction } = useGamifiedAction();
   const { celebrate } = useGamificationFeedback();
 
@@ -320,17 +321,16 @@ const CourseLearnPage = ({
         void triggerGamifiedAction({
           gamificationAction: 'COMPLETE_COURSE_CERTIFICATE',
           analytics: {
-            action: 'CERTIFICATE_GENERATED',
-            category: 'Achievement',
-            label: 'Certificate Generated',
+            event: ANALYTICS_EVENTS.COURSE_COMPLETE,
+            params: {
+              course_id: course._id,
+              course_name: course.name,
+              total_chapters: chapters.length,
+              source: 'shiksha_learn',
+            },
           },
           celebrationType: 'achievement',
           customMessage: 'Congratulations! Course completed!',
-          metadata: {
-            courseId: course._id,
-            courseName: course.name,
-            totalChapters: chapters.length,
-          },
         });
       });
     } else {
@@ -352,15 +352,10 @@ const CourseLearnPage = ({
       setCurrentChapterIdState(chapterId);
       setIsMobileSidebarOpen(false);
 
-      trackEvent({
-        action: 'COURSE_CHAPTER_START',
-        category: 'Learning',
-        label: 'Chapter Started',
-        value: {
-          userId: user?.id,
-          courseId: course._id,
-          chapterId,
-        },
+      trackEvent(ANALYTICS_EVENTS.COURSE_CHAPTER_START, {
+        course_id: course._id,
+        chapter_id: chapterId,
+        source: 'shiksha_learn',
       });
     }
   };
@@ -410,15 +405,10 @@ const CourseLearnPage = ({
           celebrate(response?.gamification, {
             message: 'Chapter completed! Keep learning!',
           });
-          trackEvent({
-            action: 'COURSE_CHAPTER_COMPLETE',
-            category: 'Learning',
-            label: 'Chapter Completed',
-            value: {
-              userId: user?.id,
-              courseId: course._id,
-              chapterId,
-            },
+          trackEvent(ANALYTICS_EVENTS.COURSE_CHAPTER_COMPLETE, {
+            course_id: course._id,
+            chapter_id: chapterId,
+            source: 'shiksha_learn',
           });
         }
 
@@ -450,15 +440,7 @@ const CourseLearnPage = ({
         setPendingChapterIds((prev) => prev.filter((id) => id !== chapterId));
       }
     },
-    [
-      celebrate,
-      chapters,
-      course._id,
-      isEnrolled,
-      makeRequest,
-      trackEvent,
-      user?.id,
-    ],
+    [celebrate, chapters, course._id, isEnrolled, makeRequest, user?.id],
   );
 
   const { enroll, isEnrolling } = useTrackEnrollment({

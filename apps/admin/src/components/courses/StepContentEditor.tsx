@@ -1,5 +1,5 @@
 import { StepContent } from "@tbe/components/step-content";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { compileStepPreview } from "@/api/coursesApi";
 import { Button } from "@/components/ui/button";
@@ -77,6 +77,7 @@ export const StepContentEditor = ({
   const [preview, setPreview] = useState<StepCompileResult | null>(null);
   const [isCompiling, setIsCompiling] = useState(false);
   const latestRequest = useRef(0);
+  const pendingCaret = useRef<number | null>(null);
 
   useEffect(() => {
     if (format !== "MDX" || !content.trim()) {
@@ -109,8 +110,21 @@ export const StepContentEditor = ({
     const end = textarea?.selectionEnd ?? content.length;
     const before = content.slice(0, start);
     const spacer = before && !before.endsWith("\n\n") ? "\n\n" : "";
-    onContentChange(`${before}${spacer}${snippet}\n${content.slice(end)}`);
+    const inserted = `${before}${spacer}${snippet}\n`;
+    pendingCaret.current = inserted.length;
+    onContentChange(`${inserted}${content.slice(end)}`);
   };
+
+  // Browsers move the caret when a controlled value changes, so put it back
+  // after the inserted snippet: the next snippet then follows this one.
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    const caret = pendingCaret.current;
+    if (!textarea || caret === null) return;
+    pendingCaret.current = null;
+    textarea.focus();
+    textarea.setSelectionRange(caret, caret);
+  }, [content]);
 
   const error = (preview && !preview.ok ? preview.error : null) ?? saveError;
 

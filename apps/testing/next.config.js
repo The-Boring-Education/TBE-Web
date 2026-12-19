@@ -8,6 +8,7 @@ const nextConfig = {
 
   // Transpile workspace packages
   transpilePackages: [
+    "@tbe/analytics",
     "@tbe/components",
     "@tbe/constants",
     "@tbe/hooks",

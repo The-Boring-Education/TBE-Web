@@ -1,6 +1,5 @@
-import { ANALYTICS_EVENTS } from "@tbe/constants";
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import type { CreateRecruiterContact, RecruiterContact } from "@tbe/types";
-import { trackEvent } from "@tbe/utils";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -20,9 +19,8 @@ export const recruitersService = {
     }
     try {
       trackEvent(ANALYTICS_EVENTS.RECRUITER_CONTACT_CREATE, {
-        category: "recruiter",
-        name: data.name,
-        company: data.company,
+        item_id: result.data?._id,
+        source: "recruiters",
       });
     } catch {}
     return result.data;
@@ -46,9 +44,8 @@ export const recruitersService = {
     }
     try {
       trackEvent(ANALYTICS_EVENTS.RECRUITER_CONTACT_UPDATE, {
-        category: "recruiter",
-        recruiterId: id,
-        status: (data as any).status,
+        item_id: id,
+        source: "recruiters",
       });
     } catch {}
     return result.data;
@@ -68,8 +65,8 @@ export const recruitersService = {
     }
     try {
       trackEvent(ANALYTICS_EVENTS.RECRUITER_CONTACT_DELETE, {
-        category: "recruiter",
-        recruiterId: id,
+        item_id: id,
+        source: "recruiters",
       });
     } catch {}
   },

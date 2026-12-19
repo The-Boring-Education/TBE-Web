@@ -275,6 +275,8 @@ export interface ExtendedCourseChapterModel extends CourseChapterModel {
   isCompleted: boolean; // Add `isCompleted` flag
   /** MDX steps the viewer can open arrive compiled; a failure is reported, never thrown. */
   compiled?: StepCompileResult;
+  /** Older chapters may carry `title` instead of `name`. */
+  title?: string;
 }
 
 export interface ExtendedInterviewSheetQuestionModel extends InterviewSheetQuestionModel {

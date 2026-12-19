@@ -520,6 +520,36 @@ test.describe("Payment Checkout E2E Tests", () => {
   });
 
   test.describe("Product Already Purchased", () => {
+    test("an owner of a one-time product sees the owned state instead of paying", async ({
+      platformPage: page,
+    }) => {
+      await signInAsE2EUser(page);
+      await page.route("**/api/proxy/auth/session**", (route) =>
+        route.fulfill({
+          status: 200,
+          json: { status: true, data: { user: ONBOARDING_GATE_E2E_USER } },
+        }),
+      );
+      await page.route("**/api/proxy/payment/quote**", (route) =>
+        route.fulfill({
+          status: 200,
+          json: { status: true, data: { alreadyOwned: true } },
+        }),
+      );
+
+      await page.goto("/checkout?productType=ONCAMPUS&productId=oncampus", {
+        waitUntil: "domcontentloaded",
+      });
+
+      const owned = page.getByTestId("checkout-already-owned");
+      await expect(owned).toBeVisible({ timeout: RENDER_TIMEOUT });
+      await expect(owned).toContainText(/you already own/i);
+      await expect(
+        owned.getByRole("link", { name: /go to dashboard/i }),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: /^pay/i })).toHaveCount(0);
+    });
+
     test("shows already purchased message when user owns product", async ({
       platformPage: page,
     }) => {

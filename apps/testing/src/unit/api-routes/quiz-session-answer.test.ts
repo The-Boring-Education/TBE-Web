@@ -31,16 +31,41 @@ vi.mock("../../../../api/src/middleware/requestLogger", () => ({
   withApiHandler: (handler: unknown) => handler,
 }));
 
+vi.mock("../../../../api/src/lib/services/admin-cache", () => ({
+  isAdminEmail: async () => false,
+}));
+
 import handler from "../../../../api/src/pages/api/v1/quiz/session/[sessionId]/answer";
+import { bearerFor } from "../../test-utils/auth-token";
+
+const USER = "u1";
 
 describe("Quiz Session Answer API Route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockQuizSessionFindById.mockResolvedValue({ userId: USER });
+  });
+
+  it("will not record answers in someone else's session", async () => {
+    mockQuizSessionFindById.mockResolvedValue({ userId: "someone-else" });
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "POST",
+      headers: { authorization: bearerFor(USER) },
+      query: { sessionId: "sess-1" },
+      body: { questionIndex: 0, answer: 0, timeSpent: 5 },
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(404);
+    expect(mockSubmitAnswerInDB).not.toHaveBeenCalled();
   });
 
   it("rejects non-POST methods", async () => {
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "GET",
+      headers: { authorization: bearerFor(USER) },
       query: { sessionId: "sess-1" },
       body: { questionIndex: 0, answer: 0, timeSpent: 5 },
     });
@@ -53,6 +78,7 @@ describe("Quiz Session Answer API Route", () => {
   it("returns 400 when sessionId is missing", async () => {
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       query: {},
       body: { questionIndex: 0, answer: 0, timeSpent: 5 },
     });
@@ -67,6 +93,7 @@ describe("Quiz Session Answer API Route", () => {
   it("returns 400 when body fields are missing", async () => {
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       query: { sessionId: "sess-1" },
       body: { questionIndex: 0 },
     });
@@ -82,6 +109,7 @@ describe("Quiz Session Answer API Route", () => {
   it("returns 400 for invalid questionIndex type", async () => {
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       query: { sessionId: "sess-1" },
       body: { questionIndex: "not-a-number", answer: 0, timeSpent: 5 },
     });
@@ -96,6 +124,7 @@ describe("Quiz Session Answer API Route", () => {
   it("returns 400 for negative answer", async () => {
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       query: { sessionId: "sess-1" },
       body: { questionIndex: 0, answer: -1, timeSpent: 5 },
     });
@@ -110,6 +139,7 @@ describe("Quiz Session Answer API Route", () => {
   it("returns 400 for invalid timeSpent", async () => {
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       query: { sessionId: "sess-1" },
       body: { questionIndex: 0, answer: 0, timeSpent: -10 },
     });
@@ -129,6 +159,7 @@ describe("Quiz Session Answer API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       query: { sessionId: "sess-1" },
       body: { questionIndex: 0, answer: 0, timeSpent: 5 },
     });
@@ -149,10 +180,13 @@ describe("Quiz Session Answer API Route", () => {
       },
       error: null,
     });
-    mockQuizSessionFindById.mockResolvedValue(null);
+    mockQuizSessionFindById
+      .mockResolvedValueOnce({ userId: USER })
+      .mockResolvedValueOnce(null);
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       query: { sessionId: "sess-1" },
       body: { questionIndex: 0, answer: 0, timeSpent: 5 },
     });
@@ -174,6 +208,7 @@ describe("Quiz Session Answer API Route", () => {
       error: null,
     });
     mockQuizSessionFindById.mockResolvedValue({
+      userId: USER,
       questionCount: 3,
       questions: [
         {
@@ -189,6 +224,7 @@ describe("Quiz Session Answer API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       query: { sessionId: "sess-1" },
       body: { questionIndex: 0, answer: 0, timeSpent: 5 },
     });
@@ -221,6 +257,7 @@ describe("Quiz Session Answer API Route", () => {
       error: null,
     });
     mockQuizSessionFindById.mockResolvedValue({
+      userId: USER,
       questionCount: 2,
       questions: [
         {
@@ -240,6 +277,7 @@ describe("Quiz Session Answer API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       query: { sessionId: "sess-1" },
       body: { questionIndex: 1, answer: 1, timeSpent: 8 },
     });
@@ -260,6 +298,7 @@ describe("Quiz Session Answer API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
+      headers: { authorization: bearerFor(USER) },
       query: { sessionId: "sess-1" },
       body: { questionIndex: 0, answer: 0, timeSpent: 5 },
     });

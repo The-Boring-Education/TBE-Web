@@ -77,6 +77,7 @@ vi.mock("../../../../api/src/middleware/requestLogger", () => ({
 }));
 
 import handler from "../../../../api/src/pages/api/v1/interview-prep";
+import { bearerFor } from "../../test-utils/auth-token";
 
 describe("Interview Prep Index API Route", () => {
   beforeEach(() => {
@@ -199,7 +200,7 @@ describe("Interview Prep Index API Route", () => {
     expect(res._getStatusCode()).toBe(200);
     const data = JSON.parse(res._getData());
     expect(data.status).toBe(true);
-    expect(data.data).toEqual(sheet);
+    expect(data.data).toEqual({ ...sheet, hasAccess: true });
   });
 
   it("GET (no roadmap, slug) - sheet not found → 404", async () => {
@@ -241,7 +242,12 @@ describe("Interview Prep Index API Route", () => {
   });
 
   it("GET (roadmap=DSA, with filters) → 200", async () => {
-    const grouped = [{ topic: "Arrays", questions: [] }];
+    const grouped = {
+      domain: "BACKEND",
+      filters: { difficulty: "MEDIUM", companyType: "FAANG" },
+      topics: [{ topic: "Arrays", questions: [], count: 0 }],
+      totalQuestions: 0,
+    };
     mockGetDSAQuestionsGroupedByTopic.mockResolvedValue({
       data: grouped,
       error: null,
@@ -328,7 +334,7 @@ describe("Interview Prep Index API Route", () => {
     expect(data.data).toEqual(questions);
   });
 
-  it("GET (roadmap=APTITUDE, topic=slug, userId) passes mergeProgressForUserId", async () => {
+  it("GET (roadmap=APTITUDE, topic=slug) merges the signed-in viewer's progress", async () => {
     mockCheckPaymentStatusFromDB.mockResolvedValue({
       data: { purchased: false },
     });
@@ -339,10 +345,12 @@ describe("Interview Prep Index API Route", () => {
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "GET",
+      headers: { authorization: bearerFor("507f1f77bcf86cd799439011") },
       query: {
         roadmap: "APTITUDE",
         topic: "arithmetic",
-        userId: "507f1f77bcf86cd799439011",
+        // A userId in the URL is ignored; only the token identifies the viewer.
+        userId: "64b000000000000000000000",
       },
     });
 

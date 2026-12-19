@@ -2,7 +2,6 @@ import {
   envConfig,
   JOB_SKILL_NORMALIZER,
   LINKS,
-  paymentConfig,
   POINTS_RULES,
   routes,
   SKILL_BLACKLIST,
@@ -14,7 +13,6 @@ import {
 import type {
   BaseInterviewSheetResponseProps,
   BaseShikshaCourseResponseProps,
-  BuildOrderPayloadProps,
   FormatDateType,
   PlaylistModel,
   ProjectDocumentModel,
@@ -23,11 +21,9 @@ import type {
   UserPlaylistResponseProps,
   UserPointsActionType,
   Video,
-  WebhookEvent,
 } from "@tbe/interface";
 import type { QuestionDifficulty } from "@tbe/interface";
 import { type ClassValue, clsx } from "clsx";
-import crypto from "crypto";
 import { twMerge } from "tailwind-merge";
 
 /**
@@ -694,94 +690,6 @@ const cleanJobSkillsData = (skills: string[]): string[] =>
       return normalized ? normalized.value : s;
     });
 
-const generatePaymentOrderId = (): string =>
-  `order_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
-
-const buildOrderPayload = ({
-  orderId,
-  amount,
-  userId,
-  customerName,
-  customerEmail,
-}: BuildOrderPayloadProps) => ({
-  order_id: orderId,
-  order_amount: amount,
-  order_currency: "INR",
-  customer_details: {
-    customer_id: userId,
-    customer_name: customerName,
-    customer_email: customerEmail,
-    customer_phone: "0000000000",
-  },
-  order_meta: {
-    return_url: `${envConfig.PLATFORM_URL}/payment/status?order_id=${orderId}`,
-  },
-});
-
-const createCashfreeOrder = async (
-  orderPayload: ReturnType<typeof buildOrderPayload>,
-): Promise<{ data: any; ok: boolean }> => {
-  const clientId = paymentConfig.CASHFREE_CLIENT_ID;
-  const secretKey = paymentConfig.CASHFREE_SECRET_KEY;
-
-  if (!clientId || !secretKey) {
-    throw new Error("Cashfree credentials not configured");
-  }
-
-  const response = await fetch(
-    `${paymentConfig.getCashfreePgBaseUrl()}/orders`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-client-id": clientId,
-        "x-client-secret": secretKey,
-        "x-api-version": "2022-09-01",
-      },
-      body: JSON.stringify(orderPayload),
-    },
-  );
-
-  const data = await response.json();
-
-  return { data, ok: response.ok };
-};
-
-const verifyWebhookSignature = (
-  payloadString: string,
-  signature: string | undefined,
-  webhookSecret: string,
-): { isValid: boolean; error?: string } => {
-  if (!signature) {
-    return { isValid: false, error: "Missing webhook signature" };
-  }
-
-  const generatedSignature = crypto
-    .createHmac("sha256", webhookSecret)
-    .update(payloadString)
-    .digest("base64");
-
-  return { isValid: signature === generatedSignature };
-};
-
-const validateWebhookEvent = (
-  event: any,
-): { isValid: boolean; error?: string; data?: WebhookEvent } => {
-  const { order_id, payment_status } = event;
-
-  if (!order_id || typeof payment_status !== "string") {
-    return {
-      isValid: false,
-      error: "Missing order_id or invalid payment status in webhook payload",
-    };
-  }
-
-  return {
-    isValid: true,
-    data: event as WebhookEvent,
-  };
-};
-
 const checkUserCourseEnrollment = async (
   courseId: string,
   userId?: string,
@@ -964,7 +872,6 @@ const getDifficultyColor = (difficultyLevel: QuestionDifficulty) => {
 };
 
 export {
-  buildOrderPayload,
   calculateProgressPercentage,
   calculateUserPointsForAction,
   checkUserCourseEnrollment,
@@ -972,7 +879,6 @@ export {
   cn,
   constrainNumberToRange,
   convertSecondsToMinutes,
-  createCashfreeOrder,
   extractPlaylistId,
   extractSkillsFromText,
   fetchAPIData,
@@ -981,7 +887,6 @@ export {
   formatDate,
   formatTime,
   formatTimeSpent,
-  generatePaymentOrderId,
   generatePublicCertificateLink,
   generateShareTemplate,
   generateSitemap,
@@ -1009,9 +914,6 @@ export {
   normalizeAPIPayload,
   removeLocalStorageItem,
   setLocalStorageItem,
-  validateWebhookEvent,
-  verifyWebhookSignature,
-  type WebhookEvent,
   withProtocol,
 };
 
