@@ -1,5 +1,11 @@
+import type { CheckoutQuote } from './types';
+
 export const formatInr = (n: number) =>
-  `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+  `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
+/** What the buyer pays for the product after the coupon, before gateway charges. */
+export const quotePriceAfterCoupon = (quote: CheckoutQuote): number =>
+  Math.round((quote.finalAmount - (quote.gatewayFee ?? 0)) * 100) / 100;
 
 export const formatShortDate = (iso: string): string => {
   try {

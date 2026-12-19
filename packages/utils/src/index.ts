@@ -18,6 +18,7 @@ export * from "./quiz";
 // Do not export them from the shared bundle to avoid client build errors.
 export * from "./discount";
 export * from "./functions";
+export * from "./gatewayFee";
 export * from "./global";
 export * from "./sentry";
 // Re-exporting only default export to avoid name conflicts

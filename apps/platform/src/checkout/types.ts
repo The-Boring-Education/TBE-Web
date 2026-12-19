@@ -6,6 +6,8 @@ export type CheckoutQuote = {
   couponDescription?: string;
   couponDiscountPercentage?: number;
   couponMinimumAmount?: number;
+  /** Payment gateway charges (incl. GST), already included in `finalAmount`. */
+  gatewayFee?: number;
 };
 
 export type PricingBannerRow = {
