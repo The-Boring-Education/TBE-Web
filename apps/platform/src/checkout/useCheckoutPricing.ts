@@ -15,6 +15,7 @@ const mapQuoteData = (data: Record<string, unknown>): CheckoutQuote => {
     couponDiscountPercentage: data.couponDiscountPercentage as
       number | undefined,
     couponMinimumAmount: data.couponMinimumAmount as number | undefined,
+    gatewayFee: data.gatewayFee as number | undefined,
   };
 };
 

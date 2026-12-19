@@ -14,6 +14,7 @@ vi.hoisted(() => {
 
 import {
   Coupon,
+  Course,
   Payment,
   Subscription,
   SubscriptionPlan,
@@ -622,6 +623,70 @@ describe("Payments module (integration)", () => {
         ok: false,
         message: "Coupon not applicable to this product",
       });
+    });
+  });
+
+  describe("course gateway fee", () => {
+    const amountCharged = () => {
+      const charged: number[] = [];
+      const gateway: PaymentGateway = {
+        ...fakeGateway(),
+        createCheckout: async ({ orderId, amount }) => {
+          charged.push(amount);
+          return {
+            ok: true,
+            paymentSessionId: `session_${orderId}`,
+            paymentLink: `https://pay.test/${orderId}`,
+          };
+        },
+      };
+      return { gateway, charged };
+    };
+
+    it("charges the gateway the course price after the coupon plus the fee, and stores the fee", async () => {
+      const userId = oid().toString();
+      const course = await Course.create({
+        name: "Full-stack AI Engineering",
+        slug: "full-stack-ai-engineering",
+        description: "Course",
+        coverImageURL: "https://example.com/cover.png",
+        roadmap: "Frontend",
+        difficultyLevel: "Beginner",
+        liveOn: new Date(),
+        status: "PUBLISHED",
+        price: 500,
+        chapters: [{ key: "intro", name: "Intro", content: "# Intro" }],
+      });
+      await seedCoupon("LAUNCH", 98, 1000);
+      const { gateway, charged } = amountCharged();
+
+      const result = await startCheckout(
+        {
+          userId,
+          productType: "SHIKSHA",
+          productId: course._id.toString(),
+          couponCode: "LAUNCH",
+          customer: { name: "Priya", email: "priya@example.com" },
+        },
+        gateway,
+      );
+
+      expect(result).toMatchObject({ ok: true, free: false, amount: 10.24 });
+      expect(charged).toEqual([10.24]);
+      const payment = await Payment.findOne({ user: userId }).lean();
+      expect(payment).toMatchObject({ amount: 10.24, gatewayFee: 0.24 });
+    });
+
+    it("adds nothing to a DSA Yatra order", async () => {
+      const userId = oid().toString();
+      await seedOneTimePlan("DSA_YATRA", "lifetime", 1399);
+      const { gateway, charged } = amountCharged();
+
+      await buy(userId, "DSA_YATRA", "lifetime", gateway);
+
+      expect(charged).toEqual([1399]);
+      const payment = await Payment.findOne({ user: userId }).lean();
+      expect(payment?.gatewayFee).toBeUndefined();
     });
   });
 

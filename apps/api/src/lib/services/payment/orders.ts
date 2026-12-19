@@ -173,7 +173,7 @@ export const startCheckout = async (
     return { ok: false, reason: "INVALID", message: priced.error };
   }
 
-  const { finalAmount, appliedCoupon, couponCode } = priced.data;
+  const { finalAmount, appliedCoupon, couponCode, gatewayFee } = priced.data;
   const orderId = generateOrderId();
   const record = {
     userId,
@@ -236,6 +236,7 @@ export const startCheckout = async (
   const { error } = await addPaymentToDB({
     ...record,
     amount: finalAmount,
+    ...(gatewayFee && { gatewayFee }),
     paymentLink: checkout.paymentLink,
     gateway: gateway.name,
   });
