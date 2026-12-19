@@ -10,7 +10,7 @@ export const learnerEmailRunSchema: z.ZodType<LearnerEmailRunInput> = z
     }),
     cursor: z
       .string()
-      .regex(/^[a-f\d]{24}$/i, "cursor must be a learner id")
+      .regex(/^[a-f\d]{24}$/i, "cursor must be a learner or delivery id")
       .optional(),
     dryRun: z.boolean().optional(),
     maxSends: z.number().int().positive().optional(),

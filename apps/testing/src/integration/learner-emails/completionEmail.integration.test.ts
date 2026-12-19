@@ -1,6 +1,5 @@
 /**
- * Learner Emails S1–S2 (integration, in-memory MongoDB): Completion Emails for courses and
- * interview sheets go
+ * Learner Emails (integration, in-memory MongoDB): Completion Emails and retries go
  * through the real Sender, Delivery Ledger, Site Setting and Email Preferences. Only
  * the email client is faked.
  */
@@ -16,6 +15,7 @@ import {
   UserSheet,
 } from "@api/lib/database/models";
 import {
+  runLearnerEmailJob,
   sendLearnerEmail,
   signLearnerEmailToken,
 } from "@api/lib/services/learnerEmails";
@@ -185,6 +185,129 @@ describe("Learner Emails: Completion Emails (integration)", () => {
       })),
     );
     await setSwitch(true);
+  });
+
+  describe("retry failed completions", () => {
+    const now = new Date("2026-12-19T13:30:00Z");
+    const hour = 60 * 60 * 1000;
+    const retry = (
+      options: Partial<Parameters<typeof runLearnerEmailJob>[0]> = {},
+    ) => runLearnerEmailJob({ job: "RETRY_FAILED", now, ...options });
+    const failed = (overrides: Record<string, unknown> = {}) => ({
+      _id: oid(),
+      key: keyFor(),
+      kind: "COMPLETION_EMAIL",
+      userId: PRIYA_ID,
+      context: courseContext(),
+      status: "FAILED",
+      attempts: 1,
+      failure: { reason: "REJECTED" },
+      createdAt: new Date(now.getTime() - hour),
+      ...overrides,
+    });
+    const row = () => LearnerEmailDelivery.findOne({ key: keyFor() }).lean();
+
+    it("replays the stored course and sheet contexts and resumes by delivery id", async () => {
+      const course = failed();
+      const sheetId = String(oid());
+      await LearnerEmailDelivery.collection.insertMany([
+        course,
+        failed({
+          key: `COMPLETION_EMAIL:${PRIYA}:INTERVIEW_SHEET:${sheetId}`,
+          context: {
+            item: {
+              type: "INTERVIEW_SHEET",
+              id: sheetId,
+              name: "SQL",
+              slug: "sql",
+            },
+          },
+          failure: { reason: "ERROR" },
+          createdAt: new Date(now.getTime() - 24 * hour),
+        }),
+      ]);
+      const first = await retry({ maxSends: 1 });
+      expect(first).toMatchObject({
+        sent: 1,
+        cursor: String(course._id),
+        done: false,
+      });
+      expect(await row()).toMatchObject({
+        status: "SENT",
+        attempts: 2,
+        sentAt: now,
+      });
+      expect(await row()).not.toHaveProperty("failure");
+      expect(await retry({ cursor: first.cursor })).toMatchObject({
+        sent: 1,
+        done: true,
+      });
+      expect(mockSendEmail.mock.calls[1][0].subject).toContain("SQL");
+      expect(await retry()).toMatchObject({ processed: 0 });
+    });
+
+    it("only reclaims the same failed attempt once across concurrent runs", async () => {
+      await LearnerEmailDelivery.collection.insertOne(failed());
+      await Promise.all([retry(), retry()]);
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+      expect(await row()).toMatchObject({ status: "SENT", attempts: 2 });
+    });
+
+    it("records another rejection and stops at three total attempts", async () => {
+      await LearnerEmailDelivery.collection.insertOne(failed());
+      mockSendEmail.mockResolvedValue({ success: false, error: "rejected" });
+      expect(await retry()).toMatchObject({ failed: 1 });
+      expect(await row()).toMatchObject({
+        status: "FAILED",
+        attempts: 2,
+        failure: { reason: "REJECTED" },
+      });
+      expect(await retry()).toMatchObject({ failed: 1 });
+      expect(await retry()).toMatchObject({ processed: 0 });
+      expect(mockSendEmail).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not retry a timed-out attempt, expired row, scheduled email, claim or success", async () => {
+      await LearnerEmailDelivery.collection.insertMany([
+        failed(),
+        failed({
+          key: "old",
+          createdAt: new Date(now.getTime() - 24 * hour - 1),
+        }),
+        failed({ key: "daily", kind: "DAILY_NUDGE" }),
+        failed({ key: "sent", status: "SENT" }),
+        failed({ key: "claimed", status: "CLAIMED" }),
+      ]);
+      mockSendEmail.mockResolvedValueOnce({ success: false, timedOut: true });
+      expect(await retry()).toMatchObject({ processed: 1, failed: 1 });
+      expect(await row()).toMatchObject({
+        attempts: 2,
+        failure: { reason: "TIMEOUT" },
+      });
+      expect(await retry()).toMatchObject({ processed: 0 });
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps dry runs and skips read-only and rechecks delivery permissions", async () => {
+      await LearnerEmailDelivery.collection.insertOne(failed());
+      const original = await row();
+      await setSwitch(false);
+      expect(await retry()).toMatchObject({ switchedOff: true, processed: 0 });
+      expect(await retry({ dryRun: true })).toMatchObject({ sent: 1 });
+      await setSwitch(true);
+      Object.assign(envConfig, { LEARNER_EMAIL_RECIPIENTS: "" });
+      expect(await retry()).toMatchObject({ skipped: { NOT_ALLOWLISTED: 1 } });
+      Object.assign(envConfig, { LEARNER_EMAIL_RECIPIENTS: "*" });
+      await User.updateOne(
+        { _id: PRIYA_ID },
+        { "emailPreferences.completionEmails": false },
+      );
+      expect(await retry()).toMatchObject({ skipped: { UNSUBSCRIBED: 1 } });
+      await User.deleteOne({ _id: PRIYA_ID });
+      expect(await retry()).toMatchObject({ skipped: { NO_EMAIL: 1 } });
+      expect(await row()).toEqual(original);
+      expect(mockSendEmail).not.toHaveBeenCalled();
+    });
   });
 
   describe("through the chapter toggle", () => {

@@ -567,6 +567,9 @@ describe("Learner Emails: Scheduled Run (integration)", () => {
   describe("endpoints", () => {
     it("validates run requests", async () => {
       const post = (body: unknown) => call(runHandler, "POST", { body });
+      expect(
+        (await post({ job: "RETRY_FAILED" }))._getJSONData().data.switchedOff,
+      ).toBe(true);
       for (const body of [
         { job: "NOPE" },
         { job: "DAILY_NUDGE", dryRun: "yes" },

@@ -9,6 +9,7 @@ import {
   getCommunityInvitePageFromDB,
   getDailyNudgeAudienceFromDB,
 } from "@/lib/database/queries/learnerEmailAudiences";
+import { getCompletionRetryPageFromDB } from "@/lib/database/queries/learnerEmails";
 import type {
   LearnerEmailOutcome,
   LearnerEmailRunInput,
@@ -78,7 +79,8 @@ export const runLearnerEmailJob = async ({
   };
 
   const settings = await readSiteSettings();
-  if (!dryRun && !settings[LEARNER_EMAIL_CATALOG[job].siteSetting]) {
+  const kind = job === "RETRY_FAILED" ? "COMPLETION_EMAIL" : job;
+  if (!dryRun && !settings[LEARNER_EMAIL_CATALOG[kind].siteSetting]) {
     return { ...summary, switchedOff: true, done: true };
   }
 
@@ -104,7 +106,32 @@ export const runLearnerEmailJob = async ({
 
   const options = { now, dryRun, settings };
   const { PAGE_SIZE } = LEARNER_EMAIL_RUN;
-  if (job === "COMMUNITY_INVITE") {
+  if (job === "RETRY_FAILED") {
+    while (!summary.done) {
+      const { data, error } = await getCompletionRetryPageFromDB(
+        now,
+        summary.cursor,
+      );
+      if (error || !data) throw new Error(error || "Retry page unavailable");
+      const complete = await processPage(
+        data,
+        (row) => String(row._id),
+        async (row) => {
+          tally(
+            await sendLearnerEmail({
+              ...options,
+              kind: "COMPLETION_EMAIL",
+              userId: String(row.userId),
+              context: row.context,
+              retry: { id: String(row._id), attempts: row.attempts },
+            }),
+          );
+        },
+      );
+      if (!complete) break;
+      summary.done = data.length < PAGE_SIZE;
+    }
+  } else if (job === "COMMUNITY_INVITE") {
     const since = new Date(
       now.getTime() - COMMUNITY_INVITE_WINDOW_DAYS * DAY_MS,
     );

@@ -126,6 +126,8 @@ export interface SendLearnerEmailInput<K extends ShippedLearnerEmailKind> {
   dryRun?: boolean;
   /** Batch callers pass the switches they already read. */
   settings?: SiteSettings;
+  /** Compare the observed attempt count when reclaiming a failed completion. */
+  retry?: { id: string; attempts: number };
 }
 
 export type LearnerEmailOutcome =
@@ -134,7 +136,8 @@ export type LearnerEmailOutcome =
   | { status: "FAILED"; key: string; reason: LearnerEmailFailureReason }
   | { status: "SKIPPED"; reason: LearnerEmailSkipReason };
 
-export type LearnerEmailJob = "DAILY_NUDGE" | "COMMUNITY_INVITE";
+export type LearnerEmailJob =
+  "DAILY_NUDGE" | "COMMUNITY_INVITE" | "RETRY_FAILED";
 
 export type LearnerEmailRunSkipReason = LearnerEmailSkipReason | "NO_NEXT_STEP";
 
@@ -154,7 +157,7 @@ export interface LearnerEmailRunSummary {
   sent: number;
   failed: number;
   skipped: Partial<Record<LearnerEmailRunSkipReason, number>>;
-  /** Last learner id processed; pass it back to resume. */
+  /** Last learner id, or delivery id for RETRY_FAILED. */
   cursor: string | null;
   done: boolean;
 }

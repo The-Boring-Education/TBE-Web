@@ -57,6 +57,7 @@ export const LEARNER_EMAIL_DEFAULT_PLATFORM_URL =
 export const LEARNER_EMAIL_JOBS: LearnerEmailJob[] = [
   "DAILY_NUDGE",
   "COMMUNITY_INVITE",
+  "RETRY_FAILED",
 ];
 
 export const COMMUNITY_INVITE_LIMIT = 4;

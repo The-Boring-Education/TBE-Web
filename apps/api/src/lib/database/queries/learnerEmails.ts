@@ -1,7 +1,9 @@
 import type { EmailPreferences } from "@tbe/types";
 import mongoose from "mongoose";
 
+import { LEARNER_EMAIL_RUN } from "@/lib/constants";
 import type {
+  LearnerEmailContext,
   LearnerEmailFailureReason,
   LearnerEmailKind,
   LearnerEmailSkipReason,
@@ -314,6 +316,73 @@ const conflictFromDuplicate = (error: {
   error.keyPattern && "scheduledDay" in error.keyPattern
     ? "DAILY_LIMIT"
     : "ALREADY_SENT";
+
+const retryableCompletions = (now: Date) => ({
+  kind: "COMPLETION_EMAIL",
+  status: "FAILED",
+  "failure.reason": { $in: ["REJECTED", "ERROR"] },
+  createdAt: { $gte: new Date(now.getTime() - 24 * 60 * 60 * 1000), $lte: now },
+  attempts: { $lt: 3 },
+});
+
+interface RetryDelivery {
+  _id: mongoose.Types.ObjectId;
+  userId: mongoose.Types.ObjectId;
+  attempts: number;
+  context: LearnerEmailContext["COMPLETION_EMAIL"];
+}
+
+export const getCompletionRetryPageFromDB = async (
+  now: Date,
+  cursor: string | null,
+): Promise<QueryResult<RetryDelivery[]>> => {
+  try {
+    const data = await LearnerEmailDelivery.find({
+      ...retryableCompletions(now),
+      ...(cursor && { _id: { $gt: new mongoose.Types.ObjectId(cursor) } }),
+    })
+      .select({ userId: 1, attempts: 1, context: 1 })
+      .sort({ _id: 1 })
+      .limit(LEARNER_EMAIL_RUN.PAGE_SIZE)
+      .lean<RetryDelivery[]>();
+    return { data };
+  } catch (error) {
+    logger.error("DB: getCompletionRetryPageFromDB failed", {
+      error: errorMessage(error),
+    });
+    return { error: "Failed to load retryable completions" };
+  }
+};
+
+export const reclaimCompletionInDB = async (
+  key: string,
+  retry: { id: string; attempts: number },
+  now: Date,
+): Promise<QueryResult<"CLAIMED" | "ALREADY_SENT">> => {
+  try {
+    const filter = retryableCompletions(now);
+    const result = await LearnerEmailDelivery.updateOne(
+      {
+        ...filter,
+        _id: { $eq: retry.id },
+        key: { $eq: key },
+        attempts: { ...filter.attempts, $eq: retry.attempts },
+      },
+      {
+        $set: { status: "CLAIMED" },
+        $inc: { attempts: 1 },
+        $unset: { failure: 1 },
+      },
+    );
+    return { data: result.modifiedCount ? "CLAIMED" : "ALREADY_SENT" };
+  } catch (error) {
+    logger.error("DB: reclaimCompletionInDB failed", {
+      key,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to reclaim completion email" };
+  }
+};
 
 /** Claims a delivery key before sending; a duplicate means someone else owns this occasion. */
 export const claimLearnerEmailDeliveryInDB = async (row: {

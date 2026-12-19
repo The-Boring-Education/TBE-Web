@@ -8,6 +8,7 @@ import {
   getLearnerEmailRecipientFromDB,
   markLearnerEmailDeliveryFailedInDB,
   markLearnerEmailDeliverySentInDB,
+  reclaimCompletionInDB,
   releaseLearnerEmailDeliveryInDB,
 } from "@/lib/database/queries/learnerEmails";
 import { getSiteSettingRecordsFromDB } from "@/lib/database/queries/siteSetting";
@@ -88,7 +89,7 @@ const recordFailure = async (
 export const sendLearnerEmail = async <K extends ShippedLearnerEmailKind>(
   input: SendLearnerEmailInput<K>,
 ): Promise<LearnerEmailOutcome> => {
-  const { kind, userId, context, dryRun = false } = input;
+  const { kind, userId, context, retry, dryRun = false } = input;
   const now = input.now ?? new Date();
   let key = "";
   let claimed = false;
@@ -118,7 +119,7 @@ export const sendLearnerEmail = async <K extends ShippedLearnerEmailKind>(
 
     const scheduledDay = definition.scheduledDay?.(now);
 
-    if (dryRun) {
+    if (dryRun && !retry) {
       const { data: conflict, error } =
         await findLearnerEmailDeliveryConflictInDB({
           key,
@@ -127,21 +128,24 @@ export const sendLearnerEmail = async <K extends ShippedLearnerEmailKind>(
         });
       if (error) throw new Error(error);
       if (conflict) return { status: "SKIPPED", reason: conflict };
+    }
+    if (dryRun) {
       const { subject } = renderLearnerEmail(kind, learner, context);
       return { status: "DRY_RUN", key, subject };
     }
 
-    const { data: claim, error: claimError } =
-      await claimLearnerEmailDeliveryInDB({
-        key,
-        kind,
-        userId,
-        context: context as unknown as Record<string, unknown>,
-        scheduledDay,
-        expiresAt: definition.retentionDays
-          ? new Date(now.getTime() + definition.retentionDays * DAY_MS)
-          : undefined,
-      });
+    const { data: claim, error: claimError } = retry
+      ? await reclaimCompletionInDB(key, retry, now)
+      : await claimLearnerEmailDeliveryInDB({
+          key,
+          kind,
+          userId,
+          context: context as unknown as Record<string, unknown>,
+          scheduledDay,
+          expiresAt: definition.retentionDays
+            ? new Date(now.getTime() + definition.retentionDays * DAY_MS)
+            : undefined,
+        });
     if (claimError) throw new Error(claimError);
     if (claim !== "CLAIMED") return { status: "SKIPPED", reason: claim! };
     claimed = true;

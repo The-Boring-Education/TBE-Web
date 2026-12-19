@@ -17,7 +17,17 @@ permissions:
   contents: read
 
 jobs:
+  retry:
+    uses: ./.github/workflows/learner-emails-run.yml
+    with:
+      job: RETRY_FAILED
+      dryRun: ${{ inputs.dryRun || false }}
+      maxSends: ${{ inputs.maxSends || '' }}
+    secrets:
+      ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
   nudge:
+    needs: retry
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/learner-emails-run.yml
     with:
       job: DAILY_NUDGE

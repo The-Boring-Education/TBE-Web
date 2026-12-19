@@ -110,6 +110,7 @@ function sendLearnerEmail<K extends LearnerEmailKind>(input: {
   now?: Date; // defaults to the current time
   dryRun?: boolean; // render only; never claims or sends
   settings?: SiteSettings; // batch callers pass the switches they already read
+  retry?: { id: string; attempts: number }; // S6: existing completion row and observed attempt count
 }): Promise<LearnerEmailOutcome>;
 
 type LearnerEmailOutcome =
@@ -134,7 +135,7 @@ The checks always run in this order:
 3. The kind's Email Preference isn't `false`. Otherwise: `UNSUBSCRIBED`.
 4. The recipient guard (§6) allows the address. Otherwise: `NOT_ALLOWLISTED`.
 5. **Dry run:** check, read-only, whether the key (or, for Scheduled Emails, the learner's IST day) is already taken. If it is, return `ALREADY_SENT` or `DAILY_LIMIT`. If not, render and return `DRY_RUN`. Nothing is written or sent.
-6. Claim the ledger row (§3).
+6. Claim the ledger row (§3). For `RETRY_FAILED`, the retry audience already selected eligible rows, so dry runs render without checking for a duplicate key. Live retries atomically re-check eligibility and the observed attempt count before reclaiming the same row.
 7. Render with links (§7, §9) and send through the existing email client (§5).
 8. On success, mark the row `SENT` with `sentAt`, then run the kind's `onSent`. An `onSent` error is logged and doesn't change the outcome. On failure, apply the failure table (§3).
 
