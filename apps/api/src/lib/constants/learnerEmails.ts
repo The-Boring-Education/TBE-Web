@@ -54,7 +54,13 @@ export const LEARNER_EMAIL_DEFAULT_PLATFORM_URL =
   "https://www.theboringeducation.com";
 
 /** Scheduled Run jobs that have shipped. */
-export const LEARNER_EMAIL_JOBS: LearnerEmailJob[] = ["DAILY_NUDGE"];
+export const LEARNER_EMAIL_JOBS: LearnerEmailJob[] = [
+  "DAILY_NUDGE",
+  "COMMUNITY_INVITE",
+];
+
+export const COMMUNITY_INVITE_LIMIT = 4;
+export const COMMUNITY_INVITE_WINDOW_DAYS = 90;
 
 /** Scheduled Run pacing (00-contracts §11). */
 export const LEARNER_EMAIL_RUN = {

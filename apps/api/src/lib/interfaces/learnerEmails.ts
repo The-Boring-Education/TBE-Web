@@ -72,6 +72,10 @@ export interface LearnerEmailContext {
     daysLearned: number;
     nextStep: NextStep;
   };
+  COMMUNITY_INVITE: {
+    weekKey: string;
+    inviteNumber: number;
+  };
 }
 
 export type ShippedLearnerEmailKind = keyof LearnerEmailContext &
@@ -130,8 +134,7 @@ export type LearnerEmailOutcome =
   | { status: "FAILED"; key: string; reason: LearnerEmailFailureReason }
   | { status: "SKIPPED"; reason: LearnerEmailSkipReason };
 
-/** Scheduled Run jobs; S5 adds COMMUNITY_INVITE and S6 adds RETRY_FAILED. */
-export type LearnerEmailJob = "DAILY_NUDGE";
+export type LearnerEmailJob = "DAILY_NUDGE" | "COMMUNITY_INVITE";
 
 export type LearnerEmailRunSkipReason = LearnerEmailSkipReason | "NO_NEXT_STEP";
 

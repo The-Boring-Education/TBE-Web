@@ -1,8 +1,12 @@
 import { getPeriodKey } from "@tbe/utils/leaderboard";
 
-import { DAILY_NUDGE_WINDOW_DAYS, LEARNER_EMAIL_RUN } from "@/lib/constants";
 import {
-  type DailyNudgeAudienceMember,
+  COMMUNITY_INVITE_WINDOW_DAYS,
+  DAILY_NUDGE_WINDOW_DAYS,
+  LEARNER_EMAIL_RUN,
+} from "@/lib/constants";
+import {
+  getCommunityInvitePageFromDB,
   getDailyNudgeAudienceFromDB,
 } from "@/lib/database/queries/learnerEmailAudiences";
 import type {
@@ -13,6 +17,7 @@ import type {
 } from "@/lib/interfaces";
 import { logger } from "@/lib/utils/logger";
 
+import { LEARNER_EMAIL_CATALOG } from "./catalog";
 import { resolveNextSteps } from "./nextStep";
 import { readSiteSettings, sendLearnerEmail } from "./sender";
 
@@ -73,63 +78,96 @@ export const runLearnerEmailJob = async ({
   };
 
   const settings = await readSiteSettings();
-  if (!dryRun && !settings.dailyNudges) {
+  if (!dryRun && !settings[LEARNER_EMAIL_CATALOG[job].siteSetting]) {
     return { ...summary, switchedOff: true, done: true };
   }
 
-  const { todayKey, windowKeys } = dailyNudgeWindow(now);
-  const { data: audience, error } = await getDailyNudgeAudienceFromDB({
-    windowKeys,
-    todayKey,
-    afterUserId: cursor,
-  });
-  if (error || !audience) throw new Error(error || "Audience unavailable");
-
-  const nudge = async (
-    member: DailyNudgeAudienceMember,
-    nextSteps: Awaited<ReturnType<typeof resolveNextSteps>>,
+  const processPage = async <T>(
+    page: T[],
+    id: (row: T) => string,
+    processRow: (row: T) => Promise<void>,
   ) => {
-    const nextStep = nextSteps.get(member.userId);
-    if (!nextStep) return skip("NO_NEXT_STEP");
-    tally(
-      await sendLearnerEmail({
-        kind: "DAILY_NUDGE",
-        userId: member.userId,
-        context: {
-          dayKey: todayKey,
-          daysLearned: member.daysLearned,
-          nextStep,
-        },
-        now,
-        dryRun,
-        settings,
-      }),
-    );
-  };
-
-  let index = 0;
-  pages: while (index < audience.length) {
-    const page = audience.slice(index, index + LEARNER_EMAIL_RUN.PAGE_SIZE);
-    const nextSteps = await resolveNextSteps(page.map((m) => m.userId));
-
     for (let i = 0; i < page.length;) {
-      if (summary.sent >= maxSends) break pages;
-      if (summary.processed > 0 && Date.now() - startedAt >= timeBudgetMs) {
-        break pages;
-      }
       const batch = page.slice(
         i,
         i + Math.min(LEARNER_EMAIL_RUN.CONCURRENCY, maxSends - summary.sent),
       );
-      await Promise.all(batch.map((member) => nudge(member, nextSteps)));
+      await Promise.all(batch.map(processRow));
       summary.processed += batch.length;
-      summary.cursor = batch[batch.length - 1]!.userId;
+      summary.cursor = id(batch[batch.length - 1]!);
       i += batch.length;
-      index += batch.length;
+      if (summary.sent >= maxSends || Date.now() - startedAt >= timeBudgetMs)
+        return false;
+    }
+    return true;
+  };
+
+  const options = { now, dryRun, settings };
+  const { PAGE_SIZE } = LEARNER_EMAIL_RUN;
+  if (job === "COMMUNITY_INVITE") {
+    const since = new Date(
+      now.getTime() - COMMUNITY_INVITE_WINDOW_DAYS * DAY_MS,
+    );
+    const firstDay = getPeriodKey("DAILY", new Date(since.getTime() + DAY_MS));
+    const today = getPeriodKey("DAILY", now);
+    const weekKey = getPeriodKey("WEEKLY", now);
+    while (!summary.done) {
+      const { data, error } = await getCommunityInvitePageFromDB(
+        since,
+        firstDay,
+        today,
+        summary.cursor,
+      );
+      if (error || !data) throw new Error(error || "Audience unavailable");
+      const complete = await processPage(
+        data,
+        (row) => row.userId,
+        async ({ userId, inviteNumber }) => {
+          tally(
+            await sendLearnerEmail({
+              ...options,
+              kind: job,
+              userId,
+              context: { weekKey, inviteNumber },
+            }),
+          );
+        },
+      );
+      if (!complete) break;
+      summary.done = data.length < PAGE_SIZE;
+    }
+  } else {
+    const { todayKey, windowKeys } = dailyNudgeWindow(now);
+    const { data: audience, error } = await getDailyNudgeAudienceFromDB({
+      windowKeys,
+      todayKey,
+      afterUserId: cursor,
+    });
+    if (error || !audience) throw new Error(error || "Audience unavailable");
+    summary.done = true;
+    for (let index = 0; index < audience.length; index += PAGE_SIZE) {
+      const page = audience.slice(index, index + PAGE_SIZE);
+      const nextSteps = await resolveNextSteps(page.map((m) => m.userId));
+      summary.done = await processPage(
+        page,
+        (row) => row.userId,
+        async ({ userId, daysLearned }) => {
+          const nextStep = nextSteps.get(userId);
+          if (!nextStep) return skip("NO_NEXT_STEP");
+          tally(
+            await sendLearnerEmail({
+              ...options,
+              kind: job,
+              userId,
+              context: { dayKey: todayKey, daysLearned, nextStep },
+            }),
+          );
+        },
+      );
+      if (!summary.done) break;
     }
   }
 
-  summary.done = index >= audience.length;
   logger.info("Learner email run", { ...summary });
   return summary;
 };

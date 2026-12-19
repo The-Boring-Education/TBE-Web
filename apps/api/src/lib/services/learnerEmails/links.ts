@@ -73,4 +73,9 @@ export const buildLearnerEmailLinks = (
   unsubscribeKind: learnerEmailUnsubscribeUrl(userId, preference),
   unsubscribeAll: learnerEmailUnsubscribeUrl(userId, "all"),
   managePreferences: learnerEmailPlatformUrl("/user/profile"),
+  ...(preference === "communityInvites" && {
+    communityJoin: `${learnerEmailApiOrigin()}/api/v1/learner-emails/community?token=${encodeURIComponent(
+      signLearnerEmailToken(userId, "community-join"),
+    )}`,
+  }),
 });

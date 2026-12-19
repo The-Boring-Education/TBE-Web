@@ -1,9 +1,11 @@
 import { envConfig } from "@api/lib/constants";
 import {
+  buildLearnerEmailLinks,
   signLearnerEmailToken,
   verifyLearnerEmailToken,
 } from "@api/lib/services/learnerEmails/links";
 import {
+  communityInviteEmailTemplate,
   courseCompletionEmailTemplate,
   dailyNudgeEmailTemplate,
   sheetCompletionEmailTemplate,
@@ -30,6 +32,7 @@ describe("learner email signed links", () => {
     "completionEmails",
     "dailyNudges",
     "communityInvites",
+    "community-join",
     "all",
   ] as const)("round-trips a %s token", (scope) => {
     expect(
@@ -158,6 +161,24 @@ describe("sheet Completion Email template", () => {
       "You're getting this because you finished an interview sheet on TBE.",
     );
   });
+});
+
+it("escapes the invite greeting and uses a scoped join link and preference footer", () => {
+  const links = buildLearnerEmailLinks(USER_ID, "communityInvites");
+  const { subject, html } = communityInviteEmailTemplate(
+    { name: "<Priya> Sharma" },
+    { weekKey: "2026-W51", inviteNumber: 1 },
+    links,
+  );
+  expect(subject).toBe("Come learn with us on WhatsApp 👋");
+  expect(html).toContain("Hi &lt;Priya&gt;,");
+  expect(html).toContain(`href="${links.communityJoin}"`);
+  expect(links.communityJoin).toContain(
+    `/learner-emails/community?token=${signLearnerEmailToken(USER_ID, "community-join")}`,
+  );
+  expect(html).toContain("Unsubscribe from Community Invites");
+  expect(html).toContain(links.unsubscribeAll);
+  expect(html).toContain(links.managePreferences);
 });
 
 describe("Daily Nudge template", () => {

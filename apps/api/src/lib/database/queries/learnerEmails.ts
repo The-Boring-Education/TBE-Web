@@ -38,6 +38,7 @@ export interface LearnerEmailRecipient {
   name: string;
   email: string;
   emailPreferences?: UserEmailPreferences;
+  invitesSent?: number;
 }
 
 export const getLearnerEmailRecipientFromDB = async (
@@ -46,7 +47,12 @@ export const getLearnerEmailRecipientFromDB = async (
   try {
     if (!mongoose.isValidObjectId(userId)) return { data: null };
     const user = await User.findOne({ _id: { $eq: userId } })
-      .select({ name: 1, email: 1, emailPreferences: 1 })
+      .select({
+        name: 1,
+        email: 1,
+        emailPreferences: 1,
+        "community.invitesSent": 1,
+      })
       .lean();
     if (!user) return { data: null };
     return {
@@ -55,6 +61,7 @@ export const getLearnerEmailRecipientFromDB = async (
         name: user.name || "",
         email: user.email || "",
         emailPreferences: user.emailPreferences,
+        invitesSent: user.community?.invitesSent,
       },
     };
   } catch (error) {
@@ -63,6 +70,47 @@ export const getLearnerEmailRecipientFromDB = async (
       error: errorMessage(error),
     });
     return { error: "Failed to load learner" };
+  }
+};
+
+export const recordCommunityInviteInDB = async (
+  userId: string,
+  now: Date,
+): Promise<QueryResult<true>> => {
+  try {
+    const result = await User.updateOne(
+      { _id: { $eq: userId } },
+      {
+        $inc: { "community.invitesSent": 1 },
+        $set: { "community.lastInvitedAt": now },
+      },
+    );
+    if (!result.matchedCount) return { error: "Learner not found" };
+    return { data: true };
+  } catch (error) {
+    logger.error("DB: recordCommunityInviteInDB failed", {
+      userId,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to record community invite" };
+  }
+};
+
+export const recordCommunityJoinedInDB = async (
+  userId: string,
+): Promise<QueryResult<true>> => {
+  try {
+    await User.updateOne(
+      { _id: { $eq: userId }, "community.joinedAt": null },
+      { $set: { "community.joinedAt": new Date() } },
+    );
+    return { data: true };
+  } catch (error) {
+    logger.error("DB: recordCommunityJoinedInDB failed", {
+      userId,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to record community join" };
   }
 };
 

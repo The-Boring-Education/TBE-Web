@@ -1,9 +1,11 @@
 import { getPeriodKey } from "@tbe/utils/leaderboard";
 
 import { LEARNER_EMAIL_RETENTION_DAYS } from "@/lib/constants";
+import { recordCommunityInviteInDB } from "@/lib/database/queries/learnerEmails";
 import type { LearnerEmailCatalog } from "@/lib/interfaces";
 
 import {
+  communityInviteEmailTemplate,
   courseCompletionEmailTemplate,
   dailyNudgeEmailTemplate,
   sheetCompletionEmailTemplate,
@@ -33,6 +35,21 @@ export const LEARNER_EMAIL_CATALOG: LearnerEmailCatalog = {
     scheduledDay: (now) => getPeriodKey("DAILY", now),
     retentionDays: LEARNER_EMAIL_RETENTION_DAYS,
     render: dailyNudgeEmailTemplate,
+  },
+  COMMUNITY_INVITE: {
+    kind: "COMMUNITY_INVITE",
+    cadence: "SCHEDULED",
+    preference: "communityInvites",
+    siteSetting: "communityInvites",
+    deliveryKey: (userId, { weekKey }) =>
+      `COMMUNITY_INVITE:${userId}:${weekKey}`,
+    scheduledDay: (now) => getPeriodKey("DAILY", now),
+    retentionDays: LEARNER_EMAIL_RETENTION_DAYS,
+    render: communityInviteEmailTemplate,
+    onSent: async (userId, _context, now) => {
+      const { error } = await recordCommunityInviteInDB(userId, now);
+      if (error) throw new Error(error);
+    },
   },
 };
 

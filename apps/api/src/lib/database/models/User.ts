@@ -240,6 +240,11 @@ const UserSchema: Schema<UserModel> = new Schema(
       dailyNudges: { type: Boolean },
       communityInvites: { type: Boolean },
     },
+    community: {
+      invitesSent: { type: Number },
+      lastInvitedAt: { type: Date },
+      joinedAt: { type: Date },
+    },
   },
   { timestamps: true },
 );

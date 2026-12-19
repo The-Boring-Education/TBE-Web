@@ -99,6 +99,29 @@ export const sheetCompletionEmailTemplate = (
   };
 };
 
+export const communityInviteEmailTemplate = (
+  learner: { name: string },
+  _context: LearnerEmailContext["COMMUNITY_INVITE"],
+  links: LearnerEmailLinks,
+) => {
+  if (!links.communityJoin) throw new Error("Community Join link required");
+  const content = `
+    <div class="greeting">Hi ${escapeHtml(learnerFirstName(learner.name))},</div>
+    <div class="main-text">
+      Learning something new? Join other TBE learners on WhatsApp to ask questions,
+      share what you're working on and learn together.
+    </div>
+    <div style="text-align: center;">
+      <a href="${escapeHtml(links.communityJoin)}" class="cta-button">Join the TBE community</a>
+    </div>
+    ${learnerEmailFooter("you're learning on TBE", LEARNER_EMAIL_PREFERENCE_LABELS.communityInvites, links)}
+  `;
+  return {
+    subject: "Come learn with us on WhatsApp 👋",
+    html: getBaseTemplate(content),
+  };
+};
+
 export const dailyNudgeEmailTemplate = (
   learner: { name: string },
   { daysLearned, nextStep }: LearnerEmailContext["DAILY_NUDGE"],

@@ -1,0 +1,72 @@
+name: Run Learner Emails
+
+on:
+  workflow_call:
+    inputs:
+      job:
+        type: string
+        required: true
+      dryRun:
+        type: boolean
+        default: false
+      maxSends:
+        type: string
+    secrets:
+      ADMIN_SECRET:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Run Learner Email job
+        env:
+          API_URL: ${{ vars.API_URL || vars.LEADERBOARD_API_URL }}
+          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
+          JOB: ${{ inputs.job }}
+          DRY_RUN: ${{ inputs.dryRun }}
+          MAX_SENDS: ${{ inputs.maxSends }}
+        run: |
+          set -euo pipefail
+          if [ -z "${API_URL}" ] || [ -z "${ADMIN_SECRET}" ]; then
+            echo "::error::Set the API_URL (or LEADERBOARD_API_URL) variable and the ADMIN_SECRET secret"
+            exit 1
+          fi
+          case "${MAX_SENDS:-1000}" in
+            ''|*[!0-9]*|0*) echo "::error::maxSends must be a positive integer"; exit 1 ;;
+          esac
+
+          run_job() {
+            local job="$1" cursor="" remaining="${MAX_SENDS:-1000}"
+            for call in $(seq 1 100); do
+              body=$(jq -n --arg job "$job" --arg cursor "$cursor" \
+                --argjson dryRun "$DRY_RUN" --argjson maxSends "$remaining" \
+                '{job: $job, dryRun: $dryRun, maxSends: $maxSends}
+                  + (if $cursor != "" then {cursor: $cursor} else {} end)')
+              response=$(curl --fail-with-body --silent --show-error \
+                --retry 3 --retry-all-errors --retry-delay 20 \
+                -X POST "${API_URL%/}/api/v1/learner-emails/run" \
+                -H "Content-Type: application/json" \
+                -H "x-admin-secret: ${ADMIN_SECRET}" \
+                -d "${body}")
+              echo "${response}" | jq .
+              cursor=$(echo "${response}" | jq -r '.data.cursor // ""')
+              remaining=$(( remaining - $(echo "${response}" | jq -r '.data.sent') ))
+              if [ "$(echo "${response}" | jq -r '.data.done')" = "true" ]; then
+                echo "${job}: done after ${call} call(s)"
+                return 0
+              fi
+              if [ "${remaining}" -le 0 ]; then
+                echo "${job}: reached maxSends; stopping"
+                return 0
+              fi
+            done
+            echo "::error::${job} did not finish within 100 calls"
+            return 1
+          }
+
+          run_job "$JOB"

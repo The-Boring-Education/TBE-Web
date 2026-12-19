@@ -1,9 +1,5 @@
 name: Learner Emails Daily
 
-# Sends the Daily Nudge at 19:00 IST (13:30 UTC). Each call of the Scheduled Run
-# endpoint processes one resumable batch; this loops while `done` is false, passing
-# the cursor and the remaining send budget. The Delivery Ledger makes re-runs safe.
-# S6 adds RETRY_FAILED before DAILY_NUDGE.
 on:
   schedule:
     - cron: "30 13 * * *"
@@ -14,60 +10,18 @@ on:
         type: boolean
         default: false
       maxSends:
-        description: "Optional cap on emails sent by this run (default 1000)"
-        required: false
+        description: "Optional cap per job (default 1000)"
+        type: string
 
 permissions:
   contents: read
 
 jobs:
-  daily:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Run daily Learner Email jobs
-        env:
-          API_URL: ${{ vars.API_URL || vars.LEADERBOARD_API_URL }}
-          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
-          DRY_RUN: ${{ github.event.inputs.dryRun || 'false' }}
-          MAX_SENDS: ${{ github.event.inputs.maxSends }}
-        run: |
-          set -euo pipefail
-          if [ -z "${API_URL}" ] || [ -z "${ADMIN_SECRET}" ]; then
-            echo "::error::Set the API_URL (or LEADERBOARD_API_URL) variable and the ADMIN_SECRET secret"
-            exit 1
-          fi
-          case "${MAX_SENDS:-1000}" in
-            ''|*[!0-9]*|0) echo "::error::maxSends must be a positive integer"; exit 1 ;;
-          esac
-
-          run_job() {
-            local job="$1" cursor="" remaining="${MAX_SENDS:-1000}"
-            for call in $(seq 1 100); do
-              body=$(jq -n --arg job "$job" --arg cursor "$cursor" \
-                --argjson dryRun "$DRY_RUN" --argjson maxSends "$remaining" \
-                '{job: $job, dryRun: $dryRun, maxSends: $maxSends}
-                  + (if $cursor != "" then {cursor: $cursor} else {} end)')
-              response=$(curl --fail-with-body --silent --show-error \
-                --retry 3 --retry-all-errors --retry-delay 20 \
-                -X POST "${API_URL%/}/api/v1/learner-emails/run" \
-                -H "Content-Type: application/json" \
-                -H "x-admin-secret: ${ADMIN_SECRET}" \
-                -d "${body}")
-              echo "${response}" | jq .
-              cursor=$(echo "${response}" | jq -r '.data.cursor // ""')
-              remaining=$(( remaining - $(echo "${response}" | jq -r '.data.sent') ))
-              if [ "$(echo "${response}" | jq -r '.data.done')" = "true" ]; then
-                echo "${job}: done after ${call} call(s)"
-                return 0
-              fi
-              if [ "${remaining}" -le 0 ]; then
-                echo "${job}: reached maxSends; stopping"
-                return 0
-              fi
-            done
-            echo "::error::${job} did not finish within 100 calls"
-            return 1
-          }
-
-          run_job DAILY_NUDGE
+  nudge:
+    uses: ./.github/workflows/learner-emails-run.yml
+    with:
+      job: DAILY_NUDGE
+      dryRun: ${{ inputs.dryRun || false }}
+      maxSends: ${{ inputs.maxSends || '' }}
+    secrets:
+      ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}

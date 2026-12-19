@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
 
-import { COURSE_STATUS_PUBLISHED } from "@/lib/constants";
+import {
+  COMMUNITY_INVITE_LIMIT,
+  COURSE_STATUS_PUBLISHED,
+  LEARNER_EMAIL_RUN,
+} from "@/lib/constants";
 import { logger } from "@/lib/utils/logger";
 
 import InterviewSheet from "../models/InterviewPrep/Sheet";
@@ -8,6 +12,7 @@ import UserSheet from "../models/InterviewPrep/UserSheet";
 import PeriodScore from "../models/PeriodScore";
 import Course from "../models/Shiksha/Course";
 import UserCourse from "../models/Shiksha/UserCourse";
+import User from "../models/User";
 
 type QueryResult<T> = { data?: T; error?: string };
 
@@ -18,6 +23,53 @@ const toObjectIds = (ids: string[]) =>
   ids
     .filter((id) => mongoose.isValidObjectId(id))
     .map((id) => new mongoose.Types.ObjectId(id));
+
+export const getCommunityInvitePageFromDB = async (
+  signedUpSince: Date,
+  firstDay: string,
+  today: string,
+  cursor: string | null,
+): Promise<QueryResult<{ userId: string; inviteNumber: number }[]>> => {
+  try {
+    const after = cursor ? new mongoose.Types.ObjectId(cursor) : null;
+    const activeIds = await PeriodScore.distinct("userId", {
+      type: "DAILY",
+      periodKey: { $gte: firstDay, $lte: today },
+      score: { $gt: 0 },
+      ...(after && { userId: { $gt: after } }),
+    });
+    const users = await User.find({
+      ...(after && { _id: { $gt: after } }),
+      "community.joinedAt": null,
+      "emailPreferences.communityInvites": { $ne: false },
+      $or: [
+        { createdAt: { $gte: signedUpSince } },
+        { _id: { $in: activeIds } },
+      ],
+      $expr: {
+        $lt: [
+          { $ifNull: ["$community.invitesSent", 0] },
+          COMMUNITY_INVITE_LIMIT,
+        ],
+      },
+    })
+      .select({ "community.invitesSent": 1 })
+      .sort({ _id: 1 })
+      .limit(LEARNER_EMAIL_RUN.PAGE_SIZE)
+      .lean();
+    return {
+      data: users.map((user) => ({
+        userId: String(user._id),
+        inviteNumber: (user.community?.invitesSent ?? 0) + 1,
+      })),
+    };
+  } catch (error) {
+    logger.error("DB: getCommunityInvitePageFromDB failed", {
+      error: errorMessage(error),
+    });
+    return { error: "Failed to load the Community Invite audience" };
+  }
+};
 
 export interface DailyNudgeAudienceMember {
   userId: string;

@@ -1,0 +1,27 @@
+name: Learner Emails Weekly
+
+on:
+  schedule:
+    - cron: "30 5 * * 0"
+  workflow_dispatch:
+    inputs:
+      dryRun:
+        description: "Render and count only; claim and send nothing"
+        type: boolean
+        default: false
+      maxSends:
+        description: "Optional cap on invites (default 1000)"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  invite:
+    uses: ./.github/workflows/learner-emails-run.yml
+    with:
+      job: COMMUNITY_INVITE
+      dryRun: ${{ inputs.dryRun || false }}
+      maxSends: ${{ inputs.maxSends || '' }}
+    secrets:
+      ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}

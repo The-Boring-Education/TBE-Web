@@ -3,7 +3,11 @@
  * every learner sees without a release (see CONTEXT.md → Site Setting).
  */
 export type SiteSettingKey =
-  "siteSearch" | "pricingSurface" | "completionEmails" | "dailyNudges";
+  | "siteSearch"
+  | "pricingSurface"
+  | "completionEmails"
+  | "dailyNudges"
+  | "communityInvites";
 
 export type SiteSettings = Record<SiteSettingKey, boolean>;
 

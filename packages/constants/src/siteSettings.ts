@@ -6,6 +6,7 @@ export const SITE_SETTING_DEFAULTS: Readonly<SiteSettings> = {
   pricingSurface: true,
   completionEmails: false,
   dailyNudges: false,
+  communityInvites: false,
 };
 
 export const SITE_SETTING_KEYS = Object.keys(
@@ -34,6 +35,11 @@ export const SITE_SETTING_DETAILS: Readonly<
     label: "Daily Nudges",
     description:
       "Sends the 19:00 IST nudge to recently active learners who haven't learned yet today.",
+  },
+  communityInvites: {
+    label: "Community Invites",
+    description:
+      "Sends the Sunday 11:00 IST invite to the TBE WhatsApp community, at most 4 per learner.",
   },
 };
 

@@ -62,6 +62,11 @@ export interface UserEmailPreferences {
 export interface UserModel {
   leaderboard?: UserLeaderboardPreferences;
   emailPreferences?: UserEmailPreferences;
+  community?: {
+    invitesSent?: number;
+    lastInvitedAt?: Date;
+    joinedAt?: Date;
+  };
   name: string;
   userName?: string;
   email: string;

@@ -1,6 +1,7 @@
+import { getPeriodKey } from "@tbe/utils/leaderboard";
 import type { NextApiRequest, NextApiResponse } from "next";
 
-import { apiStatusCodes } from "@/lib/constants";
+import { apiStatusCodes, COMMUNITY_INVITE_LIMIT } from "@/lib/constants";
 import {
   getCourseNameAndSlugFromDB,
   getDaysLearnedFromDB,
@@ -59,28 +60,47 @@ const serverError = (
     );
 };
 
-/** Today's Daily Nudge for the learner, or 422 when they have no Next Step. */
-const previewDailyNudge = async (res: NextApiResponse, userId?: string) => {
+const previewScheduled = async (
+  res: NextApiResponse,
+  kind: "DAILY_NUDGE" | "COMMUNITY_INVITE",
+  userId?: string,
+) => {
   if (!userId) {
     return res
       .status(apiStatusCodes.BAD_REQUEST)
       .json(sendAPIResponse({ status: false, message: "userId is required" }));
   }
 
-  const { todayKey, windowKeys } = dailyNudgeWindow(new Date());
-  const [learnerResult, daysResult] = await Promise.all([
-    getLearnerEmailRecipientFromDB(userId),
-    getDaysLearnedFromDB(userId, windowKeys),
-  ]);
-  const error = learnerResult.error || daysResult.error;
-  if (error) return serverError(res, error, { kind: "DAILY_NUDGE", userId });
-  const learner = learnerResult.data;
+  const { data: learner, error } = await getLearnerEmailRecipientFromDB(userId);
+  if (error) return serverError(res, error, { kind, userId });
   if (!learner) {
     return res
       .status(apiStatusCodes.NOT_FOUND)
       .json(sendAPIResponse({ status: false, message: "Learner not found" }));
   }
 
+  const now = new Date();
+  if (kind === "COMMUNITY_INVITE") {
+    const preview = renderLearnerEmail(kind, learner, {
+      weekKey: getPeriodKey("WEEKLY", now),
+      inviteNumber: Math.min(
+        (learner.invitesSent ?? 0) + 1,
+        COMMUNITY_INVITE_LIMIT,
+      ),
+    });
+    return res
+      .status(apiStatusCodes.OKAY)
+      .json(
+        sendAPIResponse({
+          status: true,
+          data: { to: learner.email, ...preview },
+        }),
+      );
+  }
+  const { todayKey, windowKeys } = dailyNudgeWindow(now);
+  const daysResult = await getDaysLearnedFromDB(userId, windowKeys);
+  if (daysResult.error)
+    return serverError(res, daysResult.error, { kind, userId });
   let nextStep;
   try {
     nextStep = (await resolveNextSteps([learner.id])).get(learner.id);
@@ -114,7 +134,7 @@ const previewDailyNudge = async (res: NextApiResponse, userId?: string) => {
 
 /**
  * GET /api/v1/admin/learner-emails/preview?kind=COMPLETION_EMAIL&userId=&courseId=|sheetId=
- * GET /api/v1/admin/learner-emails/preview?kind=DAILY_NUDGE&userId=
+ * GET /api/v1/admin/learner-emails/preview?kind=DAILY_NUDGE|COMMUNITY_INVITE&userId=
  *
  * Renders the real Learner Email for a learner, with real links, so admins can
  * review copy. Never claims or sends, and ignores the Site Setting, the Email
@@ -134,7 +154,7 @@ const handleGetPreview = async (req: NextApiRequest, res: NextApiResponse) => {
       }),
     );
   }
-  if (kind === "DAILY_NUDGE") return previewDailyNudge(res, userId);
+  if (kind !== "COMPLETION_EMAIL") return previewScheduled(res, kind, userId);
   if (!userId || !courseId === !sheetId) {
     return res.status(apiStatusCodes.BAD_REQUEST).json(
       sendAPIResponse({

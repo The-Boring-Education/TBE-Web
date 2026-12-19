@@ -1,5 +1,5 @@
 /**
- * Learner Emails S4 (integration, in-memory MongoDB): the Daily Nudge audience, Next
+ * Learner Emails (integration, in-memory MongoDB): scheduled audiences, Next
  * Step, the one-Scheduled-Email-per-day rule and the resumable Scheduled Run. Only the
  * email client is faked; the clock is injected.
  */
@@ -18,9 +18,12 @@ import {
   resolveNextSteps,
   runLearnerEmailJob,
   sendLearnerEmail,
+  signLearnerEmailToken,
 } from "@api/lib/services/learnerEmails";
 import previewHandler from "@api/pages/api/v1/admin/learner-emails/preview";
+import communityHandler from "@api/pages/api/v1/learner-emails/community";
 import runHandler from "@api/pages/api/v1/learner-emails/run";
+import { LINKS } from "@tbe/constants";
 import { getPeriodKey } from "@tbe/utils/leaderboard";
 import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -54,9 +57,9 @@ const dayKey = (daysAgo: number, from = NOW) =>
 const at = (iso: string) => ist(iso);
 const objectId = (id: string) => new mongoose.Types.ObjectId(id);
 
-const setSwitch = (value: boolean) =>
+const setSwitch = (value: boolean, key = "dailyNudges") =>
   SiteSetting.updateOne(
-    { key: "dailyNudges" },
+    { key },
     { $set: { value, updatedBy: { id: "admin", email: "admin@tbe.dev" } } },
     { upsert: true },
   );
@@ -148,7 +151,7 @@ const call = async (
   return res;
 };
 
-describe("Learner Emails: Daily Nudge (integration)", () => {
+describe("Learner Emails: Scheduled Run (integration)", () => {
   let stop: () => Promise<void>;
   const originalEnv = { ...envConfig };
 
@@ -459,11 +462,112 @@ describe("Learner Emails: Daily Nudge (integration)", () => {
     });
   });
 
+  describe("Community Invite", () => {
+    const invite = (options: Parameters<typeof run>[0] = {}) =>
+      run({ job: "COMMUNITY_INVITE", ...options });
+    const state = async (id: string) =>
+      (await User.findById(id).lean())?.community;
+
+    it("selects recent signups or active learners, resumes by id and stops at four", async () => {
+      await setSwitch(true, "communityInvites");
+      const recent = await learner();
+      const active = await learner();
+      const stale = await learner();
+      const joined = await learner();
+      const capped = await learner();
+      const optedOut = await learner();
+      await User.collection.updateMany(
+        {},
+        { $set: { createdAt: new Date(NOW.getTime() - 730 * DAY_MS) } },
+      );
+      await User.collection.updateOne(
+        { _id: objectId(recent) },
+        { $set: { createdAt: new Date(NOW.getTime() - 10 * DAY_MS) } },
+      );
+      await score(active, dayKey(30));
+      await score(stale, dayKey(120));
+      for (const id of [joined, capped, optedOut]) await score(id, TODAY);
+      await User.updateOne({ _id: joined }, { "community.joinedAt": NOW });
+      await User.updateOne({ _id: capped }, { "community.invitesSent": 4 });
+      await User.updateOne(
+        { _id: optedOut },
+        { "emailPreferences.communityInvites": false },
+      );
+      await User.updateOne({ _id: active }, { "community.invitesSent": 3 });
+
+      const first = await invite({ maxSends: 1 });
+      expect(first).toMatchObject({ cursor: recent, sent: 1, done: false });
+      expect(await invite({ cursor: first.cursor })).toMatchObject({
+        sent: 1,
+        processed: 1,
+        done: true,
+      });
+      expect(recipients()).toEqual(["l1@example.com", "l2@example.com"]);
+      expect(await state(active)).toMatchObject({
+        invitesSent: 4,
+        lastInvitedAt: NOW,
+      });
+      expect(
+        await invite({ now: new Date(NOW.getTime() + 7 * DAY_MS) }),
+      ).toMatchObject({ sent: 1, processed: 1 });
+    });
+
+    it("counts only sends, deduplicates by IST week and shares the nudge day limit", async () => {
+      const userId = await eligibleLearner();
+      expect(await invite()).toMatchObject({ switchedOff: true, processed: 0 });
+      expect(await invite({ dryRun: true })).toMatchObject({ sent: 1 });
+      expect(await LearnerEmailDelivery.countDocuments()).toBe(0);
+      await setSwitch(true, "communityInvites");
+      mockSendEmail.mockResolvedValueOnce({ success: false });
+      expect(await invite()).toMatchObject({ failed: 1 });
+      expect(await state(userId)).toBeUndefined();
+      expect(await invite()).toMatchObject({ sent: 1 });
+      expect(await run()).toMatchObject({
+        sent: 0,
+        skipped: { DAILY_LIMIT: 1 },
+      });
+      expect(
+        await invite({ now: new Date(NOW.getTime() + DAY_MS) }),
+      ).toMatchObject({ skipped: { ALREADY_SENT: 1 } });
+      expect(await state(userId)).toMatchObject({
+        invitesSent: 1,
+        lastInvitedAt: NOW,
+      });
+    });
+
+    it("previews without sending, redirects every GET and records only the first valid join", async () => {
+      const userId = await eligibleLearner();
+      const token = signLearnerEmailToken(userId, "community-join");
+      const preview = await call(previewHandler, "GET", {
+        query: { userId, kind: "COMMUNITY_INVITE" },
+      });
+      expect(preview._getJSONData().data.html).toContain(
+        `/community?token=${token}`,
+      );
+      expect(mockSendEmail).not.toHaveBeenCalled();
+      const join = async (query: Record<string, string>) => {
+        const res = await call(communityHandler, "GET", { query });
+        expect(res._getStatusCode()).toBe(302);
+        expect(res._getRedirectUrl()).toBe(LINKS.whatsappCommunity);
+      };
+      await join({});
+      await join({ token: "bad" });
+      await join({ token: signLearnerEmailToken(userId, "communityInvites") });
+      expect(await state(userId)).toBeUndefined();
+      await join({ token });
+      const joined = await state(userId);
+      expect(joined?.joinedAt).toBeInstanceOf(Date);
+      await join({ token });
+      expect(await state(userId)).toEqual(joined);
+      await setSwitch(true, "communityInvites");
+      expect(await invite()).toMatchObject({ processed: 0 });
+    });
+  });
+
   describe("endpoints", () => {
     it("validates run requests", async () => {
       const post = (body: unknown) => call(runHandler, "POST", { body });
       for (const body of [
-        { job: "COMMUNITY_INVITE" },
         { job: "NOPE" },
         { job: "DAILY_NUDGE", dryRun: "yes" },
         { job: "DAILY_NUDGE", maxSends: 0 },
@@ -473,6 +577,10 @@ describe("Learner Emails: Daily Nudge (integration)", () => {
         expect((await post(body))._getStatusCode()).toBe(400);
       }
       expect((await call(runHandler, "GET"))._getStatusCode()).toBe(405);
+      expect(
+        (await post({ job: "COMMUNITY_INVITE" }))._getJSONData().data
+          .switchedOff,
+      ).toBe(true);
 
       await setSwitch(false);
       const res = await post({ job: "DAILY_NUDGE" });
