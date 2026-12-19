@@ -1,4 +1,5 @@
 import type { CouponDiscount } from "@tbe/types";
+import type { CourseStepFields } from "@tbe/types";
 
 // Enhanced Quiz System Types
 
@@ -577,7 +578,7 @@ export type StepCompileResult =
     }
   | { ok: false; error: { message: string; line?: number; column?: number } };
 
-export interface CourseChapter {
+export interface CourseChapter extends CourseStepFields {
   _id?: string;
   key: string;
   name: string;
@@ -635,7 +636,7 @@ export interface CourseFormData {
   features?: string[];
 }
 
-export interface ChapterFormData {
+export interface ChapterFormData extends CourseStepFields {
   key: string;
   name: string;
   content: string;

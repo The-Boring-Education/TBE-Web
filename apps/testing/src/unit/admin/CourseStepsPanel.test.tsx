@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   reorder: vi.fn(),
+  create: vi.fn(),
   toastError: vi.fn(),
   contentOrderArgs: [] as unknown[],
 }));
@@ -24,7 +25,8 @@ vi.mock("sonner", () => ({
 
 vi.mock("@/api/coursesApi", () => ({
   useDeleteChapter: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useCreateChapter: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateChapter: () => ({ mutateAsync: mocks.create, isPending: false }),
+  compileStepPreview: vi.fn(),
   useUpdateChapter: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
@@ -64,6 +66,40 @@ const stepNames = () =>
 
 describe("Course editor Steps tab", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("authors a required Mini Project with an MDX brief, checklist and links", async () => {
+    render(<CourseStepsPanel course={course} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add step" }));
+    fireEvent.change(screen.getByLabelText("Step type"), {
+      target: { value: "MINI_PROJECT" },
+    });
+    const required = screen.getByLabelText("Required for certificate");
+    expect(required).not.toBeChecked();
+    fireEvent.click(required);
+    const fill = (label: RegExp, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fill(/Chapter Title/, "Build a timer");
+    fireEvent.click(screen.getByText("Generate from title"));
+    fill(/Step content/, "# A timer");
+    fill(/Requirements/, "Start\nStop");
+    fill(/Starter repo URL/, "https://github.com/me/starter");
+    fill(/Solution URL/, "https://example.org/solution");
+    fireEvent.click(screen.getByRole("button", { name: "Add Mini Project" }));
+    await waitFor(() =>
+      expect(mocks.create).toHaveBeenCalledWith({
+        courseId: course._id,
+        data: expect.objectContaining({
+          type: "MINI_PROJECT",
+          contentFormat: "MDX",
+          content: "# A timer",
+          requirements: ["Start", "Stop"],
+          isOptional: false,
+          starterRepoUrl: "https://github.com/me/starter",
+          solutionUrl: "https://example.org/solution",
+        }),
+      }),
+    );
+  });
 
   it("shows each step's Preview, Optional and duration badges", () => {
     render(<CourseStepsPanel course={course} />);

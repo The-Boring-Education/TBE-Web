@@ -14,7 +14,7 @@ import CourseLearnRoute from "../../../../platform/src/pages/shiksha/[courseSlug
 
 const { routerState, mocks } = vi.hoisted(() => ({
   routerState: { query: {} as Record<string, string> },
-  mocks: { captureException: vi.fn() },
+  mocks: { captureException: vi.fn(), request: vi.fn() },
 }));
 
 vi.mock("next/router", () => ({
@@ -108,7 +108,7 @@ vi.mock("@tbe/hooks", () => ({
 }));
 
 vi.mock("@tbe/query", () => ({
-  useMutation: () => ({ mutateAsync: vi.fn() }),
+  useMutation: () => ({ mutateAsync: mocks.request }),
 }));
 
 vi.mock("@tbe/utils", async () => {
@@ -164,6 +164,77 @@ const renderLearnPage = () =>
   render(
     <CourseLearnRoute {...(paidCourseProps() as unknown as CoursePageProps)} />,
   );
+
+describe("Mini Project learn step", () => {
+  it("renders a compiled brief and local checklist and submits, reveals and edits links", async () => {
+    const props = paidCourseProps();
+    routerState.query = { courseSlug: "react-basics", chapterId: PREVIEW_ID };
+    Object.assign(props.course.chapters[0]!, {
+      type: "MINI_PROJECT",
+      isOptional: true,
+      contentFormat: "MDX",
+      compiled: {
+        ok: true,
+        compiled: {
+          format: "MDX",
+          tree: {
+            type: "root",
+            children: [
+              {
+                type: "element",
+                tagName: "p",
+                properties: {},
+                children: [{ type: "text", value: "Build a clock" }],
+              },
+            ],
+          },
+        },
+      },
+      requirements: ["Show time"],
+      starterRepoUrl: "https://github.com/me/start",
+    });
+    const repoUrl = "https://github.com/me/clock";
+    const liveUrl = "https://example.org/live";
+    mocks.request.mockResolvedValueOnce({
+      status: true,
+      data: {
+        submission: { repoUrl, liveUrl },
+        solutionUrl: "https://example.org/solution",
+      },
+    });
+    render(<CourseLearnRoute {...(props as unknown as CoursePageProps)} />);
+    expect(screen.getByText("Build a clock")).toBeInTheDocument();
+    expect(screen.getByText(/Optional: build it/)).toBeInTheDocument();
+    expect(screen.getByText("Use the starter repo")).toHaveAttribute(
+      "href",
+      "https://github.com/me/start",
+    );
+    expect(screen.queryByText("Mark As Completed")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Show time"));
+    expect(mocks.request).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("GitHub repo URL"), {
+      target: { value: repoUrl },
+    });
+    fireEvent.change(screen.getByLabelText(/Live URL/), {
+      target: { value: liveUrl },
+    });
+    fireEvent.click(screen.getByText("Submit project"));
+    expect(await screen.findByText("Done ✓")).toBeInTheDocument();
+    expect(mocks.request).toHaveBeenCalledWith({
+      method: "PUT",
+      url: "/user/shiksha/course/submission",
+      body: { stepId: PREVIEW_ID, courseId: "course-1", repoUrl, liveUrl },
+    });
+    expect(screen.getByText("GitHub repo")).toHaveAttribute("href", repoUrl);
+    expect(screen.getByText("Live demo")).toHaveAttribute("href", liveUrl);
+    expect(screen.getByText("See reference solution")).toHaveAttribute(
+      "href",
+      "https://example.org/solution",
+    );
+    fireEvent.click(screen.getByText("Edit"));
+    expect(screen.getByLabelText("GitHub repo URL")).toHaveValue(repoUrl);
+  });
+});
 
 describe("Shiksha learn page on a Paid Course without Full Access", () => {
   beforeEach(() => {

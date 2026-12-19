@@ -14,6 +14,15 @@ const UserChapterSchema = new Schema(
       type: Boolean,
       default: false,
     },
+    submission: new Schema(
+      {
+        repoUrl: { type: String, required: true, maxlength: 300 },
+        liveUrl: { type: String, maxlength: 300 },
+        submittedAt: { type: Date, required: true },
+        updatedAt: { type: Date, required: true },
+      },
+      { _id: false },
+    ),
     createdAt: {
       type: Date,
       default: Date.now,
@@ -61,6 +70,7 @@ const UserCourseSchema = new Schema<UserCourseModel>(
   {
     timestamps: true,
     _id: true,
+    optimisticConcurrency: true,
     toObject: {
       virtuals: true,
       transform: (doc, ret) => {
@@ -88,7 +98,7 @@ UserCourseSchema.virtual("course", {
 });
 
 const UserCourse: Model<UserCourseModel> =
-  models?.UserCourse ||
+  models[DATABASE_MODELS.USER_COURSE] ||
   model<UserCourseModel>(DATABASE_MODELS.USER_COURSE, UserCourseSchema);
 
 export default UserCourse;

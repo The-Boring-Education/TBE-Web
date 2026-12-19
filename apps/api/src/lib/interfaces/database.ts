@@ -1,6 +1,9 @@
 import type {
   CouponDiscount,
+  CourseProgress,
+  CourseStepFields,
   FeaturedCoupon,
+  ProjectSubmission,
   SiteSettingActor,
   SiteSettingKey,
   SuccessStoryStatus,
@@ -203,7 +206,7 @@ export interface CourseModel extends Document {
   features: string[];
 }
 
-export interface CourseChapterModel {
+export interface CourseChapterModel extends CourseStepFields {
   _id: typeof Schema.Types.ObjectId;
   key: string;
   name: string;
@@ -229,6 +232,7 @@ export interface UserCourseModel {
 }
 
 export interface UserCourseChapterModel {
+  submission?: ProjectSubmission;
   chapterId: string;
   isCompleted?: boolean;
 }
@@ -981,7 +985,7 @@ export interface UpdateCourseRequestPayloadProps {
   courseId: string;
 }
 
-export interface AddChapterToCourseRequestProps {
+export interface AddChapterToCourseRequestProps extends CourseStepFields {
   key: string;
   name: string;
   content: string;
@@ -991,7 +995,7 @@ export interface AddChapterToCourseRequestProps {
   contentFormat?: "MARKDOWN" | "MDX";
 }
 
-export interface UpdateChapterInCourseRequestProps {
+export interface UpdateChapterInCourseRequestProps extends CourseStepFields {
   name?: string;
   content?: string;
   isOptional?: boolean;
@@ -1077,6 +1081,7 @@ export interface SheetEnrollmentRequestProps {
 }
 
 export interface ExtendedCourseChapterModel extends CourseChapterModel {
+  submission?: ProjectSubmission;
   isCompleted: boolean; // Add `isCompleted` flag
   /** MDX steps the viewer can open arrive compiled; a failure is reported, never thrown. */
   compiled?: StepCompileResult;
@@ -1135,10 +1140,10 @@ export interface BaseShikshaCourseResponseProps extends Partial<CourseModel> {
   certificateId?: string;
   _id: string;
   status?: CourseStatusType;
-  progress?: {
-    completed: number;
-    total: number;
-    percentage: number;
+  progress?: Partial<CourseProgress> & {
+    completed?: number;
+    total?: number;
+    percentage?: number;
   };
 }
 
