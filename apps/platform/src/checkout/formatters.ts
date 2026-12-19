@@ -1,7 +1,13 @@
 import type { CheckoutQuote } from './types';
 
-export const formatInr = (n: number) =>
-  `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+/** Whole rupees as `₹500`; amounts with paise always show two decimals (`₹511.80`). */
+export const formatInr = (n: number) => {
+  const decimals = Number.isInteger(n) ? 0 : 2;
+  return `₹${n.toLocaleString('en-IN', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })}`;
+};
 
 /** What the buyer pays for the product after the coupon, before gateway charges. */
 export const quotePriceAfterCoupon = (quote: CheckoutQuote): number =>

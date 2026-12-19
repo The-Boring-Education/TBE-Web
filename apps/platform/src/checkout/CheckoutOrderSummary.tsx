@@ -93,6 +93,15 @@ export const CheckoutOrderSummary = ({
                   </span>
                 </div>
               </>
+            ) : quote.gatewayFee && quote.gatewayFee > 0 ? (
+              <div className='flex items-baseline justify-between text-[10px]'>
+                <span className={isDark ? 'text-zinc-400' : 'text-slate-500'}>
+                  Course price
+                </span>
+                <span className={isDark ? 'text-zinc-300' : 'text-slate-600'}>
+                  {formatInr(quote.baseAmount)}
+                </span>
+              </div>
             ) : null}
             {quote.gatewayFee && quote.gatewayFee > 0 ? (
               <div className='flex items-baseline justify-between text-[10px]'>
