@@ -6,6 +6,7 @@ import {
   startCheckout,
   type StartCheckoutResult,
 } from "@/lib/services/payment";
+import { selectPaymentGateway } from "@/lib/services/payment/selectGateway";
 import { sendAPIResponse } from "@/lib/utils";
 import { rateLimit } from "@/lib/utils/rateLimit";
 import { withApiHandler } from "@/middleware/requestLogger";
@@ -25,6 +26,7 @@ const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
+  selectPaymentGateway();
   if (req.method !== "POST") {
     return res.status(apiStatusCodes.METHOD_NOT_ALLOWED).json(
       sendAPIResponse({

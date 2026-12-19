@@ -87,11 +87,17 @@ const seedUser = async (role: "learner" | "admin") => {
   const n = next();
   const _id = new mongoose.Types.ObjectId();
   const email = `${role}-${n}@example.com`;
-  await User.collection.insertOne({ _id, name: `${role} ${n}`, email });
+  await User.collection.insertOne({
+    _id,
+    name: `${role} ${n}`,
+    email,
+    isOnboarded: true,
+  });
   const token = signAccessToken({
     sub: _id.toString(),
     email,
     name: `${role} ${n}`,
+    isOnboarded: true,
   });
   return { id: _id.toString(), email, token };
 };

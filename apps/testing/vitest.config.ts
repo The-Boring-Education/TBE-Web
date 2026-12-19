@@ -60,7 +60,7 @@ export default defineConfig({
     ],
     setupFiles: ["./src/test-utils/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
-    exclude: ["node_modules", "dist", "src/e2e/**/*"],
+    exclude: ["node_modules", "dist", "src/e2e/**/*", "src/e2e-fullstack/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html", "lcov"],
@@ -68,6 +68,7 @@ export default defineConfig({
         "node_modules/",
         "src/test-utils/",
         "src/e2e/",
+        "src/e2e-fullstack/",
         "**/*.d.ts",
         "**/*.config.*",
         "**/mockData/",
