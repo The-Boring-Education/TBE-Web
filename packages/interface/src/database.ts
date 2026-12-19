@@ -7,6 +7,7 @@ import type {
   ProductType,
 } from "@tbe/constants";
 import type { CouponDiscount } from "@tbe/types";
+import type { CourseStepFields, ProjectSubmission } from "@tbe/types";
 import type { Document, Schema, Types } from "mongoose";
 
 import type {
@@ -199,7 +200,7 @@ export interface UserSheetQuestionModel {
   isStarred?: boolean;
 }
 
-export interface CourseChapterModel {
+export interface CourseChapterModel extends CourseStepFields {
   _id: typeof Schema.Types.ObjectId;
   key: string;
   name: string;
@@ -224,6 +225,7 @@ export interface UserCourseModel {
 }
 
 export interface UserCourseChapterModel {
+  submission?: ProjectSubmission<string>;
   chapterId: string;
   isCompleted?: boolean;
 }

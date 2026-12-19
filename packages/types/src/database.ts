@@ -137,7 +137,23 @@ export interface ProjectChapter {
   isCompleted: boolean;
 }
 
-export interface CourseChapterModel {
+export type CourseStepType = "CHAPTER" | "MINI_PROJECT";
+
+export interface CourseStepFields {
+  type?: CourseStepType;
+  requirements?: string[];
+  starterRepoUrl?: string;
+  solutionUrl?: string;
+}
+
+export interface ProjectSubmission<T = Date> {
+  repoUrl: string;
+  liveUrl?: string;
+  submittedAt: T;
+  updatedAt: T;
+}
+
+export interface CourseChapterModel extends CourseStepFields {
   chapterId: string;
   key: string;
   chapterName: string;
@@ -285,6 +301,7 @@ const UserPointsActionType = [
   "ENROLL_SHEET",
   "ENROLL_PROJECT",
   "COMPLETE_COURSE_CHAPTER",
+  "COMPLETE_COURSE_MINI_PROJECT",
   "COMPLETE_PROJECT_CHAPTER",
   "COMPLETE_QUESTION",
   "COMPLETE_COURSE_CERTIFICATE",

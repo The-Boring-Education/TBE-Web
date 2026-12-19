@@ -109,6 +109,9 @@ export const CourseStepsPanel = ({ course }: CourseStepsPanelProps) => {
                     <span className="font-medium text-gray-900">
                       {chapter.name}
                     </span>
+                    {chapter.type === "MINI_PROJECT" && (
+                      <Badge>Mini Project</Badge>
+                    )}
                     {chapter.isFreePreview && (
                       <Badge className="text-xs bg-emerald-100 text-emerald-800 hover:bg-emerald-100">
                         Preview

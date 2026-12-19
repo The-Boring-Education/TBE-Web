@@ -178,7 +178,7 @@ describe("redactCourseForViewer", () => {
     });
   });
 
-  it("keeps everything for a learner with Full Access", () => {
+  it("keeps open content but withholds an unearned solution even with Full Access", () => {
     const access = decideCourseAccess(
       PAID,
       learner,
@@ -186,7 +186,8 @@ describe("redactCourseForViewer", () => {
     );
     const result = redactCourseForViewer({ chapters: [lockedStep] }, access);
 
-    expect(result.chapters[0]).toEqual(lockedStep);
+    const { solutionUrl: _private, ...visible } = lockedStep;
+    expect(result.chapters[0]).toEqual(visible);
     expect(result.access.lockedStepIds).toEqual([]);
   });
 

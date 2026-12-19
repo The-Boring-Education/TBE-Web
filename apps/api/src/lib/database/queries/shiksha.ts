@@ -1,3 +1,4 @@
+import type { ProjectSubmission } from "@tbe/types";
 import {
   isPaidCourse,
   isValidChapterKey,
@@ -24,9 +25,13 @@ import type {
   UpdateCourseRequestPayloadProps,
   UpdateUserChapterInCourseRequestProps,
 } from "@/lib/interfaces";
+import {
+  getCourseProgress,
+  type ProgressStep,
+} from "@/lib/services/shiksha/progressCounts";
 import { logger } from "@/lib/utils/logger";
 
-import { Course, Payment, UserCourse } from "../models";
+import { Course, Payment, User, UserCourse } from "../models";
 import { updateUserPointsInDB } from "./gamification";
 
 type CourseReadOptions = {
@@ -248,9 +253,11 @@ const addChapterToCourseInDB = async (
     let isFreePreview = chapter?.isFreePreview;
     if (isFreePreview === undefined) {
       const existing = await Course.findById(courseId)
-        .select("chapters._id")
+        .select("chapters.type")
         .lean();
-      isFreePreview = (existing?.chapters?.length ?? 0) === 0;
+      isFreePreview =
+        chapter.type !== "MINI_PROJECT" &&
+        !existing?.chapters?.some((step) => step.type !== "MINI_PROJECT");
     }
 
     // Filtering on the key makes the duplicate check atomic with the push.
@@ -287,6 +294,10 @@ const updateCourseChapterInDB = async (
     isFreePreview,
     durationMinutes,
     contentFormat,
+    type,
+    requirements,
+    starterRepoUrl,
+    solutionUrl,
   }: UpdateChapterInCourseRequestProps,
 ) => {
   try {
@@ -301,6 +312,16 @@ const updateCourseChapterInDB = async (
     if (contentFormat !== undefined)
       updates["chapters.$.contentFormat"] = contentFormat;
     const unsets: Record<string, ""> = {};
+    if (type !== undefined) updates["chapters.$.type"] = type;
+    for (const [key, value] of Object.entries({
+      requirements,
+      starterRepoUrl,
+      solutionUrl,
+    })) {
+      if (type === "CHAPTER" || value === "" || value === null)
+        unsets[`chapters.$.${key}`] = "";
+      else if (value !== undefined) updates[`chapters.$.${key}`] = value;
+    }
     if (durationMinutes === null) unsets["chapters.$.durationMinutes"] = "";
     else if (durationMinutes !== undefined)
       updates["chapters.$.durationMinutes"] = durationMinutes;
@@ -422,19 +443,10 @@ const getAllEnrolledCoursesFromDB = async (
         const course = userCourse.course as any;
         if (!course) return null;
 
-        const currentChapterIds = new Set(
-          (course.chapters || []).map((chapter: any) =>
-            chapter._id ? chapter._id.toString() : chapter.toString(),
-          ),
-        );
-
-        const totalChapters = currentChapterIds.size;
-
-        const completedChapters = (userCourse.chapters || []).filter(
-          (chapter: any) =>
-            chapter.isCompleted &&
-            currentChapterIds.has(chapter.chapterId?.toString()),
-        ).length;
+        const {
+          totalRequired: totalChapters,
+          completedRequired: completedChapters,
+        } = getCourseProgress(course, userCourse);
 
         const percentage =
           totalChapters > 0
@@ -560,44 +572,54 @@ const updateUserCourseChapterInDB = async ({
   courseId,
   chapterId,
   isCompleted,
-}: UpdateUserChapterInCourseRequestProps) => {
+  steps,
+  links,
+}: UpdateUserChapterInCourseRequestProps & {
+  steps: ProgressStep[];
+  links?: Pick<ProjectSubmission, "repoUrl" | "liveUrl">;
+}) => {
   try {
-    // Find the UserCourse document
-    const userCourse = await UserCourse.findOne({ userId, courseId });
-
-    if (!userCourse) {
-      return { error: "User course not found" };
-    }
-
-    // Find the specific chapter in the chapters array
-    const chapterIndex = userCourse.chapters.findIndex(
-      (chapter) => chapter.chapterId.toString() === chapterId.toString(),
-    );
-
-    if (chapterIndex === -1) {
-      // If chapter is not found in the array, add it with the given status
-      userCourse.chapters.push({
-        chapterId,
-        isCompleted,
-      });
-    } else {
-      // If chapter is found, update the isCompleted status
-      const chapter = userCourse.chapters[chapterIndex];
-      if (chapter) {
-        chapter.isCompleted = isCompleted;
+    for (let attempt = 0; ; attempt++) {
+      const userCourse = await UserCourse.findOne({ userId, courseId });
+      if (!userCourse) return { error: "User course not found" };
+      let row = userCourse.chapters.find(
+        (c) => String(c.chapterId) === chapterId,
+      );
+      if (!row) {
+        userCourse.chapters.push({ chapterId, isCompleted });
+        row = userCourse.chapters[userCourse.chapters.length - 1]!;
+      }
+      const firstSubmission = Boolean(links && !row.submission);
+      if (links) {
+        const now = new Date();
+        row.submission = {
+          ...links,
+          submittedAt: row.submission?.submittedAt ?? now,
+          updatedAt: now,
+        };
+      }
+      row.isCompleted = isCompleted;
+      const { isCourseComplete, ...progress } = getCourseProgress(
+        { chapters: steps },
+        userCourse,
+      );
+      userCourse.isCompleted = isCourseComplete;
+      try {
+        await userCourse.save();
+        return {
+          data: userCourse,
+          firstSubmission,
+          submission: row.submission,
+          progress,
+        };
+      } catch (error) {
+        if (
+          !(error instanceof Error && error.name === "VersionError") ||
+          attempt >= 3
+        )
+          throw error;
       }
     }
-
-    // Check if all chapters are completed and update isCompleted field
-    const allChaptersCompleted = userCourse.chapters.every(
-      (chapter) => chapter.isCompleted,
-    );
-    userCourse.isCompleted = allChaptersCompleted;
-
-    // Save the updated document
-    await userCourse.save();
-
-    return { data: userCourse };
   } catch (error) {
     logger.error("DB: updateUserCourseChapterInDB failed", {
       error: error instanceof Error ? error.message : String(error),
@@ -680,9 +702,65 @@ const getACourseForUserFromDB = async (
   }
 };
 
+interface LearnerRecord {
+  userId: string;
+  name: string;
+  email: string;
+  enrolledAt: string | null;
+  enrolledWhileFree: boolean;
+  isOwner: boolean;
+  chapters: NonNullable<CourseAccessFactsFromDB["userCourse"]>["chapters"];
+}
+
+export async function getCourseLearnersFromDB(
+  courseId: string,
+): Promise<DatabaseQueryResponseType<LearnerRecord[]>> {
+  try {
+    const enrollments = await UserCourse.find({ courseId })
+      .select("userId chapters enrolledWhileFree createdAt")
+      .sort({ createdAt: -1 })
+      .lean();
+    const [users, purchases] = await Promise.all([
+      User.find({ _id: { $in: enrollments.map((row) => row.userId) } })
+        .select("name email")
+        .lean(),
+      Payment.distinct("user", {
+        productId: courseId,
+        productType: "SHIKSHA",
+        status: "SUCCESS",
+      }),
+    ]);
+    const owners = new Set(purchases.map(String));
+    const profiles = new Map(users.map((user) => [String(user._id), user]));
+    return {
+      data: enrollments.map((row) => {
+        const userId = String(row.userId);
+        const profile = profiles.get(userId);
+        return {
+          userId,
+          name: profile?.name ?? "Deleted user",
+          email: profile?.email ?? "",
+          enrolledAt:
+            (row as { createdAt?: Date }).createdAt?.toISOString() ?? null,
+          isOwner: owners.has(userId),
+          enrolledWhileFree: row.enrolledWhileFree !== false,
+          chapters: row.chapters,
+        };
+      }),
+    };
+  } catch (error) {
+    logger.error("Failed to load course learners", { courseId, error });
+    return { error: "Failed to load course learners" };
+  }
+}
+
 export interface CourseAccessFactsFromDB {
   userCourse: {
-    chapters: { chapterId: unknown; isCompleted?: boolean }[];
+    chapters: {
+      chapterId: unknown;
+      isCompleted?: boolean;
+      submission?: ProjectSubmission;
+    }[];
     isCompleted?: boolean;
     certificateId?: string | null;
     enrolledWhileFree?: boolean;
@@ -765,7 +843,7 @@ const updateCertificateToUserShikshaCourseDoc = async (
   try {
     const userCourse = await UserCourse.findOneAndUpdate(
       { userId, courseId },
-      { isCompleted: true, certificateId },
+      { certificateId },
       { new: true },
     );
 
