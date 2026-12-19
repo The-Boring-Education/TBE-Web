@@ -1,7 +1,6 @@
+import CouponsPage from "@admin/pages/CouponsPage";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-
-import CouponsPage from "../../../../admin/src/pages/CouponsPage";
 
 vi.mock("@/lib/utils", () => ({ cn: (...args: string[]) => args.join(" ") }));
 vi.mock("@/api/productsApi", () => ({
