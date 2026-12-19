@@ -2,13 +2,15 @@ import {
   LandingHero,
   LandingOffer,
   LandingRoot,
+  LandingStatCard,
+  PERSONA_ICONS,
 } from "@tbe/components/course-landing";
 import {
   buildLandingView,
   COURSE_THEMES,
   validateCourseLanding,
 } from "@tbe/constants";
-import type { CourseLanding, CourseThemeId } from "@tbe/types";
+import type { CourseLanding, CourseThemeId, LandingStat } from "@tbe/types";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { toast } from "sonner";
 
@@ -116,6 +118,340 @@ export function LandingList<T>({
   );
 }
 
+function NumberField({
+  label,
+  value,
+  change,
+}: {
+  label: string;
+  value: number;
+  change: (value: number) => void;
+}) {
+  return (
+    <label className="block text-sm">
+      {label}
+      <input
+        className="block w-full rounded border p-2"
+        type="number"
+        step="any"
+        required
+        value={Number.isFinite(value) ? value : ""}
+        onChange={(event) => change(event.target.valueAsNumber)}
+      />
+    </label>
+  );
+}
+
+function StatFields({
+  stat,
+  change,
+  theme,
+}: {
+  stat: LandingStat;
+  change: (stat: LandingStat) => void;
+  theme: CourseThemeId;
+}) {
+  const patch = (fields: Partial<LandingStat>) =>
+    change({ ...stat, ...fields });
+  return (
+    <>
+      <LandingField
+        label="Stat label"
+        value={stat.label}
+        change={(label) => patch({ label })}
+      />
+      <NumberField
+        label="Stat value"
+        value={stat.value}
+        change={(value) => patch({ value })}
+      />
+      <LandingField
+        label="Unit"
+        value={stat.unit}
+        change={(unit) => patch({ unit })}
+      />
+      <LandingField
+        label="Source"
+        value={stat.source}
+        change={(source) => patch({ source })}
+      />
+      <LandingField
+        label="Source URL"
+        value={stat.sourceUrl}
+        change={(url) => patch({ sourceUrl: url || undefined })}
+      />
+      <label className="block text-sm">
+        Chart
+        <select
+          className="ml-3 rounded border p-2"
+          value={stat.chart}
+          onChange={(event) => {
+            const chart = event.target.value as LandingStat["chart"];
+            patch({
+              chart,
+              series:
+                chart === "COUNTER"
+                  ? undefined
+                  : (stat.series ?? [
+                      { x: "", y: 0 },
+                      { x: "", y: 0 },
+                    ]),
+            });
+          }}
+        >
+          <option value="COUNTER">Counter</option>
+          <option value="BAR">Bar</option>
+          <option value="LINE">Line</option>
+        </select>
+      </label>
+      {stat.chart !== "COUNTER" && (
+        <LandingList
+          label="data point"
+          min={2}
+          max={12}
+          values={stat.series}
+          create={() => ({ x: "", y: 0 })}
+          change={(series) => patch({ series })}
+        >
+          {(point, replace, i) => (
+            <>
+              <LandingField
+                label={`Point ${i + 1} label`}
+                value={point.x}
+                change={(x) => replace({ ...point, x })}
+              />
+              <NumberField
+                label={`Point ${i + 1} value`}
+                value={point.y}
+                change={(y) => replace({ ...point, y })}
+              />
+            </>
+          )}
+        </LandingList>
+      )}
+      <div aria-label="Stat preview" className="pointer-events-none">
+        <LandingRoot theme={theme}>
+          <LandingStatCard stat={{ ...stat, sourceUrl: undefined }} />
+        </LandingRoot>
+      </div>
+    </>
+  );
+}
+
+function StoryFields({
+  landing,
+  theme,
+  change,
+}: {
+  landing: CourseLanding;
+  theme: CourseThemeId;
+  change: (landing: CourseLanding) => void;
+}) {
+  const { why, who, outcomes, testimonials, faq, cta } = landing;
+  const patch = (fields: CourseLanding) => change({ ...landing, ...fields });
+  const heading = "border-t pt-4 text-lg font-semibold";
+  return (
+    <>
+      <h3 className={heading}>Why learn this</h3>
+      {why && (
+        <>
+          <LandingField
+            label="Why title"
+            value={why.title}
+            change={(title) => patch({ why: { ...why, title } })}
+          />
+          <LandingField
+            label="Why image URL"
+            value={why.imageUrl}
+            change={(url) =>
+              patch({ why: { ...why, imageUrl: url || undefined } })
+            }
+          />
+        </>
+      )}
+      <LandingList<LandingStat>
+        label="stat"
+        min={2}
+        max={6}
+        values={why?.stats}
+        create={() => ({ label: "", value: 0, source: "", chart: "COUNTER" })}
+        change={(stats) =>
+          patch({ why: stats.length ? { ...why, stats } : undefined })
+        }
+      >
+        {(stat, replace) => (
+          <StatFields stat={stat} theme={theme} change={replace} />
+        )}
+      </LandingList>
+
+      <h3 className={heading}>Who is this for?</h3>
+      <LandingList
+        label="persona"
+        min={1}
+        max={4}
+        values={who?.personas}
+        create={() => ({ icon: "User", title: "", description: "" })}
+        change={(personas) =>
+          patch({ who: personas.length ? { ...who, personas } : undefined })
+        }
+      >
+        {(persona, replace) => (
+          <>
+            <fieldset className="flex flex-wrap gap-2">
+              <legend>Persona icon</legend>
+              {Object.entries(PERSONA_ICONS).map(([name, Icon]) => (
+                <button
+                  type="button"
+                  key={name}
+                  className="rounded border p-2 aria-pressed:bg-blue-100"
+                  title={name}
+                  aria-label={name}
+                  aria-pressed={persona.icon === name}
+                  onClick={() => replace({ ...persona, icon: name })}
+                >
+                  <Icon size={20} aria-hidden />
+                </button>
+              ))}
+            </fieldset>
+            <LandingField
+              label="Persona title"
+              value={persona.title}
+              change={(title) => replace({ ...persona, title })}
+            />
+            <LandingField
+              label="Persona description"
+              value={persona.description}
+              limit={140}
+              change={(description) => replace({ ...persona, description })}
+            />
+          </>
+        )}
+      </LandingList>
+      {who && (
+        <LandingList
+          label="not for you if"
+          max={4}
+          values={who.notFor}
+          create={() => ""}
+          change={(notFor) => patch({ who: { ...who, notFor } })}
+        >
+          {(value, replace) => (
+            <LandingField
+              label="Not for you if"
+              value={value}
+              change={replace}
+            />
+          )}
+        </LandingList>
+      )}
+
+      <h3 className={heading}>Outcomes</h3>
+      <LandingList
+        label="outcome"
+        min={3}
+        max={8}
+        values={outcomes?.items}
+        create={() => ""}
+        change={(items) =>
+          patch({ outcomes: items.length ? { ...outcomes, items } : undefined })
+        }
+      >
+        {(value, replace, i) => (
+          <LandingField
+            label={`Outcome ${i + 1}`}
+            value={value}
+            change={replace}
+          />
+        )}
+      </LandingList>
+      {outcomes && (
+        <LandingList
+          label="skill"
+          max={12}
+          values={outcomes.skills}
+          create={() => ""}
+          change={(skills) => patch({ outcomes: { ...outcomes, skills } })}
+        >
+          {(value, replace) => (
+            <LandingField label="Skill" value={value} change={replace} />
+          )}
+        </LandingList>
+      )}
+
+      <h3 className={heading}>Testimonials</h3>
+      <LandingList<NonNullable<CourseLanding["testimonials"]>[number]>
+        label="testimonial"
+        values={testimonials}
+        create={() => ({ name: "", quote: "" })}
+        max={6}
+        change={(items) => patch({ testimonials: items })}
+      >
+        {(item, replace) => (
+          <>
+            <LandingField
+              label="Name"
+              value={item.name}
+              change={(name) => replace({ ...item, name })}
+            />
+            <LandingField
+              label="Role"
+              value={item.role}
+              change={(role) => replace({ ...item, role })}
+            />
+            <LandingField
+              label="Photo URL"
+              value={item.photoUrl}
+              change={(url) => replace({ ...item, photoUrl: url || undefined })}
+            />
+            <LandingField
+              label="Quote"
+              value={item.quote}
+              limit={300}
+              change={(quote) => replace({ ...item, quote })}
+            />
+          </>
+        )}
+      </LandingList>
+
+      <h3 className={heading}>FAQ</h3>
+      <LandingList
+        label="question"
+        max={12}
+        values={faq}
+        create={() => ({ q: "", a: "" })}
+        change={(items) => patch({ faq: items })}
+      >
+        {(item, replace) => (
+          <>
+            <LandingField
+              label="Question"
+              value={item.q}
+              change={(q) => replace({ ...item, q })}
+            />
+            <LandingField
+              label="Answer"
+              value={item.a}
+              limit={600}
+              change={(a) => replace({ ...item, a })}
+            />
+          </>
+        )}
+      </LandingList>
+      <h3 className={heading}>Call to action</h3>
+      <LandingField
+        label="CTA title"
+        value={cta?.title}
+        change={(title) => patch({ cta: { ...cta, title } })}
+      />
+      <LandingField
+        label="CTA subtitle"
+        value={cta?.subtitle}
+        change={(subtitle) => patch({ cta: { ...cta, subtitle } })}
+      />
+    </>
+  );
+}
+
 export function CourseLandingForm({ course }: { course: Course }) {
   const [theme, setTheme] = useState<CourseThemeId>(course.theme ?? "aurora");
   const [landing, setLanding] = useState<CourseLanding>(course.landing ?? {});
@@ -198,6 +534,7 @@ export function CourseLandingForm({ course }: { course: Course }) {
             />
           )}
         </LandingList>
+        <StoryFields landing={landing} theme={theme} change={setLanding} />
         {errors.length > 0 && (
           <div role="alert" className="text-red-700">
             {errors.map((error, i) => (

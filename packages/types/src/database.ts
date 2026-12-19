@@ -165,8 +165,32 @@ export interface CourseChapterModel extends CourseStepFields {
 export type CourseThemeId =
   "aurora" | "sunset" | "forest" | "midnight" | "candy";
 
+export interface LandingStat {
+  label: string;
+  value: number;
+  unit?: string;
+  source: string;
+  sourceUrl?: string;
+  chart: "COUNTER" | "BAR" | "LINE";
+  series?: { x: string; y: number }[];
+}
+
 export interface CourseLanding {
   hero?: { tagline?: string; heroImageUrl?: string; highlights?: string[] };
+  why?: { title?: string; stats: LandingStat[]; imageUrl?: string };
+  who?: {
+    personas: { icon: string; title: string; description: string }[];
+    notFor?: string[];
+  };
+  outcomes?: { items: string[]; skills?: string[] };
+  testimonials?: {
+    name: string;
+    role?: string;
+    photoUrl?: string;
+    quote: string;
+  }[];
+  faq?: { q: string; a: string }[];
+  cta?: { title?: string; subtitle?: string };
 }
 
 export interface CourseLandingFields {
