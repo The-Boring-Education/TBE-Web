@@ -1,4 +1,4 @@
-/** Hall of Fame types shared by the API, Platform and Admin (see docs/prd/hall-of-fame.md). */
+/** Hall of Fame types shared by the API, Platform and Admin. */
 
 /** A Success Story waits for review until an admin approves or rejects it. */
 export type SuccessStoryStatus = "pending" | "approved" | "rejected";
