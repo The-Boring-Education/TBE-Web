@@ -1,9 +1,9 @@
 "use client";
 
+import { queueAuthEvent } from "@tbe/analytics";
 import { useEffect, useState } from "react";
 
 import { getAuthApiUrl, isProxyUnavailable } from "../config";
-import { PENDING_AUTH_ANALYTICS_KEY } from "../constants";
 import { getSafeRedirectPath } from "../redirect";
 import { setTokens } from "../token";
 
@@ -80,13 +80,10 @@ export const AuthCallback = ({ loginPath = "/login" }: AuthCallbackProps) => {
           setTokens(result.data.accessToken, result.data.refreshToken);
           const userId = result.data.user?.id;
           if (userId) {
-            sessionStorage.setItem(
-              PENDING_AUTH_ANALYTICS_KEY,
-              JSON.stringify({
-                userId,
-                isNewUser: result.data.isNewUser === true,
-              }),
-            );
+            queueAuthEvent({
+              userId,
+              isNewUser: result.data.isNewUser === true,
+            });
           }
           setStatus("Sign in successful! Redirecting...");
           window.location.href = returnTo;

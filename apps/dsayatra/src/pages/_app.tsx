@@ -37,7 +37,7 @@ function AppWithShell({ Component, pageProps }: AppProps) {
     }
   }, []);
 
-  useTracking();
+  useTracking("dsayatra");
   const page = <Component {...pageProps} />;
 
   return (

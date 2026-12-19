@@ -139,6 +139,9 @@ export { default as NotificationPopover } from "./common/Notification";
 export { default as Pill } from "./common/Pill";
 export { default as IconPill } from "./common/Pill/IconPill";
 export type {
+  OneTimePricingPageProps,
+  OneTimePricingStat,
+  OneTimePricingTrustSignal,
   PricingAccentTheme,
   PricingFaqAccordionProps,
   PricingFaqItem,
@@ -146,6 +149,7 @@ export type {
 } from "./common/pricing";
 export {
   getPricingPlanThemeClasses,
+  OneTimePricingPage,
   PricingFaqAccordion,
   pricingPlanCardClassName,
   SubscriptionPricingPlanCard,
@@ -264,7 +268,6 @@ export { default as OnCampusLandingHero } from "./containers/Page/common/OnCampu
 export { default as PageHeroMetaContainer } from "./containers/Page/common/PageHeroMetaContainer";
 export { default as PlatformLandingHero } from "./containers/Page/common/PlatformLandingHero";
 export { default as PopoverContainer } from "./containers/Page/common/PopoverContainer";
-export { default as RevenueTransparency } from "./containers/Page/common/RevenueTransparency";
 export { default as SectionHeaderContainer } from "./containers/Page/common/SectionHeaderContainer";
 export { default as CourseHeroContainer } from "./containers/Page/Course/CourseHeroContainer";
 export { default as SheetHeroContainer } from "./containers/Page/Interview-sheet/SheetHeroContainer";

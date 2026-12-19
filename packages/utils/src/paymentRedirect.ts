@@ -1,10 +1,4 @@
-import { APP_CONFIGS, envConfig } from "@tbe/constants";
-
-const SUBSCRIPTION_PRODUCT_TYPES = new Set([
-  "DSA_YATRA",
-  "PREPYATRA",
-  "ONCAMPUS",
-]);
+import { APP_CONFIGS, envConfig, hasAccessRecords } from "@tbe/constants";
 
 /** Local dev ports from each app’s `package.json` (`next dev -p`). */
 const DEV_APP_ORIGIN: Record<string, string> = {
@@ -21,14 +15,20 @@ const PROD_APP_ORIGIN: Record<string, string> = {
 
 const stripTrailingSlash = (value: string): string => value.replace(/\/$/, "");
 
-const isAllowedAbsoluteContinueUrl = (raw: string): boolean => {
+const parseAllowedAbsoluteContinueUrl = (raw: string): URL | null => {
   try {
     const u = new URL(raw);
-    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
-    if (u.hostname === "localhost") return true;
-    return u.hostname.endsWith("theboringeducation.com");
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    if (
+      u.hostname === "localhost" ||
+      u.hostname === "theboringeducation.com" ||
+      u.hostname.endsWith(".theboringeducation.com")
+    ) {
+      return u;
+    }
+    return null;
   } catch {
-    return false;
+    return null;
   }
 };
 
@@ -88,24 +88,20 @@ export const resolvePaymentSuccessContinueHref = ({
   platformFallbackPath,
 }: ResolvePaymentSuccessContinueHrefParams): string => {
   if (typeof nextQuery === "string" && /^https?:\/\//i.test(nextQuery)) {
-    const trimmed = nextQuery.trim();
-    if (isAllowedAbsoluteContinueUrl(trimmed)) {
-      return trimmed;
+    const parsed = parseAllowedAbsoluteContinueUrl(nextQuery.trim());
+    if (parsed) {
+      return `${parsed.origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
     }
   }
 
   let path = sanitizeRelativeNextPath(nextQuery, "/dashboard");
 
   // Checkout used to default missing `next` to the platform path `/user/dashboard`; product apps use `/dashboard`.
-  if (
-    productType &&
-    SUBSCRIPTION_PRODUCT_TYPES.has(productType) &&
-    path === "/user/dashboard"
-  ) {
+  if (hasAccessRecords(productType) && path === "/user/dashboard") {
     path = "/dashboard";
   }
 
-  if (productType && SUBSCRIPTION_PRODUCT_TYPES.has(productType)) {
+  if (productType && hasAccessRecords(productType)) {
     const origin = stripTrailingSlash(getSubscriptionAppOrigin(productType));
     return `${origin}${path}`;
   }

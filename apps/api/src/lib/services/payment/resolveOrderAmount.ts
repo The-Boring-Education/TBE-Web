@@ -1,10 +1,11 @@
+import { PRODUCT_CATALOG } from "@tbe/constants";
 import { calculatePriceBreakdown } from "@tbe/utils";
 
 import type { ProductType } from "@/lib/constants/database";
 import {
   getACourseFromDBById,
   getInterviewSheetByIDFromDB,
-  getSubscriptionPlanPriceFromDB,
+  getSubscriptionPlanForSaleFromDB,
   validateCouponForProductFromDB,
 } from "@/lib/database";
 import type { CouponModel, InterviewSheetModel } from "@/lib/interfaces";
@@ -52,7 +53,7 @@ const applyCouponToFlatPrice = (
     return baseAmount;
   }
   const discount = (baseAmount * (coupon.discountPercentage ?? 0)) / 100;
-  return Math.max(0, Math.round((baseAmount - discount) * 100) / 100);
+  return baseAmount - discount;
 };
 
 type CouponResolution = {
@@ -100,13 +101,17 @@ const resolveCoupon = async ({
   };
 };
 
+/** Gateways take INR with at most two decimals; float math can produce 334.33000000000004. */
+const toPaise = (amount: number): number =>
+  Math.max(0, Math.round(amount * 100) / 100);
+
 const buildResolvedAmount = (
   baseAmount: number,
   finalAmount: number,
   coupon?: CouponResolution,
 ): ResolvedOrderAmount => ({
   baseAmount,
-  finalAmount,
+  finalAmount: toPaise(finalAmount),
   ...(coupon?.appliedCoupon ? { appliedCoupon: coupon.appliedCoupon } : {}),
   ...(coupon?.couponCode ? { couponCode: coupon.couponCode } : {}),
   ...(coupon?.coupon
@@ -175,15 +180,6 @@ const resolveFlatPrice = async ({
   };
 };
 
-const subscriptionPlanProductTypes: ProductType[] = [
-  "PREPYATRA",
-  "DSA_YATRA",
-  "ONCAMPUS",
-  "PROJECTS",
-  "WEBINAR",
-  "GENERAL",
-];
-
 /**
  * Server-side price resolution for Cashfree orders. Never trust client-supplied amounts.
  */
@@ -200,7 +196,7 @@ export const resolveAuthoritativeOrderAmount = async ({
   | { ok: false; error: string }
 > => {
   try {
-    switch (productType) {
+    switch (PRODUCT_CATALOG[productType]?.pricing) {
       case "INTERVIEW_SHEET": {
         const { data: sheet, error } =
           await getInterviewSheetByIDFromDB(productId);
@@ -240,7 +236,7 @@ export const resolveAuthoritativeOrderAmount = async ({
         };
       }
 
-      case "SHIKSHA": {
+      case "COURSE": {
         const { data: course, error } = await getACourseFromDBById(productId);
         if (error || !course) {
           return { ok: false, error: error || "Course not found" };
@@ -256,24 +252,31 @@ export const resolveAuthoritativeOrderAmount = async ({
         });
       }
 
-      default:
-        if (!subscriptionPlanProductTypes.includes(productType)) {
-          return { ok: false, error: "Unsupported product type" };
-        }
-
-        const price = await getSubscriptionPlanPriceFromDB(
+      case "SUBSCRIPTION_PLAN": {
+        const plan = await getSubscriptionPlanForSaleFromDB(
           productType,
           productId,
         );
+        if (plan && !plan.sellable) {
+          return {
+            ok: false,
+            error:
+              "This plan is no longer on sale. Pick a plan on the pricing page.",
+          };
+        }
 
         return resolveFlatPrice({
-          baseAmount: price ?? 0,
+          baseAmount: plan?.amountInr ?? 0,
           errorMessage: `Plan pricing not configured or inactive for ${productType} / ${productId}. Ask an admin to seed subscription plans.`,
           productId,
           productType,
           couponCode,
           userId,
         });
+      }
+
+      default:
+        return { ok: false, error: "Unsupported product type" };
     }
   } catch (e) {
     return {

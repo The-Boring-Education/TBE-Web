@@ -10,6 +10,7 @@ import {
   FiChevronsLeft,
   FiChevronsRight,
   FiList,
+  FiLock,
   FiSearch,
 } from "react-icons/fi";
 
@@ -29,6 +30,7 @@ export interface CourseChapter {
   isCompleted?: boolean;
   contentFormat?: "MARKDOWN" | "MDX";
   compiled?: StepCompileResult;
+  isFreePreview?: boolean;
 }
 
 export interface CourseLearningSpaceProps {
@@ -195,11 +197,16 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
   }, [chapters, activeChapterIndex]);
 
   // Locked Steps arrive without content; the learner is offered the Purchase instead.
+  const lockedStepIds = useMemo(
+    () =>
+      new Set((course?.access?.lockedStepIds as string[] | undefined) ?? []),
+    [course?.access?.lockedStepIds],
+  );
+  const showPreviewBadges = Boolean(
+    course?.access?.isPaid && !course?.access?.hasFullAccess,
+  );
   const isActiveChapterLocked = Boolean(
-    activeChapter &&
-    (course?.access?.lockedStepIds as string[] | undefined)?.includes(
-      activeChapter._id.toString(),
-    ),
+    activeChapter && lockedStepIds.has(activeChapter._id.toString()),
   );
 
   // MDX steps arrive compiled by the API; Markdown steps keep the existing renderer.
@@ -455,6 +462,9 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
               {filteredChapters.map((ch, index) => {
                 const isCurrent = ch._id.toString() === currentChapterId;
                 const isCompleted = ch.isCompleted;
+                const isStepLocked = lockedStepIds.has(ch._id.toString());
+                const isPreview =
+                  showPreviewBadges && Boolean(ch.isFreePreview);
 
                 return (
                   <button
@@ -477,6 +487,14 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
                         <div className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center text-[11px] font-bold leading-none shrink-0 p-0">
                           <FiCheck className="w-2.5 h-2.5 stroke-[2.5]" />
                         </div>
+                      ) : isStepLocked ? (
+                        <div
+                          role="img"
+                          aria-label="Locked"
+                          className="w-5 h-5 rounded-full bg-[#EEF2F6] dark:bg-[#222228] text-slate-400 dark:text-slate-500 flex items-center justify-center shrink-0 p-0"
+                        >
+                          <FiLock className="w-2.5 h-2.5" />
+                        </div>
                       ) : (
                         <div className="w-5 h-5 rounded-full bg-[#EEF2F6] dark:bg-[#222228] text-[#334155] dark:text-slate-300 flex items-center justify-center text-[11px] font-bold leading-none shrink-0 p-0">
                           {index + 1}
@@ -493,6 +511,11 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
                       >
                         {ch.name}
                       </span>
+                      {isPreview && (
+                        <span className="shrink-0 rounded-md bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                          Preview
+                        </span>
+                      )}
                     </div>
 
                     <FiChevronRight

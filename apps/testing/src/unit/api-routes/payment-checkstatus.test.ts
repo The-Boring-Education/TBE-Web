@@ -2,223 +2,135 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { createMocks } from "node-mocks-http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockCheckPaymentStatusFromDB = vi.fn();
+const mockCheckPaymentStatus = vi.fn();
+const mockGetPaymentByOrderId = vi.fn();
+const mockRefreshOrder = vi.fn();
 
-vi.mock("../../../../api/src/lib/constants", () => ({
-  apiStatusCodes: {
-    OKAY: 200,
-    BAD_REQUEST: 400,
-    INTERNAL_SERVER_ERROR: 500,
-    METHOD_NOT_ALLOWED: 405,
-  },
+vi.mock("../../../../api/src/middleware/requestLogger", () => ({
+  withApiHandler: (handler: unknown) => handler,
 }));
-
 vi.mock("../../../../api/src/lib/database", () => ({
-  checkPaymentStatusFromDB: (...args: any[]) =>
-    mockCheckPaymentStatusFromDB(...args),
+  checkPaymentStatusFromDB: (...args: unknown[]) =>
+    mockCheckPaymentStatus(...args),
+  getPaymentByOrderIdFromDB: (...args: unknown[]) =>
+    mockGetPaymentByOrderId(...args),
+}));
+vi.mock("../../../../api/src/lib/services/payment", () => ({
+  refreshOrder: (...args: unknown[]) => mockRefreshOrder(...args),
 }));
 
-vi.mock("../../../../api/src/lib/utils", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../../../api/src/lib/utils")>();
-  return {
-    ...actual,
-    sendAPIResponse: (payload: any) => payload,
-  };
-});
+import checkStatusHandler from "../../../../api/src/pages/api/v1/payment/checkstatus";
+import orderStatusHandler from "../../../../api/src/pages/api/v1/payment/order-status";
+import { bearerFor } from "../../test-utils/auth-token";
 
-vi.mock("../../../../api/src/lib/utils/logger", () => ({
-  logger: {
-    info: vi.fn(),
-    error: vi.fn(),
-    warn: vi.fn(),
-    request: vi.fn(),
-  },
-}));
+const BUYER = "507f1f77bcf86cd799439011";
+const STRANGER = "64b000000000000000000000";
 
-vi.mock("../../../../api/src/lib/utils/sentry", () => ({
-  captureAPIError: vi.fn(),
-}));
+const get = async (
+  handler: typeof checkStatusHandler,
+  query: Record<string, string>,
+  authorization?: string,
+) => {
+  const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+    method: "GET",
+    headers: authorization ? { authorization } : {},
+    query,
+  });
+  await handler(req, res);
+  return res;
+};
 
-vi.mock("../../../../api/src/lib/utils/cors", () => ({
-  cors: vi.fn().mockResolvedValue(undefined),
-}));
+describe("GET /api/v1/payment/checkstatus", () => {
+  beforeEach(() => mockCheckPaymentStatus.mockReset());
 
-vi.mock("../../../../api/src/middleware/api", () => ({
-  connectDB: vi.fn().mockResolvedValue(undefined),
-}));
+  it("requires a signed-in user", async () => {
+    const res = await get(checkStatusHandler, {
+      userId: BUYER,
+      productId: "sheet_1",
+    });
 
-import handler from "../../../../api/src/pages/api/v1/payment/checkstatus";
-
-describe("Payment Check Status API Route", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+    expect(res._getStatusCode()).toBe(401);
+    expect(mockCheckPaymentStatus).not.toHaveBeenCalled();
   });
 
-  it("should reject non-GET methods", async () => {
-    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
-      method: "POST",
-    });
+  it("will not reveal another user's purchases", async () => {
+    const res = await get(
+      checkStatusHandler,
+      { userId: BUYER, productId: "sheet_1" },
+      bearerFor(STRANGER),
+    );
 
-    await handler(req, res);
-
-    expect(res._getStatusCode()).toBe(405);
-    const data = JSON.parse(res._getData());
-    expect(data.message).toContain("Not Allowed");
+    expect(res._getStatusCode()).toBe(403);
   });
 
-  it("should return 400 when userId is missing", async () => {
-    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
-      method: "GET",
-      query: { productId: "prod_123" },
-    });
+  it("checks the token's user", async () => {
+    mockCheckPaymentStatus.mockResolvedValue({ data: { purchased: true } });
+    const res = await get(
+      checkStatusHandler,
+      { productId: "sheet_1", productType: "INTERVIEW_SHEET" },
+      bearerFor(BUYER),
+    );
 
-    await handler(req, res);
-
-    expect(res._getStatusCode()).toBe(400);
-    const data = JSON.parse(res._getData());
-    expect(data.message).toContain("userId and productId are required");
-  });
-
-  it("should return 400 when productId is missing", async () => {
-    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
-      method: "GET",
-      query: { userId: "user_123" },
-    });
-
-    await handler(req, res);
-
-    expect(res._getStatusCode()).toBe(400);
-  });
-
-  it("should return purchased=true for paid direct payment", async () => {
-    mockCheckPaymentStatusFromDB.mockResolvedValue({
-      data: { purchased: true, accessType: "DIRECT_PAYMENT" },
-    });
-
-    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
-      method: "GET",
-      query: { userId: "user_123", productId: "prod_456" },
-    });
-
-    await handler(req, res);
-
-    expect(res._getStatusCode()).toBe(200);
-    const data = JSON.parse(res._getData());
-    expect(data.status).toBe(true);
-    expect(data.data.purchased).toBe(true);
-    expect(data.data.accessType).toBe("DIRECT_PAYMENT");
-    expect(data.message).toBe("Payment completed");
-  });
-
-  it("should return purchased=true for active subscription", async () => {
-    mockCheckPaymentStatusFromDB.mockResolvedValue({
-      data: { purchased: true, accessType: "SUBSCRIPTION" },
-    });
-
-    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
-      method: "GET",
-      query: { userId: "user_123", productId: "prod_456" },
-    });
-
-    await handler(req, res);
-
-    const data = JSON.parse(res._getData());
-    expect(data.status).toBe(true);
-    expect(data.data.accessType).toBe("SUBSCRIPTION");
-  });
-
-  it("should return purchased=false when payment not completed", async () => {
-    mockCheckPaymentStatusFromDB.mockResolvedValue({
-      data: { purchased: false },
-    });
-
-    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
-      method: "GET",
-      query: { userId: "user_123", productId: "prod_456" },
-    });
-
-    await handler(req, res);
-
-    expect(res._getStatusCode()).toBe(200);
-    const data = JSON.parse(res._getData());
-    expect(data.status).toBe(false);
-    expect(data.message).toBe("Payment not completed");
-  });
-
-  it("should return purchased=false when no payment record exists", async () => {
-    mockCheckPaymentStatusFromDB.mockResolvedValue({
-      data: { purchased: false },
-    });
-
-    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
-      method: "GET",
-      query: { userId: "user_123", productId: "prod_456" },
-    });
-
-    await handler(req, res);
-
-    const data = JSON.parse(res._getData());
-    expect(data.status).toBe(false);
-  });
-
-  it("should pass productType when provided", async () => {
-    mockCheckPaymentStatusFromDB.mockResolvedValue({
-      data: { purchased: true },
-    });
-
-    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
-      method: "GET",
-      query: {
-        userId: "user_123",
-        productId: "prod_456",
-        productType: "INTERVIEW_SHEET",
-      },
-    });
-
-    await handler(req, res);
-
-    expect(mockCheckPaymentStatusFromDB).toHaveBeenCalledWith(
-      "user_123",
-      "prod_456",
+    expect(mockCheckPaymentStatus).toHaveBeenCalledWith(
+      BUYER,
+      "sheet_1",
       "INTERVIEW_SHEET",
     );
+    expect(JSON.parse(res._getData())).toMatchObject({
+      status: true,
+      data: { purchased: true },
+    });
+  });
+});
+
+describe("GET /api/v1/payment/order-status", () => {
+  beforeEach(() => {
+    mockGetPaymentByOrderId.mockReset();
+    mockRefreshOrder.mockReset();
   });
 
-  it("should pass undefined productType when not provided", async () => {
-    mockCheckPaymentStatusFromDB.mockResolvedValue({
-      data: { purchased: false },
-    });
+  const payment = {
+    orderId: "order_1",
+    user: BUYER,
+    status: "SUCCESS",
+    productType: "ONCAMPUS",
+    productId: "3months",
+    amount: 449,
+  };
 
-    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
-      method: "GET",
-      query: { userId: "user_123", productId: "prod_456" },
-    });
+  it("requires a signed-in user", async () => {
+    const res = await get(orderStatusHandler, { orderId: "order_1" });
+    expect(res._getStatusCode()).toBe(401);
+  });
 
-    await handler(req, res);
-
-    expect(mockCheckPaymentStatusFromDB).toHaveBeenCalledWith(
-      "user_123",
-      "prod_456",
-      undefined,
+  it("hides other people's orders behind a 404", async () => {
+    mockGetPaymentByOrderId.mockResolvedValue({ data: payment });
+    const res = await get(
+      orderStatusHandler,
+      { orderId: "order_1", userId: BUYER },
+      bearerFor(STRANGER),
     );
+
+    expect(res._getStatusCode()).toBe(404);
+    expect(mockRefreshOrder).not.toHaveBeenCalled();
   });
 
-  it("should handle DB errors gracefully", async () => {
-    mockCheckPaymentStatusFromDB.mockResolvedValue({
-      error: "Failed to check payment status",
+  it("refreshes and returns the buyer's order", async () => {
+    mockGetPaymentByOrderId.mockResolvedValue({ data: payment });
+    mockRefreshOrder.mockResolvedValue(payment);
+    const res = await get(
+      orderStatusHandler,
+      { orderId: "order_1" },
+      bearerFor(BUYER),
+    );
+
+    expect(mockRefreshOrder).toHaveBeenCalledWith(payment);
+    expect(JSON.parse(res._getData()).data).toEqual({
+      orderId: "order_1",
+      paymentStatus: "SUCCESS",
+      productType: "ONCAMPUS",
+      productId: "3months",
+      amount: 449,
     });
-
-    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
-      method: "GET",
-      query: { userId: "user_123", productId: "prod_456" },
-    });
-
-    await handler(req, res);
-
-    expect(res._getStatusCode()).toBe(200);
-    const data = JSON.parse(res._getData());
-    expect(data.status).toBe(false);
-    expect(data.message).toBe("Failed to check payment status");
   });
 });

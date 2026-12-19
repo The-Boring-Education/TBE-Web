@@ -78,4 +78,6 @@ const handleAddQuestion = async (
   }
 };
 
-export default withApiHandler(handler);
+export default withApiHandler(handler, {
+  admin: { methods: ["POST"], allowSecret: true },
+});

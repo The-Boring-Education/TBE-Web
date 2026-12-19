@@ -3,6 +3,7 @@ const { withSentryConfig } = require('@sentry/nextjs');
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: [
+    '@tbe/analytics',
     '@tbe/auth',
     '@tbe/components',
     '@tbe/hooks',

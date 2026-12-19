@@ -14,10 +14,10 @@ vi.mock("@tbe/auth", () => ({
   }),
 }));
 
-vi.mock("@tbe/utils", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("@tbe/utils")>();
-  return { ...mod, trackEvent: vi.fn() };
-});
+vi.mock("@tbe/analytics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tbe/analytics")>()),
+  trackEvent: vi.fn(),
+}));
 
 vi.mock("framer-motion", () => ({
   motion: {
