@@ -22,6 +22,7 @@
     "test:e2e:report": "playwright show-report"
   },
   "dependencies": {
+    "@tbe/analytics": "workspace:*",
     "@tbe/auth": "workspace:*",
     "@tbe/components": "workspace:*",
     "@tbe/config": "workspace:*",

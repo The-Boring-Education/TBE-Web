@@ -1,3 +1,4 @@
+import { ANALYTICS_EVENTS, trackEvent } from '@tbe/analytics';
 import {
   Accordion,
   AccordionLinkItem,
@@ -13,7 +14,7 @@ import {
 } from '@tbe/components';
 import { routes } from '@tbe/constants';
 import { useGamificationFeedback, useGamifiedAction } from '@tbe/gamification';
-import { useAnalytics, useUser } from '@tbe/hooks';
+import { useUser } from '@tbe/hooks';
 import type { ProjectPageProps } from '@tbe/interface';
 import { queryKeys, useMutation, useQueryClient } from '@tbe/query';
 import {
@@ -65,7 +66,6 @@ const ProjectPage = ({
       sendRequest(params),
   });
   const { user } = useUser();
-  const { trackEvent } = useAnalytics();
   const gamifiedAction = useGamifiedAction();
   const queryClient = useQueryClient();
   const { celebrate } = useGamificationFeedback();
@@ -95,17 +95,16 @@ const ProjectPage = ({
       gamifiedAction.triggerGamifiedAction({
         gamificationAction: 'COMPLETE_PROJECT_CHAPTER',
         analytics: {
-          action: 'PROJECT_COMPLETE',
-          category: 'Achievement',
-          label: 'Project Completed',
+          event: ANALYTICS_EVENTS.PROJECT_COMPLETE,
+          params: {
+            project_id: project._id,
+            project_name: project.name,
+            total_chapters: totalChapters,
+            source: 'project_page',
+          },
         },
         celebrationType: 'achievement',
         customMessage: 'Congratulations! Project completed!',
-        metadata: {
-          projectId: project._id,
-          projectName: project.name,
-          totalChapters,
-        },
       });
     }
 
@@ -190,30 +189,20 @@ const ProjectPage = ({
           celebrate(response?.gamification, {
             message: 'Project chapter completed! Keep building!',
           });
-          trackEvent({
-            action: 'PROJECT_CHAPTER_COMPLETE',
-            category: 'Learning',
-            label: 'Project Chapter Completed',
-            value: {
-              userId: user?.id,
-              projectId: project._id,
-              chapterId: currentChapterIdState,
-              projectName: project.name,
-            },
+          trackEvent(ANALYTICS_EVENTS.PROJECT_CHAPTER_COMPLETE, {
+            project_id: project._id,
+            project_name: project.name,
+            chapter_id: currentChapterIdState,
+            source: 'project_page',
           });
         } else {
           await queryClient.invalidateQueries({
             queryKey: queryKeys.gamification.points(user?.id ?? ''),
           });
-          trackEvent({
-            action: 'PROJECT_PROGRESS',
-            category: 'Project',
-            label: 'Project Progress',
-            value: {
-              userId: user?.id,
-              projectId: project._id,
-              chapterId: currentChapterIdState,
-            },
+          trackEvent(ANALYTICS_EVENTS.PROJECT_CHAPTER_UNCOMPLETE, {
+            project_id: project._id,
+            chapter_id: currentChapterIdState,
+            source: 'project_page',
           });
         }
 

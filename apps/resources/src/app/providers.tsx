@@ -27,7 +27,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           onNavigate={(href) => router.push(href)}
         >
           <Suspense fallback={<>{content}</>}>
-            <AnalyticsWrapper>{content}</AnalyticsWrapper>
+            <AnalyticsWrapper appId="resources">{content}</AnalyticsWrapper>
           </Suspense>
         </SiteSearchProvider>
       </TBEQueryProvider>

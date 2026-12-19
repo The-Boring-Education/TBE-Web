@@ -1,8 +1,7 @@
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import { useAuth } from "@tbe/auth";
 import { Button } from "@tbe/components";
-import { ANALYTICS_EVENTS } from "@tbe/constants";
 import type { LoginRedirectButtonProps } from "@tbe/interface";
-import { trackEvent } from "@tbe/utils";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -45,8 +44,7 @@ const LoginRedirectButton = ({
     if (!isAuthenticated) {
       try {
         trackEvent(ANALYTICS_EVENTS.LOGIN_REDIRECT_CLICK, {
-          category: "auth",
-          label: "Login Redirect",
+          source: "login_redirect_button",
         });
       } catch {
         /* ignore analytics errors */

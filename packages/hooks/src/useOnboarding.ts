@@ -1,12 +1,12 @@
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import { getOnboardingConfig, isValidOnboardingProduct } from "@tbe/config";
-import { ANALYTICS_EVENTS } from "@tbe/constants";
 import { CACHE_TIMES, queryKeys, useQuery } from "@tbe/query";
 import type {
   BaseUser,
   UseOnboardingProps,
   UseOnboardingReturn,
 } from "@tbe/types";
-import { sendRequest, trackEvent, trackUserActivated } from "@tbe/utils";
+import { sendRequest } from "@tbe/utils";
 import { useEffect, useState } from "react";
 
 export default function useOnboarding({
@@ -79,10 +79,10 @@ export default function useOnboarding({
 
   const handleNext = () => {
     try {
-      trackEvent(ANALYTICS_EVENTS.ONBOARDING_NEXT, {
-        category: "onboarding",
-        label: `${productId}_step_${step}`,
-        value: step,
+      trackEvent(ANALYTICS_EVENTS.ONBOARDING_STEP_NEXT, {
+        product_id: productId,
+        step,
+        source: "onboarding_form",
       });
     } catch {}
     setStep((s) => Math.min(s + 1, totalSteps));
@@ -90,10 +90,10 @@ export default function useOnboarding({
 
   const handleBack = () => {
     try {
-      trackEvent(ANALYTICS_EVENTS.ONBOARDING_PREVIOUS, {
-        category: "onboarding",
-        label: `${productId}_step_${step}`,
-        value: step,
+      trackEvent(ANALYTICS_EVENTS.ONBOARDING_STEP_BACK, {
+        product_id: productId,
+        step,
+        source: "onboarding_form",
       });
     } catch {}
     setStep((s) => Math.max(s - 1, 1));
@@ -110,8 +110,8 @@ export default function useOnboarding({
 
     try {
       trackEvent(ANALYTICS_EVENTS.ONBOARDING_SUBMIT, {
-        category: "onboarding",
-        label: productId,
+        product_id: productId,
+        source: "onboarding_form",
       });
     } catch {}
 
@@ -133,12 +133,13 @@ export default function useOnboarding({
       if (response.success) {
         try {
           trackEvent(ANALYTICS_EVENTS.ONBOARDING_COMPLETE, {
-            category: "onboarding",
-            label: productId,
+            product_id: productId,
+            source: "onboarding_form",
           });
-          if (userId) {
-            trackUserActivated(userId, productId);
-          }
+          trackEvent(ANALYTICS_EVENTS.USER_ACTIVATED, {
+            product_id: productId,
+            source: "onboarding_form",
+          });
         } catch {}
 
         // Ensure the personalization animation plays smoothly for at least 3 seconds
@@ -160,8 +161,9 @@ export default function useOnboarding({
 
       try {
         trackEvent(ANALYTICS_EVENTS.ONBOARDING_ERROR, {
-          category: "onboarding",
-          label: `${productId}_${errorMessage}`,
+          product_id: productId,
+          error_message: errorMessage,
+          source: "onboarding_form",
         });
       } catch {}
     }

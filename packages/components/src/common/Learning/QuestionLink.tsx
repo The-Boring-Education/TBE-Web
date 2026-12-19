@@ -1,7 +1,5 @@
-import { ANALYTICS_EVENTS } from "@tbe/constants";
-import { useAnalytics } from "@tbe/hooks";
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import type { QuestionLinkProps } from "@tbe/interface";
-import { trackEvent as sendEvent } from "@tbe/utils";
 import { CheckCircle2, Circle, Lock, Star } from "lucide-react";
 
 import LinkText from "../Typography/Link";
@@ -19,7 +17,6 @@ const QuestionLink = ({
   theme = "light",
   isStarred,
 }: QuestionLinkProps) => {
-  const { trackEvent } = useAnalytics();
   const isCurrent = currentQuestionId === questionId;
   const isDark = theme === "dark";
 
@@ -53,28 +50,13 @@ const QuestionLink = ({
 
         e.preventDefault();
 
-        trackEvent({
-          action: ANALYTICS_EVENTS.QUESTION_START,
-          category: "Learning",
-          label: "Question Started",
-          value: {
-            questionId,
-            questionTitle: title,
-            frequency,
-            isCompleted,
-          },
+        trackEvent(ANALYTICS_EVENTS.QUESTION_START, {
+          question_id: questionId,
+          question_title: title,
+          frequency,
+          is_completed: isCompleted,
+          source: "question_list",
         });
-
-        try {
-          sendEvent(ANALYTICS_EVENTS.QUESTION_START, {
-            category: "learning",
-            questionId,
-            title,
-            frequency,
-          });
-        } catch {
-          /* ignore analytics errors */
-        }
 
         handleQuestionClick(question, questionId);
       }}

@@ -186,19 +186,18 @@ import { ProtectedRoute } from '@tbe/components';
 
 ## 📊 Analytics
 
-Custom analytics system for tracking user interactions:
+GA4 tracking goes through `@tbe/analytics`. `_app.tsx` mounts the shell once with `useTracking('platform')`; components send catalog events directly:
 
 ```typescript
-import { useAnalytics } from '@tbe/hooks';
+import { ANALYTICS_EVENTS, trackEvent } from '@tbe/analytics';
 
-const { trackEvent } = useAnalytics();
-
-// Track events
-trackEvent('course_started', {
-  courseId: 'javascript-basics',
-  userId: user.id,
+trackEvent(ANALYTICS_EVENTS.COURSE_ENROLL, {
+  course_id: course._id,
+  source: 'course_hero',
 });
 ```
+
+Event catalog, funnels and GA setup: [docs/analytics/README.md](../../docs/analytics/README.md).
 
 ## 🗄️ Database Schema
 

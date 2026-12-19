@@ -50,6 +50,26 @@ import { checkPaymentStatusFromDB } from "./payment";
 
 const DSA_YATRA_SYSTEM_SHEET_ID = "650000000000000000000d5a";
 
+const asNonEmptyString = (value: unknown): string | null =>
+  typeof value === "string" && value.trim().length > 0 ? value : null;
+
+const ALLOWED_SHEET_UPDATE_FIELDS = [
+  "name",
+  "meta",
+  "slug",
+  "description",
+  "coverImageURL",
+  "liveOn",
+  "isPremium",
+  "price",
+  "discountPercentage",
+  "appliedCoupon",
+  "questions",
+  "dsaQuestions",
+  "roadmap",
+  "features",
+] as const;
+
 const getUserDSATargetCompanies = async (userId: string): Promise<string[]> => {
   const user = await User.findById(userId)
     .select("prepYatra.targetCompanies dsaYatra.target")
@@ -116,7 +136,12 @@ const getInterviewSheetBySlugFromDB = async (
   userId?: string,
 ): Promise<DatabaseQueryResponseType> => {
   try {
-    const sheet = await InterviewSheet.findOne({ slug });
+    const safeSlug = asNonEmptyString(slug);
+    if (!safeSlug) {
+      return { error: "Invalid sheet slug" };
+    }
+
+    const sheet = await InterviewSheet.findOne({ slug: { $eq: safeSlug } });
 
     if (!sheet) {
       return { error: "Sheet not found" };
@@ -125,9 +150,10 @@ const getInterviewSheetBySlugFromDB = async (
     let isEnrolled = false;
     let mappedQuestions = (sheet.questions || []).map((q) => q.toObject());
 
-    if (userId) {
+    const safeUserId = asNonEmptyString(userId);
+    if (safeUserId) {
       const userSheet = await UserSheet.findOne({
-        userId,
+        userId: { $eq: safeUserId },
         sheetId: sheet._id,
       });
 
@@ -168,7 +194,12 @@ const getInterviewSheetByIDFromDB = async (
   id: string,
 ): Promise<DatabaseQueryResponseType> => {
   try {
-    const sheet = await InterviewSheet.findOne({ _id: id });
+    const safeId = asNonEmptyString(id);
+    if (!safeId) {
+      return { error: "Invalid sheet ID" };
+    }
+
+    const sheet = await InterviewSheet.findOne({ _id: { $eq: safeId } });
 
     if (!sheet) {
       return { error: "Sheet not found" };
@@ -189,9 +220,24 @@ const updateInterviewSheetInDB = async ({
   updatedData,
 }: UpdateInterviewSheetRequestPayloadProps): Promise<DatabaseQueryResponseType> => {
   try {
-    const updatedCourse = await InterviewSheet.findByIdAndUpdate(
-      sheetId,
-      updatedData,
+    const safeSheetId = asNonEmptyString(sheetId);
+    if (!safeSheetId) {
+      return { error: "Invalid sheet ID" };
+    }
+
+    const safeUpdate: Record<string, unknown> = {};
+    if (updatedData && typeof updatedData === "object") {
+      const source = updatedData as Record<string, unknown>;
+      for (const field of ALLOWED_SHEET_UPDATE_FIELDS) {
+        if (Object.prototype.hasOwnProperty.call(source, field)) {
+          safeUpdate[field] = source[field];
+        }
+      }
+    }
+
+    const updatedCourse = await InterviewSheet.findOneAndUpdate(
+      { _id: { $eq: safeSheetId } },
+      { $set: safeUpdate },
       { new: true },
     );
 
@@ -383,7 +429,16 @@ const getEnrolledSheetFromDB = async ({
   sheetId,
 }: SheetEnrollmentRequestProps): Promise<DatabaseQueryResponseType> => {
   try {
-    const enrolledSheet = await UserSheet.findOne({ userId, sheetId });
+    const safeUserId = asNonEmptyString(userId);
+    const safeSheetId = asNonEmptyString(sheetId);
+    if (!safeUserId || !safeSheetId) {
+      return { error: "Invalid user or sheet ID" };
+    }
+
+    const enrolledSheet = await UserSheet.findOne({
+      userId: { $eq: safeUserId },
+      sheetId: { $eq: safeSheetId },
+    });
     return { data: enrolledSheet };
   } catch (error) {
     logger.error("DB: getEnrolledSheetFromDB failed", {
@@ -540,7 +595,12 @@ const getASheetFromDBById = async (
   userId?: string,
 ): Promise<DatabaseQueryResponseType> => {
   try {
-    const sheet = await InterviewSheet.findById(sheetId);
+    const safeSheetId = asNonEmptyString(sheetId);
+    if (!safeSheetId) {
+      return { error: "Invalid sheet ID" };
+    }
+
+    const sheet = await InterviewSheet.findOne({ _id: { $eq: safeSheetId } });
 
     if (!sheet) {
       return { error: "Sheet not found" };
@@ -569,7 +629,16 @@ const getASheetFromDBById = async (
 
 const getASheetForUserFromDB = async (userId: string, sheetId: string) => {
   try {
-    const userSheet = await UserSheet.findOne({ userId, sheetId })
+    const safeUserId = asNonEmptyString(userId);
+    const safeSheetId = asNonEmptyString(sheetId);
+    if (!safeUserId || !safeSheetId) {
+      return { error: "Invalid user or sheet ID" };
+    }
+
+    const userSheet = await UserSheet.findOne({
+      userId: { $eq: safeUserId },
+      sheetId: { $eq: safeSheetId },
+    })
       .populate({
         path: "sheet",
       })
@@ -1191,6 +1260,7 @@ const getDSAQuestionsGroupedByTopic = async (
               topics: "$topics",
               sections: "$sections",
               resources: "$resources",
+              isRealWorldProblem: "$isRealWorldProblem",
               notes: "$notes",
               isCompleted: "$isCompleted",
               isStarred: "$isStarred",

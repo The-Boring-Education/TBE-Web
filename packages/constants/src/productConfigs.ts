@@ -159,7 +159,7 @@ export const PRODUCT_CONFIGS: Partial<
       {
         icon: StarIcon,
         title: "Lifetime Access",
-        description: "One-time purchase with long-term access to DSA resources",
+        description: "One-time purchase with lifetime access to DSA resources",
       },
       {
         icon: ShieldCheckIcon,
@@ -195,8 +195,8 @@ export const PRODUCT_CONFIGS: Partial<
       },
       {
         icon: ClockIcon,
-        title: "Flexible Duration",
-        description: "Choose 1, 3, 6, or 12 month plans",
+        title: "Lifetime Access",
+        description: "Pay once and keep access through every placement season",
       },
       {
         icon: ShieldCheckIcon,
@@ -212,13 +212,12 @@ export const PRODUCT_CONFIGS: Partial<
     defaultFeatures: [
       "Placement preparation",
       "Aptitude and interviews",
-      "Duration-based access",
+      "Lifetime access",
     ],
     lockedMessage: {
-      title: "Subscribe to On Campus",
-      description:
-        "Choose a plan and complete payment to unlock On Campus content.",
-      buttonText: "Subscribe",
+      title: "Unlock On Campus",
+      description: "Pay once to unlock lifetime On Campus access.",
+      buttonText: "Pay Now",
     },
   },
   PREPYATRA: {

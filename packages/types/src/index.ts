@@ -18,7 +18,6 @@ export type {
   LeaderboardEntry as CommonLeaderboardEntry,
   QuizCategory as CommonQuizCategory,
   GamificationAction,
-  TrackEventProps,
   UserPoints,
 } from "./common";
 

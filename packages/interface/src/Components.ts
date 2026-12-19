@@ -404,6 +404,9 @@ export interface CourseHeroContainerProps {
   startLearningHref?: string;
   /** Overrides the enroll button text, e.g. "Enroll free to preview" for a Paid Course. */
   enrollLabel?: string;
+  /** A Paid Course shows its price instead of the free-course copy. */
+  price?: number | null;
+  compareAtPrice?: number | null;
 }
 
 export interface SheetHeroContainerProps {

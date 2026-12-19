@@ -57,7 +57,7 @@ const AppContent = ({
   const { isAuthenticated, isLoading } = useAuth();
   const [isClient, setIsClient] = useState(false);
 
-  useTracking();
+  useTracking("prep-yatra");
 
   useEffect(() => {
     setIsClient(true);

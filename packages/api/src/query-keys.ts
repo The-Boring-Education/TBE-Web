@@ -175,6 +175,8 @@ export const queryKeys = {
     all: ["payment"] as const,
     status: (userId: string, productId: string) =>
       [...queryKeys.payment.all, "status", userId, productId] as const,
+    plans: (productType: string) =>
+      [...queryKeys.payment.all, "plans", productType] as const,
   },
 
   // ── Challenges ──

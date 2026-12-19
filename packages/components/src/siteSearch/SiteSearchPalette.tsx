@@ -1,6 +1,6 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import {
-  ANALYTICS_EVENTS,
   resolveTbeAppHref,
   SITE_SEARCH_SHORTCUTS,
   TBE_APP_NAMES,
@@ -13,7 +13,6 @@ import type {
   SiteSearchShortcut,
   TbeAppId,
 } from "@tbe/types";
-import { trackEvent } from "@tbe/utils";
 import { Command } from "cmdk";
 import { motion } from "framer-motion";
 import {
@@ -160,10 +159,12 @@ const SiteSearchPalette = ({
     trackEvent(ANALYTICS_EVENTS.SEARCH, {
       search_term: term,
       result_count: resultCount,
+      source: "site_search",
     });
     if (resultCount === 0) {
       trackEvent(ANALYTICS_EVENTS.SITE_SEARCH_NO_RESULTS, {
         search_term: term,
+        source: "site_search",
       });
     }
   }, []);
@@ -199,21 +200,23 @@ const SiteSearchPalette = ({
   const handleSelectResult = (entry: SearchEntry) => {
     if (data) reportSearch(data.query, data.total);
     addRecentSearch(rawQuery);
-    trackEvent(ANALYTICS_EVENTS.SITE_SEARCH_RESULT_CLICKED, {
+    trackEvent(ANALYTICS_EVENTS.SITE_SEARCH_RESULT_CLICK, {
       search_term: data?.query ?? query,
       result_kind: entry.kind,
       result_rank: rankById.get(entry.id) ?? 0,
       destination_app: entry.app,
+      source: "site_search",
     });
     navigateTo(entry);
   };
 
   const handleSelectSuggestion = (entry: SearchEntry, rank: number) => {
-    trackEvent(ANALYTICS_EVENTS.SITE_SEARCH_RESULT_CLICKED, {
+    trackEvent(ANALYTICS_EVENTS.SITE_SEARCH_RESULT_CLICK, {
       search_term: isSearchable ? query : "",
       result_kind: entry.kind,
       result_rank: rank,
       destination_app: entry.app,
+      source: "site_search",
     });
     navigateTo(entry);
   };

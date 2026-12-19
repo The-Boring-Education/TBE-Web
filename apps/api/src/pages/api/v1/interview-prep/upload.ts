@@ -226,4 +226,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   }
 };
 
-export default withApiHandler(handler, { admin: { methods: ["POST"] } });
+// Boring Agents pushes generated sheets here with x-admin-secret.
+export default withApiHandler(handler, {
+  admin: { methods: ["POST"], allowSecret: true },
+});

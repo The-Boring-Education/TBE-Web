@@ -271,6 +271,8 @@ export interface SheetEnrollmentRequestProps {
 
 export interface ExtendedCourseChapterModel extends CourseChapterModel {
   isCompleted: boolean; // Add `isCompleted` flag
+  /** Older chapters may carry `title` instead of `name`. */
+  title?: string;
 }
 
 export interface ExtendedInterviewSheetQuestionModel extends InterviewSheetQuestionModel {
