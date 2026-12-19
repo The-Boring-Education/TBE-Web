@@ -1,3 +1,5 @@
+import mongoose from "mongoose";
+
 import type {
   DatabaseQueryResponseType,
   DsaYatraProgressResponseProps,
@@ -5,7 +7,7 @@ import type {
 } from "@/lib/interfaces";
 import { logger } from "@/lib/utils/logger";
 
-import { User } from "../models";
+import { DSAQuestion, User } from "../models";
 
 const normalizeDsaQuestionId = (questionId: string | number): string =>
   String(questionId);
@@ -203,7 +205,21 @@ const mergeDsaYatraProgressInDB = async (
   }
 };
 
+const dsaQuestionExistsInDB = async (questionId: string): Promise<boolean> => {
+  if (!mongoose.isValidObjectId(questionId)) return false;
+  try {
+    return Boolean(await DSAQuestion.exists({ _id: questionId }));
+  } catch (error) {
+    logger.error("DB: dsaQuestionExistsInDB failed", {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+    return false;
+  }
+};
+
 export {
+  dsaQuestionExistsInDB,
   getDsaYatraProgressFromDB,
   getDYUserByIdFromDB,
   mergeDsaYatraProgressInDB,

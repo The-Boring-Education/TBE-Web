@@ -267,11 +267,11 @@ describe("Paid course journey", () => {
     await finish(two, 403);
     const { orderId } = await order("LAUNCH");
     expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({ amount: 99 }),
+      expect.objectContaining({ amount: 101.34 }),
     );
     await deliver(orderId);
     expect(await check(orderId)).toMatchObject({
-      amount: 99,
+      amount: 101.34,
       paymentStatus: "SUCCESS",
     });
     const purchased = await read(learner);

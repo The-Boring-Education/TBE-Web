@@ -131,6 +131,7 @@ const CourseLandingPage = ({
   const offer = (
     <div className='space-y-3'>
       <CourseOffer
+        themed
         price={view.hero.price}
         compareAtPrice={view.hero.compareAtPrice}
         featuredCoupon={featuredCoupon}

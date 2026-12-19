@@ -277,7 +277,7 @@ const validateStep = (
   }
   if (contentFormat === "MDX" && isNonEmptyString(step.content)) {
     const result = compileStepContent(step.content, "MDX");
-    if (!result.ok) {
+    if ("error" in result) {
       const { line, column, message } = result.error;
       invalid(
         "content",
@@ -437,7 +437,7 @@ export const validateCourseBundle = (
     }
     if (course.landing !== undefined) {
       const result = validateCourseLanding(course.landing);
-      if (result.ok) landing = result.value;
+      if ("value" in result) landing = result.value;
       else
         for (const problem of result.errors) {
           errors.push({
