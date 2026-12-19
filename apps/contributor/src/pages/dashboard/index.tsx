@@ -27,6 +27,9 @@ import {
 
 const FILTERS: ContributionFilter[] = ["all", ...CONTRIBUTION_TYPE_GROUPS];
 
+const safeProofHref = (url: string) =>
+  /^https?:\/\//i.test(url.trim()) ? url.trim() : undefined;
+
 export default function DashboardPage() {
   return (
     <ProtectedRoute
@@ -372,7 +375,7 @@ const Dashboard = () => {
                       {getCategoryIcon(sub.category, sub.typeGroup)}
                       <div className="min-w-0">
                         <a
-                          href={sub.proofUrl}
+                          href={safeProofHref(sub.proofUrl)}
                           target="_blank"
                           rel="noreferrer"
                           className="text-sm font-bold text-gray-900 hover:text-[#EF4444] transition-colors truncate block"
