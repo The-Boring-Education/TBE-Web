@@ -1,6 +1,12 @@
 import type { FeedbackType } from "@tbe/constants";
-import type { FeaturedCoupon } from "@tbe/types";
-import type { CourseThemeId, LandingCoupon, LandingCourse } from "@tbe/types";
+import type {
+  CourseLanding,
+  CourseThemeId,
+  FeaturedCoupon,
+  LandingCoupon,
+  LandingCourse,
+  LandingStat,
+} from "@tbe/types";
 import type {
   ChangeEvent,
   ElementType,
@@ -10,6 +16,16 @@ import type {
   RefObject,
 } from "react";
 
+export interface LandingStoryProps {
+  id: "why" | "who" | "outcomes" | "testimonials" | "faq";
+  landing: CourseLanding;
+}
+export interface LandingStatProps {
+  stat: LandingStat;
+}
+export interface LandingChartProps extends LandingStatProps {
+  animateChart: boolean;
+}
 export interface LandingRootProps {
   theme: CourseThemeId;
   children: ReactNode;
