@@ -8,15 +8,18 @@ import {
 } from "@/lib/database";
 import type { AddCourseRequestPayloadProps } from "@/lib/interfaces";
 import { loadCourseForViewer } from "@/lib/services/shiksha/courseAccess";
+import { resolveFeaturedCoupon } from "@/lib/services/shiksha/featuredCoupon";
 import { sendAPIResponse } from "@/lib/utils";
+import { captureAPIError } from "@/lib/utils/sentry";
+import { firstQueryValue } from "@/lib/validation/queryParams";
 import { courseWritePricingError } from "@/lib/validation/shiksha";
 import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
 import { getOptionalUserId } from "@/middleware/userAuth";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  const { method, query } = req;
-  const { courseId } = query as { courseId: string };
+  const { method } = req;
+  const courseId = firstQueryValue(req.query.courseId) ?? "";
 
   switch (method) {
     case "GET":
@@ -75,7 +78,7 @@ const handleUpdateCourse = async (
   res: NextApiResponse,
   courseId: string,
 ) => {
-  const updatedData = req.body as Partial<AddCourseRequestPayloadProps>;
+  const updatedData = (req.body ?? {}) as Partial<AddCourseRequestPayloadProps>;
 
   const { data: existingCourse, error } = await getACourseFromDBById(
     courseId,
@@ -103,6 +106,28 @@ const handleUpdateCourse = async (
     return res
       .status(apiStatusCodes.BAD_REQUEST)
       .json(sendAPIResponse({ status: false, message: pricingError }));
+  }
+
+  const { featuredCouponId } = updatedData;
+  if (
+    featuredCouponId != null &&
+    !(await resolveFeaturedCoupon(
+      featuredCouponId,
+      courseId,
+      "price" in updatedData ? updatedData.price : existingCourse.price,
+    ))
+  ) {
+    const message =
+      "Choose an active coupon that applies to this course and price";
+    captureAPIError(
+      new Error(message),
+      "/shiksha/[courseId]",
+      req.method ?? "",
+      apiStatusCodes.BAD_REQUEST,
+    );
+    return res
+      .status(apiStatusCodes.BAD_REQUEST)
+      .json(sendAPIResponse({ status: false, message }));
   }
 
   try {

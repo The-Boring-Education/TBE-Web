@@ -1,4 +1,3 @@
-import CourseEditorPage from "@admin/pages/CourseEditorPage";
 import {
   fireEvent,
   render,
@@ -6,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import type { ComponentType } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,7 +20,14 @@ const mocks = vi.hoisted(() => ({
   createCourse: vi.fn(),
   updateCourse: vi.fn(),
   toastError: vi.fn(),
+  changeLink: vi.fn(),
+  createCoupon: vi.fn(),
+  updateCoupon: vi.fn(),
 }));
+
+const { default: CourseEditorPage } = await vi.importActual<{
+  default: ComponentType;
+}>("@admin/pages/CourseEditorPage");
 
 vi.mock("@/lib/utils", () => ({
   cn: (...classes: unknown[]) => classes.filter(Boolean).join(" "),
@@ -52,6 +59,34 @@ vi.mock("@/api/coursesApi", () => ({
 
 vi.mock("@/api/contentOrderApi", () => ({
   useContentOrder: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
+vi.mock("@/api/productsApi", () => ({
+  useFlatProducts: () => ({ data: [] }),
+  getProductsByIds: (_: unknown, ids: string[]) =>
+    ids.map((_id) => ({ _id, name: _id })),
+  formatProductDisplayName: (product: { name: string }) => product.name,
+}));
+
+vi.mock("@/api/couponsApi", () => ({
+  useCoupons: () => ({
+    data: [[], ["course-1"], ["other"], ["course-1", "other"]].map(
+      (applicableProducts, i) => ({
+        _id: String(i),
+        code: ["GLOBAL", "ONLY", "OTHER", "BOTH"][i],
+        applicableProducts,
+        discountPercentage: 20,
+        currentUsage: 1,
+        maxUsage: 5,
+        isActive: true,
+        expiryDate: "2099-01-01",
+      }),
+    ),
+  }),
+  useCourseCoupon: () => ({ mutateAsync: mocks.changeLink }),
+  useMaximumCouponPrice: () => ({ data: 499 }),
+  useCreateCoupon: () => ({ mutateAsync: mocks.createCoupon }),
+  useUpdateCoupon: () => ({ mutateAsync: mocks.updateCoupon }),
 }));
 
 const existingCourse = {
@@ -118,6 +153,64 @@ describe("Admin course editor", () => {
       target: { value: "0" },
     });
     expect(priceBadge()).toHaveTextContent("Free Course");
+  });
+
+  it("lists applicable coupons, protects global and last products, and searches unattached codes", async () => {
+    mocks.course = { ...existingCourse, featuredCouponId: "3" };
+    renderEditor("/courses/course-1?tab=coupons");
+    const global = within(screen.getByRole("article", { name: "GLOBAL" }));
+    expect(global.getByText("All products")).toBeVisible();
+    expect(global.getByText("Detach")).toBeDisabled();
+    expect(global.getByText(/Uses 1 \/ 5/)).toBeVisible();
+    expect(screen.queryByText("OTHER")).toBeNull();
+    fireEvent.click(global.getByText("Make featured"));
+    expect(mocks.updateCourse).toHaveBeenCalledWith({
+      courseId: "course-1",
+      data: { featuredCouponId: "0" },
+    });
+    fireEvent.click(screen.getByText("Remove featured"));
+    expect(mocks.updateCourse).toHaveBeenCalledWith({
+      courseId: "course-1",
+      data: { featuredCouponId: null },
+    });
+    fireEvent.click(screen.getByText("Deactivate coupon"));
+    expect(mocks.updateCoupon).toHaveBeenCalledWith({
+      couponId: "1",
+      updatedData: { isActive: false },
+    });
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "BOTH" })).getByText("Detach"),
+    );
+    expect(mocks.changeLink).toHaveBeenCalledWith({
+      action: "detach",
+      couponId: "3",
+    });
+    fireEvent.change(screen.getByPlaceholderText("Search by code"), {
+      target: { value: "oth" },
+    });
+    fireEvent.click(screen.getByText("Attach"));
+    expect(mocks.changeLink).toHaveBeenCalledWith({
+      action: "attach",
+      couponId: "2",
+    });
+    await waitFor(() => expect(screen.queryByText("Attach")).toBeNull());
+  });
+
+  it("prefills the course and requires FREE if the admin removes it for a 100% discount", () => {
+    mocks.course = existingCourse;
+    renderEditor("/courses/course-1?tab=coupons");
+    fireEvent.click(screen.getByText("Create for this course"));
+    fireEvent.change(screen.getByLabelText("Discount Percentage"), {
+      target: { value: "100" },
+    });
+    expect(screen.getByText("Create Coupon")).toBeEnabled();
+    const selected = screen.getByText("course-1");
+    fireEvent.click(within(selected).getByRole("button"));
+    expect(screen.getByText("Create Coupon")).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Type FREE to confirm"), {
+      target: { value: "FREE" },
+    });
+    expect(screen.getByText("Create Coupon")).toBeEnabled();
   });
 
   it("refuses a crossed-out price below the price and saves nothing", async () => {

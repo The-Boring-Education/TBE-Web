@@ -92,6 +92,7 @@ const CourseHeroContainer = ({
   hasFullAccess,
   price,
   compareAtPrice,
+  featuredCoupon,
 }: CourseHeroContainerProps) => {
   const { user, isAuth } = useUser();
   const gamifiedAction = useGamifiedAction();
@@ -344,6 +345,7 @@ const CourseHeroContainer = ({
                       <CoursePriceTag
                         price={price}
                         compareAtPrice={compareAtPrice}
+                        featuredCoupon={featuredCoupon}
                       />
                     ) : (
                       <span>100% Free Course</span>

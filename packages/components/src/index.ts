@@ -122,7 +122,10 @@ export { default as Logo } from "./common/Images/Logo";
 export { default as ProductLogo } from "./common/Images/ProductLogo";
 export { default as UserAvatar } from "./common/Images/UserAvatar";
 export { default as ChapterLink } from "./common/Learning/ChapterLink";
-export { default as CoursePriceTag } from "./common/Learning/CoursePriceTag";
+export {
+  CourseOffer,
+  default as CoursePriceTag,
+} from "./common/Learning/CoursePriceTag";
 export { default as LearningChapterList } from "./common/Learning/LearningChapterList";
 export { default as LearningQuestionList } from "./common/Learning/LearningQuestionList";
 export { default as LearningSidebarList } from "./common/Learning/LearningSidebarList";

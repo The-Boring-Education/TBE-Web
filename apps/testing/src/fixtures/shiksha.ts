@@ -4,7 +4,8 @@
  * See docs/specs/shiksha-paid-courses/00-contracts.md §15.
  */
 import { signAccessToken } from "@api/lib/auth/jwt";
-import { Course, Payment, User } from "@api/lib/database/models";
+import { Coupon, Course, Payment, User } from "@api/lib/database/models";
+import type { CouponDiscount } from "@tbe/types";
 import mongoose from "mongoose";
 
 let sequence = 0;
@@ -83,6 +84,26 @@ export const seedLearner = () => seedUser("learner");
 
 /** Admin status comes from the admin list; mock `isAdminEmail` to accept this email. */
 export const seedAdmin = () => seedUser("admin");
+
+export const makeCoupon = (
+  overrides: CouponDiscount & {
+    code?: string;
+    applicableProducts?: string[];
+    isActive?: boolean;
+    expiryDate?: Date;
+    minimumAmount?: number;
+    maxUsage?: number;
+    currentUsage?: number;
+  } = {},
+) =>
+  Coupon.create({
+    code: `OFFER${next()}`,
+    description: "Launch offer",
+    createdBy: new mongoose.Types.ObjectId(),
+    expiryDate: new Date(Date.now() + 86400000),
+    ...(overrides.discountType !== "FLAT" && { discountPercentage: 20 }),
+    ...overrides,
+  });
 
 /** A successful Purchase of a course by a learner. */
 export const seedCoursePurchase = (userId: string, courseId: string) =>

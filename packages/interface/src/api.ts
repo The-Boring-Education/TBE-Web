@@ -1,4 +1,5 @@
 import type { InterestEventType } from "@tbe/constants";
+import type { FeaturedCoupon } from "@tbe/types";
 
 import type {
   CertificateType,
@@ -326,6 +327,7 @@ export interface BaseShikshaCourseResponseProps extends Partial<CourseModel> {
   isPaid?: boolean;
   /** Crossed-out original price in whole rupees (set by Admin from C2). */
   compareAtPrice?: number;
+  featuredCoupon?: FeaturedCoupon | null;
   access?: PublicCourseAccess;
   chapters?: ExtendedCourseChapterModel[];
   isPremium?: boolean;

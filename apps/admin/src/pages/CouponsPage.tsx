@@ -6,6 +6,7 @@ import {
   useCoupons,
   useCreateCoupon,
   useDeleteCoupon,
+  useMaximumCouponPrice,
   useUpdateCoupon,
 } from "@/api/couponsApi";
 import { getProductsByIds, useFlatProducts } from "@/api/productsApi";
@@ -51,14 +52,30 @@ export const useCouponForm = (courseId?: string) => {
     applicableProducts: courseId ? [courseId] : [],
   };
   const [formData, setFormData] = useState(initialData);
+  const [confirmation, setConfirmation] = useState("");
+  const globalFlat =
+    !formData.applicableProducts?.length && formData.discountType === "FLAT";
+  const maximum = useMaximumCouponPrice(showCreateDialog && globalFlat);
+  const needsConfirmation =
+    !formData.applicableProducts?.length &&
+    (globalFlat
+      ? (formData.discountAmount ?? 0) > 0 &&
+        (maximum.isError ||
+          (formData.discountAmount ?? 0) >= (maximum.data ?? 0))
+      : formData.discountPercentage === 100);
+  const blocked =
+    (globalFlat && maximum.isFetching) ||
+    (needsConfirmation && confirmation !== "FREE");
 
   const handleCreate = () => {
+    setConfirmation("");
     setFormData(initialData);
     setEditingCoupon(null);
     setShowCreateDialog(true);
   };
 
   const handleEdit = (coupon: Coupon) => {
+    setConfirmation("");
     setFormData({
       code: coupon.code,
       discountType: coupon.discountType ?? "PERCENT",
@@ -113,7 +130,7 @@ export const useCouponForm = (courseId?: string) => {
   };
 
   const handleSubmit = async () => {
-    if (!validateForm()) return;
+    if (blocked || !validateForm()) return;
 
     try {
       if (editingCoupon) {
@@ -142,7 +159,14 @@ export const useCouponForm = (courseId?: string) => {
     setShowCreateDialog,
     editingCoupon,
     formData,
-    setFormData,
+    setFormData: (next: CouponFormData) => {
+      setConfirmation("");
+      setFormData(next);
+    },
+    confirmation,
+    setConfirmation,
+    needsConfirmation,
+    blocked,
     handleSubmit,
     productsLoading,
     saving: createCoupon.isPending || updateCoupon.isPending,
@@ -306,7 +330,7 @@ const CouponsPage = () => {
         ),
       },
     ],
-    [products],
+    [products, handleEdit],
   );
 
   return (
@@ -377,6 +401,10 @@ export const CouponDialog = ({
   handleSubmit,
   productsLoading,
   saving,
+  confirmation,
+  setConfirmation,
+  needsConfirmation,
+  blocked,
 }: ReturnType<typeof useCouponForm>) => {
   const flat = formData.discountType === "FLAT";
   return (
@@ -560,13 +588,24 @@ export const CouponDialog = ({
           </div>
         </div>
 
+        {needsConfirmation && (
+          <label className="block rounded bg-amber-50 p-3 text-sm text-amber-950">
+            This coupon could make every product free. Type FREE to confirm.
+            <Input
+              aria-label="Type FREE to confirm"
+              autoComplete="off"
+              value={confirmation}
+              onChange={(event) => setConfirmation(event.target.value)}
+            />
+          </label>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
             Cancel
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={saving || !!couponDiscountError(formData)}
+            disabled={saving || blocked || !!couponDiscountError(formData)}
           >
             {editingCoupon ? "Update" : "Create"} Coupon
           </Button>

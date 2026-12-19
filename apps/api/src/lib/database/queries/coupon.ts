@@ -1,8 +1,9 @@
 import { couponDiscountFields, isSellablePlan } from "@tbe/constants";
 import type { CouponDiscount } from "@tbe/types";
 
-import type { DatabaseQueryResponseType } from "@/lib/interfaces";
+import type { CouponModel, DatabaseQueryResponseType } from "@/lib/interfaces";
 import { logger } from "@/lib/utils/logger";
+import { couponEligibilityError } from "@/lib/validation/coupon";
 
 import Coupon from "../models/Coupon";
 import SubscriptionPlan from "../models/SubscriptionPlan";
@@ -64,30 +65,8 @@ const validateCouponForProductFromDB = async (
       return { error: "Coupon not found" };
     }
 
-    // Check if coupon is active
-    if (!coupon.isActive) {
-      return { error: "Coupon is inactive" };
-    }
-
-    // Check if coupon is expired
-    if (coupon.isExpired) {
-      return { error: "Coupon has expired" };
-    }
-
-    // Check if usage limit is reached
-    if (coupon.isUsageLimitReached) {
-      return { error: "Coupon usage limit reached" };
-    }
-
-    // Check if applicable to this product (empty array means all products)
-    if (
-      coupon.applicableProducts.length > 0 &&
-      !coupon.applicableProducts.includes(productId)
-    ) {
-      return { error: "Coupon not applicable to this product" };
-    }
-
-    return { data: coupon };
+    const error = couponEligibilityError(coupon, productId);
+    return error ? { error } : { data: coupon };
   } catch (error) {
     logger.error("DB: validateCouponForProductFromDB failed", {
       error: error instanceof Error ? error.message : String(error),
@@ -99,7 +78,7 @@ const validateCouponForProductFromDB = async (
 
 const getCouponByIdFromDB = async (
   couponId: string,
-): Promise<DatabaseQueryResponseType> => {
+): Promise<DatabaseQueryResponseType<CouponModel>> => {
   try {
     const coupon = await Coupon.findById(couponId);
     if (!coupon) {

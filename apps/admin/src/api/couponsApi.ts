@@ -5,6 +5,43 @@ import api from "@/lib/axios";
 import type { Coupon, CouponFormData } from "@/types";
 import { logApiError } from "@/utils/errorLogger";
 
+export const useMaximumCouponPrice = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["coupon", "maximum-price"],
+    queryFn: async () => {
+      const response = await api.get<{ data: number }>(
+        couponAdminPaths.maximumPrice,
+      );
+      return response.data.data;
+    },
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  });
+
+export const useCourseCoupon = (courseId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      action,
+      couponId,
+    }: {
+      action: "attach" | "detach";
+      couponId: string;
+    }) => {
+      const path = couponAdminPaths.course(courseId);
+      return action === "attach"
+        ? api.post(path, { couponId })
+        : api.delete(`${path}/${couponId}`);
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["coupon"] }),
+        queryClient.invalidateQueries({ queryKey: ["course", courseId] }),
+      ]);
+    },
+  });
+};
+
 // Get all coupon
 export const useCoupons = () => {
   const query = useQuery<{ data: Coupon[] }>({
@@ -54,7 +91,7 @@ export const useUpdateCoupon = () => {
       updatedData,
     }: {
       couponId: string;
-      updatedData: CouponFormData;
+      updatedData: CouponFormData | { isActive: false };
     }) => {
       const res = await api.put(couponAdminPaths.item(couponId), updatedData);
       return res.data;

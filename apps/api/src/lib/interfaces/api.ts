@@ -15,8 +15,8 @@ export interface APIResponse<T = any> {
 
 export type APIMethodTypes = "GET" | "POST" | "PATCH" | "PUT";
 
-export type DatabaseQueryResponseType = {
-  data?: any;
+export type DatabaseQueryResponseType<T = APIResponse["data"]> = {
+  data?: T;
   error?: any;
   details?: any;
 };
