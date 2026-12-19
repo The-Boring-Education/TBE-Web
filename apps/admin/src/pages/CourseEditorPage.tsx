@@ -9,6 +9,7 @@ import {
 import { toast } from "sonner";
 
 import { useCourse, useUpdateCourseStatus } from "@/api/coursesApi";
+import { CourseCouponsPanel } from "@/components/courses/CourseCouponsPanel";
 import { CourseDetailsForm } from "@/components/courses/CourseDetailsForm";
 import { CourseStepsPanel } from "@/components/courses/CourseStepsPanel";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +29,7 @@ export const COURSE_EDITOR_TABS = [
   { id: "details", label: "Details & Price" },
   { id: "landing", label: "Landing Page", comingIn: "C11" },
   { id: "steps", label: "Steps" },
-  { id: "coupons", label: "Coupons", comingIn: "C6" },
+  { id: "coupons", label: "Coupons" },
   { id: "learners", label: "Learners & Submissions", comingIn: "C9" },
 ] as const;
 
@@ -178,6 +179,10 @@ const CourseEditorPage = () => {
               <CourseStepsPanel course={course} />
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="coupons" className="pt-4">
+          {course && <CourseCouponsPanel key={course._id} course={course} />}
         </TabsContent>
 
         {COURSE_EDITOR_TABS.filter(

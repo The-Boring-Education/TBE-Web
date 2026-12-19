@@ -1,5 +1,6 @@
 import type {
   CouponDiscount,
+  FeaturedCoupon,
   SiteSettingActor,
   SiteSettingKey,
   SuccessStoryStatus,
@@ -192,6 +193,7 @@ export interface CourseModel extends Document {
   isPremium: boolean;
   price: number;
   compareAtPrice?: number | null;
+  featuredCouponId?: Types.ObjectId | null;
   coverImageURL: string;
   liveOn: Date;
   status: CourseStatusType;
@@ -926,6 +928,7 @@ export interface AddCourseRequestPayloadProps {
   price?: number | null;
   /** Crossed-out original price, whole rupees. */
   compareAtPrice?: number | null;
+  featuredCouponId?: string | null;
   features?: string[];
   status?: CourseStatusType;
 }
@@ -969,6 +972,7 @@ export interface UpdateCourseRequestPayloadProps {
     meta?: string;
     price?: number | null;
     compareAtPrice?: number | null;
+    featuredCouponId?: string | null;
     isPremium?: boolean;
     features?: string[];
     status?: CourseStatusType;
@@ -1120,6 +1124,7 @@ export interface PublicCourseAccess {
 }
 
 export interface BaseShikshaCourseResponseProps extends Partial<CourseModel> {
+  featuredCoupon?: FeaturedCoupon | null;
   title?: string;
   isEnrolled?: boolean;
   isPaid?: boolean;

@@ -107,6 +107,11 @@ const CourseSchema = new Schema<CourseModel>(
       type: Number,
       min: [0, "Crossed-out price cannot be negative"],
     },
+    featuredCouponId: {
+      type: Schema.Types.ObjectId,
+      ref: DATABASE_MODELS.COUPON,
+      default: null,
+    },
     chapters: [chapterSchema],
     roadmap: { type: String, enum: ROADMAPS, required: true },
     difficultyLevel: {

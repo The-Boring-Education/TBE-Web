@@ -579,6 +579,7 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
                 stepName={activeChapter?.name}
                 price={course.price}
                 compareAtPrice={course.compareAtPrice}
+                featuredCoupon={course.featuredCoupon}
                 nextHref={`/shiksha/${courseSlug}/learn?chapterId=${activeChapter?._id}`}
                 theme={isDarkMode ? "dark" : "light"}
               />

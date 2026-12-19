@@ -14,7 +14,9 @@ import type {
   BaseShikshaCourseResponseProps,
 } from "@/lib/interfaces";
 import { loadCourseForViewer } from "@/lib/services/shiksha/courseAccess";
+import { resolveFeaturedCoupon } from "@/lib/services/shiksha/featuredCoupon";
 import { sendAPIResponse } from "@/lib/utils";
+import { captureAPIError } from "@/lib/utils/sentry";
 import { courseWritePricingError } from "@/lib/validation/shiksha";
 import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
@@ -44,6 +46,26 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 const handleAddACourse = async (req: NextApiRequest, res: NextApiResponse) => {
   try {
     const coursePayload = req.body as AddCourseRequestPayloadProps;
+    if (
+      coursePayload.featuredCouponId != null &&
+      !(await resolveFeaturedCoupon(
+        coursePayload.featuredCouponId,
+        "",
+        coursePayload.price,
+      ))
+    ) {
+      const message =
+        "A new course can only feature an active all-products coupon valid at this price";
+      captureAPIError(
+        new Error(message),
+        "/shiksha",
+        "POST",
+        apiStatusCodes.BAD_REQUEST,
+      );
+      return res
+        .status(apiStatusCodes.BAD_REQUEST)
+        .json(sendAPIResponse({ status: false, message }));
+    }
 
     const pricingError = courseWritePricingError(
       (coursePayload ?? {}) as unknown as Record<string, unknown>,

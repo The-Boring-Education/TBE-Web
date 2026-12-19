@@ -13,6 +13,7 @@ import type {
   StepAccess,
 } from "@/lib/interfaces";
 
+import { resolveFeaturedCoupon } from "./featuredCoupon";
 import { compileStepContent } from "./stepContent";
 
 /**
@@ -205,8 +206,13 @@ export const loadCourseForViewer = async ({
       : step,
   );
 
+  const { featuredCouponId, ...publicFields } = course;
   const viewerCourse = {
-    ...course,
+    ...publicFields,
+    ...(viewer.isAdmin && { featuredCouponId: featuredCouponId ?? null }),
+    featuredCoupon: featuredCouponId
+      ? await resolveFeaturedCoupon(String(featuredCouponId), id, course.price)
+      : null,
     _id: id,
     chapters,
     isPremium: access.isPaid,

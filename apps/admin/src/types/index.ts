@@ -608,6 +608,7 @@ export interface Course {
   price?: number | null;
   /** Crossed-out original price, whole rupees. */
   compareAtPrice?: number | null;
+  featuredCouponId?: string | null;
   roadmap: RoadmapType;
   difficultyLevel: "Beginner" | "Intermediate" | "Advanced";
   features?: string[];
@@ -628,6 +629,7 @@ export interface CourseFormData {
   price?: number | null;
   /** Crossed-out original price, whole rupees; null clears it. */
   compareAtPrice?: number | null;
+  featuredCouponId?: string | null;
   roadmap: RoadmapType;
   difficultyLevel: "Beginner" | "Intermediate" | "Advanced";
   features?: string[];

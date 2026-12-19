@@ -719,6 +719,7 @@ const CourseLearnPage = ({
                     stepName={currentChapter?.name}
                     price={course.price}
                     compareAtPrice={course.compareAtPrice}
+                    featuredCoupon={course.featuredCoupon}
                     nextHref={getChapterHref(currentChapterIdState)}
                   />
                 ) : (
