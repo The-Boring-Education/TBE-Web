@@ -63,3 +63,38 @@ export const courseCompletionEmailTemplate = (
     html: getBaseTemplate(content),
   };
 };
+
+export const sheetCompletionEmailTemplate = (
+  learner: { name: string },
+  { item }: LearnerEmailContext["COMPLETION_EMAIL"],
+  links: LearnerEmailLinks,
+) => {
+  const sheet = escapeHtml(item.name);
+  const sheetUrl = learnerEmailPlatformUrl(
+    `/interview-prep/${encodeURIComponent(item.slug)}`,
+  );
+  const exploreUrl = learnerEmailPlatformUrl("/interview-prep/explore");
+  const content = `
+    <div class="greeting">Hi ${escapeHtml(learnerFirstName(learner.name))},</div>
+    <div class="main-text">
+      You just finished every question in <strong>${sheet}</strong> on TBE. 🎯
+      <br><br>
+      That's real interview prep, done. Revisit your notes and starred questions before the big day.
+    </div>
+    <div style="text-align: center;">
+      <a href="${escapeHtml(sheetUrl)}" class="cta-button">Back to ${sheet}</a>
+    </div>
+    <div class="main-text" style="margin-top: 24px;">
+      Want to keep the streak going? <a href="${escapeHtml(exploreUrl)}">Explore more interview sheets</a>.
+    </div>
+    ${learnerEmailFooter(
+      "you finished an interview sheet on TBE",
+      LEARNER_EMAIL_PREFERENCE_LABELS.completionEmails,
+      links,
+    )}
+  `;
+  return {
+    subject: `🎯 You finished ${item.name}!`,
+    html: getBaseTemplate(content),
+  };
+};
