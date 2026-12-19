@@ -460,6 +460,8 @@ export interface PaymentModel extends Document {
   _id: Types.ObjectId;
   user: Types.ObjectId;
   amount: number;
+  /** Payment gateway charges (incl. GST) included in `amount`. */
+  gatewayFee?: number;
   productId: string;
   productType: ProductType;
   orderId: string;
@@ -1275,6 +1277,7 @@ export interface AddPaymentToDBRequestPayloadProps {
   productId: string;
   productType: string;
   amount: number;
+  gatewayFee?: number;
   orderId: string;
   paymentLink?: string;
   gateway?: string;
