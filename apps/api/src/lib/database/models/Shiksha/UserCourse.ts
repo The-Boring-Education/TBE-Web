@@ -78,6 +78,8 @@ const UserCourseSchema = new Schema<UserCourseModel>(
   },
 );
 
+UserCourseSchema.index({ userId: 1, courseId: 1 }, { unique: true });
+
 UserCourseSchema.virtual("course", {
   ref: DATABASE_MODELS.COURSE,
   localField: "courseId",

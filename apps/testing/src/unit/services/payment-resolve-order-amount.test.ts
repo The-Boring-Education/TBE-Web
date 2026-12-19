@@ -41,7 +41,7 @@ describe("resolveAuthoritativeOrderAmount guardrails", () => {
 
   it("rejects courses without a valid price", async () => {
     mockGetACourseFromDBById.mockResolvedValue({
-      data: { price: 0 },
+      data: { price: 0, status: "PUBLISHED" },
     });
 
     const result = await resolveAuthoritativeOrderAmount({
@@ -51,7 +51,7 @@ describe("resolveAuthoritativeOrderAmount guardrails", () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error).toBe("Invalid course price");
+      expect(result.error).toBe("This course is free");
     }
   });
 

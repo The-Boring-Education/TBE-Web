@@ -54,6 +54,7 @@ const CourseLandingPage = ({
         <CourseHeroContainer
           id={course?._id ?? ''}
           isEnrolled={isEnrolled}
+          hasFullAccess={hasFullAccess}
           isPremium={false}
           name={course?.name ?? ''}
           slug={cleanSlug}

@@ -17,6 +17,7 @@ import {
   Payment,
   Subscription,
   SubscriptionPlan,
+  UserCourse,
 } from "@api/lib/database/models";
 import { getPricingBannersForProductTypeFromDB } from "@api/lib/database/queries/coupon";
 import { checkPaymentStatusFromDB } from "@api/lib/database/queries/payment";
@@ -32,9 +33,11 @@ import {
   cashfreeGateway,
   signCashfreeWebhook,
 } from "@api/lib/services/payment/cashfree";
+import { loadCourseForViewer } from "@api/lib/services/shiksha/courseAccess";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { makeCourse, seedLearner } from "../../fixtures/shiksha";
 import { clearCollections, oid, startMongo } from "../leaderboard/mongo";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -97,7 +100,7 @@ const seedCoupon = (
 
 const checkout = (
   userId: string,
-  productType: "DSA_YATRA" | "ONCAMPUS" | "PREPYATRA" | "GENERAL",
+  productType: "DSA_YATRA" | "ONCAMPUS" | "PREPYATRA" | "GENERAL" | "SHIKSHA",
   productId: string,
   gateway: PaymentGateway = fakeGateway(),
   couponCode?: string,
@@ -137,8 +140,8 @@ describe("Payments module (integration)", () => {
     stop = await startMongo("payments");
     // Unique indexes (one payment per order id, one subscription per order) are part of the contract.
     await Promise.all(
-      [Payment, Subscription, SubscriptionPlan, Coupon].map((model) =>
-        model.syncIndexes(),
+      [Payment, Subscription, SubscriptionPlan, Coupon, UserCourse].map(
+        (model) => model.syncIndexes(),
       ),
     );
   }, 180_000);
@@ -146,6 +149,90 @@ describe("Payments module (integration)", () => {
   afterAll(async () => stop?.(), 30_000);
 
   beforeEach(async () => clearCollections());
+
+  it("returns to the chosen step, enrolls once across concurrent settlements and refuses repurchase", async () => {
+    const { id: userId, email } = await seedLearner();
+    const course = await makeCourse({ price: 499 });
+    const productId = String(course._id);
+    const gateway = fakeGateway();
+    const create = vi.spyOn(gateway, "createCheckout");
+    const next = `/shiksha/${course.slug}/learn?chapter=two&view=detail`;
+    const result = await startCheckout(
+      {
+        userId,
+        productId,
+        productType: "SHIKSHA",
+        next,
+        customer: { name: "Learner", email },
+      },
+      gateway,
+    );
+    if (!result.ok) throw new Error(result.message);
+    expect(
+      new URL(create.mock.calls[0][0].returnUrl).searchParams.get("next"),
+    ).toBe(next);
+    const event = { orderId: result.orderId, outcome: "SUCCESS" } as const;
+    await Promise.all([settleOrder(event), settleOrder(event)]);
+    const replay = await settleOrder(event);
+    if (replay.kind !== "settled") throw new Error(replay.kind);
+    await refreshOrder(replay.payment, gateway);
+    const rows = await UserCourse.find({ userId, courseId: productId }).lean();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].enrolledWhileFree).toBe(false);
+    expect(await checkout(userId, "SHIKSHA", productId)).toMatchObject({
+      ok: false,
+      reason: "ALREADY_OWNED",
+    });
+  });
+
+  it("a fully discounted purchase preserves preview progress and opens all chapters without a gateway", async () => {
+    const { id: userId } = await seedLearner();
+    const course = await makeCourse({ price: 499 });
+    const courseId = String(course._id);
+    await UserCourse.create({
+      userId,
+      courseId,
+      enrolledWhileFree: false,
+      chapters: [{ chapterId: course.chapters[0]._id, isCompleted: true }],
+    });
+    await seedCoupon("FULLCOURSE", 100);
+    const gateway = fakeGateway();
+    expect(
+      await buy(userId, "SHIKSHA", courseId, gateway, "FULLCOURSE"),
+    ).toMatchObject({ free: true, amount: 0 });
+    expect(gateway.checkouts).toBe(0);
+    const read = await loadCourseForViewer({
+      courseId,
+      viewer: { userId, isAdmin: false },
+    });
+    if (!read.data) throw new Error(read.error);
+    expect(read.data.access?.fullAccessReason).toBe("PURCHASE");
+    expect(read.data.chapters?.[0]).toMatchObject({ isCompleted: true });
+    expect(read.data.chapters?.map((step) => step.content)).toEqual(
+      course.chapters.map((step) => step.content),
+    );
+    expect(await UserCourse.countDocuments({ userId, courseId })).toBe(1);
+  });
+
+  it("does not sell free, draft, or grandfathered courses", async () => {
+    const { id: userId } = await seedLearner();
+    const gateway = fakeGateway();
+    for (const course of [
+      await makeCourse(),
+      await makeCourse({ price: 499, status: "DRAFT" }),
+    ]) {
+      expect(
+        await checkout(userId, "SHIKSHA", String(course._id), gateway),
+      ).toMatchObject({ ok: false, reason: "INVALID" });
+    }
+    const courseId = String((await makeCourse({ price: 499 }))._id);
+    await UserCourse.create({ userId, courseId });
+    expect(await checkout(userId, "SHIKSHA", courseId, gateway)).toMatchObject({
+      ok: false,
+      reason: "ALREADY_OWNED",
+    });
+    expect(gateway.checkouts).toBe(0);
+  });
 
   it("a late FAILED event never downgrades a paid order", async () => {
     const userId = oid().toString();

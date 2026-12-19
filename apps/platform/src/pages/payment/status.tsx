@@ -23,6 +23,7 @@ const PaymentStatusPage = () => {
     'idle' | 'loading' | 'success' | 'pending' | 'error'
   >('idle');
   const [detail, setDetail] = useState<string | null>(null);
+  const [retryHref, setRetryHref] = useState<string>(routes.checkout);
   const [refetchKey, setRefetchKey] = useState(0);
   const [showContent, setShowContent] = useState(false);
   const [orderProductType, setOrderProductType] = useState<string | undefined>(
@@ -38,6 +39,7 @@ const PaymentStatusPage = () => {
 
     const run = async () => {
       setState('loading');
+      setRetryHref(routes.checkout);
       const token = getAccessToken();
       const res = await sendRequest({
         method: 'GET',
@@ -70,6 +72,15 @@ const PaymentStatusPage = () => {
         setState('pending');
         setShowContent(true);
       } else {
+        if (res.data.productType === 'SHIKSHA' && res.data.productId) {
+          const params = new URLSearchParams({
+            productType: 'SHIKSHA',
+            productId: res.data.productId,
+          });
+          if (nextPath) params.set('next', nextPath);
+          if (res.data.couponCode) params.set('coupon', res.data.couponCode);
+          setRetryHref(`${routes.checkout}?${params}`);
+        }
         setState('error');
         setDetail('Payment was not completed.');
         setShowContent(true);
@@ -77,14 +88,15 @@ const PaymentStatusPage = () => {
     };
 
     void run();
-  }, [router.isReady, orderId, user?.id, refetchKey]);
+  }, [router.isReady, orderId, user?.id, refetchKey, nextPath]);
 
   const continueHref = useMemo(
     () =>
       resolvePaymentSuccessContinueHref({
         nextQuery: nextPath,
         productType: orderProductType,
-        platformFallbackPath: routes.user.dashboard,
+        platformFallbackPath:
+          orderProductType === 'SHIKSHA' ? routes.learn : routes.user.dashboard,
       }),
     [nextPath, orderProductType],
   );
@@ -308,9 +320,13 @@ const PaymentStatusPage = () => {
                   {detail}
                 </Text>
               ) : null}
-              <Link href={routes.checkout}>
+              <Link href={retryHref}>
                 <Button
-                  text='Back to checkout'
+                  text={
+                    orderProductType === 'SHIKSHA'
+                      ? 'Retry'
+                      : 'Back to checkout'
+                  }
                   variant='PRIMARY'
                   className='w-full'
                 />
