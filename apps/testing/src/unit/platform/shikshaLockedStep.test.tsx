@@ -39,12 +39,15 @@ vi.mock("@tbe/components", async () => {
     await import("../../../../../packages/components/src/common/Learning/CoursePriceTag");
   const { StepContent, StepContentUnavailable } =
     await import("../../../../../packages/components/src/stepContent");
+  const { default: CertificateContent } =
+    await import("../../../../../packages/components/src/common/Certificate/CertificateContent");
   const Pass = ({ children }: PropsWithChildren) => <>{children}</>;
   return {
     CourseOffer,
     CourseHeroContainer: () => null,
     MDXRenderer: () => null,
     LockedStepCard,
+    CertificateContent,
     StepContent,
     StepContentUnavailable,
     ActionBanner: () => null,
@@ -103,12 +106,29 @@ vi.mock("@tbe/gamification", () => ({
 }));
 
 vi.mock("@tbe/hooks", () => ({
+  useCertificate: () => ({
+    certificateRef: { current: null },
+    handleDownload: vi.fn(),
+  }),
   useAnalytics: () => ({ trackEvent: vi.fn() }),
-  useUser: () => ({ user: { id: "learner-1", name: "Priya" } }),
+  useUser: () => ({
+    isAuth: true,
+    loading: false,
+    user: { id: "learner-1", name: "Priya" },
+  }),
 }));
 
 vi.mock("@tbe/query", () => ({
   useMutation: () => ({ mutateAsync: mocks.request }),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+  useQuery: () => ({
+    data: {
+      programName: "React Basics",
+      userName: "Priya",
+      type: "SHIKSHA",
+      date: "12 Dec 2026",
+    },
+  }),
 }));
 
 vi.mock("@tbe/utils", async () => {
@@ -164,6 +184,90 @@ const renderLearnPage = () =>
   render(
     <CourseLearnRoute {...(paidCourseProps() as unknown as CoursePageProps)} />,
   );
+
+describe("Course completion", () => {
+  it("opens the finish screen on the last required step without requiring the skipped project", async () => {
+    const props = paidCourseProps();
+    routerState.query = { courseSlug: "react-basics", chapterId: PREVIEW_ID };
+    Object.assign(props.course.chapters[1]!, {
+      type: "MINI_PROJECT",
+      isOptional: true,
+    });
+    mocks.request
+      .mockResolvedValueOnce({ status: true })
+      .mockResolvedValueOnce({ status: true, data: { _id: "earned" } });
+    render(<CourseLearnRoute {...(props as unknown as CoursePageProps)} />);
+    fireEvent.click(screen.getByText("Mark As Completed"));
+    expect(
+      await screen.findByText("Projects Built 0 of 1"),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("View certificate")).toHaveAttribute(
+      "href",
+      "/certificate/earned",
+    );
+    expect(mocks.request).toHaveBeenLastCalledWith({
+      method: "POST",
+      url: "/certificate",
+      body: { type: "SHIKSHA", programId: "course-1" },
+    });
+    expect(mocks.request).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not reveal the finish screen from the URL alone", () => {
+    routerState.query = { courseSlug: "react-basics", finish: "1" };
+    renderLearnPage();
+    expect(screen.queryByText("View certificate")).not.toBeInTheDocument();
+    expect(mocks.request).not.toHaveBeenCalled();
+  });
+
+  it("reopens an existing certificate without issuing it again", () => {
+    routerState.query = { courseSlug: "react-basics", finish: "1" };
+    const props = paidCourseProps();
+    Object.assign(props.course, {
+      isCompleted: true,
+      certificateId: "existing",
+    });
+    props.course.chapters = [
+      { ...props.course.chapters[0]!, isCompleted: true },
+    ];
+    render(<CourseLearnRoute {...(props as unknown as CoursePageProps)} />);
+    expect(screen.getByText("View certificate")).toHaveAttribute(
+      "href",
+      "/certificate/existing",
+    );
+    expect(mocks.request).not.toHaveBeenCalled();
+  });
+
+  it("finishes on a required project and lists the just-submitted repo", async () => {
+    routerState.query = { courseSlug: "react-basics", chapterId: PREVIEW_ID };
+    const props = paidCourseProps();
+    props.course.chapters = [props.course.chapters[0]!];
+    Object.assign(props.course.chapters[0]!, {
+      type: "MINI_PROJECT",
+      isOptional: false,
+    });
+    const repoUrl = "https://github.com/me/done";
+    mocks.request
+      .mockResolvedValueOnce({
+        status: true,
+        data: { submission: { repoUrl } },
+      })
+      .mockResolvedValueOnce({ status: true, data: { _id: "project-cert" } });
+    render(<CourseLearnRoute {...(props as unknown as CoursePageProps)} />);
+    fireEvent.change(screen.getByLabelText("GitHub repo URL"), {
+      target: { value: repoUrl },
+    });
+    fireEvent.click(screen.getByText("Submit project"));
+    expect(
+      await screen.findByText("Projects Built 1 of 1"),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("View certificate")).toHaveAttribute(
+      "href",
+      "/certificate/project-cert",
+    );
+    expect(screen.getByText("GitHub repo")).toHaveAttribute("href", repoUrl);
+  });
+});
 
 describe("Mini Project learn step", () => {
   it("renders a compiled brief and local checklist and submits, reveals and edits links", async () => {

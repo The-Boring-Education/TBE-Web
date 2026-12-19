@@ -24,8 +24,9 @@ import { routes } from '@tbe/constants';
 import { useGamificationFeedback, useGamifiedAction } from '@tbe/gamification';
 import { useUser } from '@tbe/hooks';
 import type { CoursePageProps } from '@tbe/interface';
-import { useMutation } from '@tbe/query';
+import { useMutation, useQueryClient } from '@tbe/query';
 import { captureException, getCoursePageProps, sendRequest } from '@tbe/utils';
+import { useReducedMotion } from 'framer-motion';
 import { List } from 'lucide-react';
 import { useRouter } from 'next/router';
 import {
@@ -40,7 +41,9 @@ import { FaLock, FaTrophy } from 'react-icons/fa';
 
 import { InterviewSheetMDXRenderer } from '@/components/InterviewSheetMDXRenderer';
 
+import { CourseFinishScreen } from '../../../components/CourseFinishScreen';
 import { MiniProjectForm } from '../../../components/MiniProjectForm';
+import { learningPath } from '../../../lib/shiksha/learningPath';
 
 const CourseLearnPage = ({
   course: initialCourse,
@@ -50,6 +53,9 @@ const CourseLearnPage = ({
   currentChapterId,
 }: CoursePageProps) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const reducedMotion = useReducedMotion();
+  const [justFinished, setJustFinished] = useState(false);
   const [course, setCourse] = useState(initialCourse);
   const [isEnrolled, setIsEnrolled] = useState(
     initialCourse?.isEnrolled || false,
@@ -103,7 +109,7 @@ const CourseLearnPage = ({
   );
   const certificateRequest = useRef<Promise<boolean> | null>(null);
 
-  const { user } = useUser();
+  const { user, loading, isAuth } = useUser();
   const isLocked = !isEnrolled;
   const isPaidCourse = Boolean(course?.access?.isPaid);
   const hasFullAccess = Boolean(course?.access?.hasFullAccess);
@@ -132,18 +138,16 @@ const CourseLearnPage = ({
   const rawSlug =
     (router.query.courseSlug as string) || slug || course?.slug || '';
   const cleanSlug = rawSlug.replace(/^\/?(shiksha\/)?/, '');
-  const courseOverviewHref = `/shiksha/${cleanSlug}`;
-  const getChapterHref = (chapterId: string) =>
-    `/shiksha/${cleanSlug}/learn?chapterId=${chapterId}`;
-  const required = chapters.filter(
-    (step) => !(step.isOptional ?? step.type === 'MINI_PROJECT'),
-  );
-  const totalChapters = required.length;
-  const completedChapters = required.filter((step) =>
-    step.type === 'MINI_PROJECT' ? step.submission : step.isCompleted,
-  ).length;
-  const isCourseCompleted =
-    isEnrolled && chapters.length > 0 && completedChapters === totalChapters;
+  const courseOverviewHref = `${routes.shiksha}/${cleanSlug}`;
+  const path = learningPath(cleanSlug, chapters);
+  const {
+    stepHref: getChapterHref,
+    totalRequired: totalChapters,
+    completedRequired: completedChapters,
+  } = path;
+  const isCourseCompleted = isEnrolled && path.isCourseComplete;
+  const showFinish =
+    isCourseCompleted && (justFinished || router.query.finish === '1');
   const isDataLoading = !course || chapters.length === 0;
 
   const currentChapter = chapters.find(
@@ -198,6 +202,13 @@ const CourseLearnPage = ({
   const { mutateAsync: makeRequest } = useMutation({
     mutationFn: (params: Parameters<typeof sendRequest>[0]) =>
       sendRequest(params),
+    onSuccess: (response) => {
+      if (response?.status !== true) return;
+      void queryClient.invalidateQueries({ queryKey: ['shiksha'] });
+      if (reducedMotion || response.data?.type === 'SHIKSHA') {
+        void queryClient.invalidateQueries({ queryKey: ['gamification'] });
+      }
+    },
   });
   const { triggerGamifiedAction } = useGamifiedAction();
   const { celebrate } = useGamificationFeedback();
@@ -205,7 +216,13 @@ const CourseLearnPage = ({
   // Generate certificate if needed
   const generateCertificateIfNeeded =
     useCallback(async (): Promise<boolean> => {
-      if (!isCourseCompleted || certificateId || !user?.id) {
+      if (
+        !isCourseCompleted ||
+        certificateId ||
+        loading ||
+        !isAuth ||
+        !user?.id
+      ) {
         return false;
       }
 
@@ -258,11 +275,11 @@ const CourseLearnPage = ({
     }, [
       isCourseCompleted,
       certificateId,
+      loading,
+      isAuth,
       course._id,
-      course.name,
       makeRequest,
       user?.id,
-      user?.name,
     ]);
 
   useEffect(() => {
@@ -279,6 +296,8 @@ const CourseLearnPage = ({
       if (!courseCompletionFeedbackShown.current) {
         courseCompletionFeedbackShown.current = true;
         setShowChapterFeedback(true);
+        setJustFinished(true);
+        mainContentRef.current?.focus();
       }
 
       void generateCertificateIfNeeded().then((certificateWasCreated) => {
@@ -291,7 +310,9 @@ const CourseLearnPage = ({
 
         courseCompletionCelebrationShown.current = true;
         void triggerGamifiedAction({
-          gamificationAction: 'COMPLETE_COURSE_CERTIFICATE',
+          gamificationAction: reducedMotion
+            ? undefined
+            : 'COMPLETE_COURSE_CERTIFICATE',
           analytics: {
             event: ANALYTICS_EVENTS.COURSE_COMPLETE,
             params: {
@@ -307,6 +328,7 @@ const CourseLearnPage = ({
       });
     } else {
       setShowChapterFeedback(false);
+      setJustFinished(false);
     }
   }, [
     isCourseCompleted,
@@ -315,11 +337,13 @@ const CourseLearnPage = ({
     course.name,
     currentChapterIdState,
     generateCertificateIfNeeded,
+    reducedMotion,
     triggerGamifiedAction,
   ]);
 
   const handleChapterClick = (content: string, chapterId: string) => {
     if (!isLocked) {
+      setJustFinished(false);
       setChapterContent(content);
       setCurrentChapterIdState(chapterId);
       setIsMobileSidebarOpen(false);
@@ -374,9 +398,10 @@ const CourseLearnPage = ({
         }
 
         if (newCompletionStatus) {
-          celebrate(response?.gamification, {
-            message: 'Chapter completed! Keep learning!',
-          });
+          if (!reducedMotion)
+            celebrate(response?.gamification, {
+              message: 'Chapter completed! Keep learning!',
+            });
           trackEvent(ANALYTICS_EVENTS.COURSE_CHAPTER_COMPLETE, {
             course_id: course._id,
             chapter_id: chapterId,
@@ -412,7 +437,15 @@ const CourseLearnPage = ({
         setPendingChapterIds((prev) => prev.filter((id) => id !== chapterId));
       }
     },
-    [celebrate, chapters, course._id, isEnrolled, makeRequest, user?.id],
+    [
+      celebrate,
+      chapters,
+      course._id,
+      isEnrolled,
+      makeRequest,
+      reducedMotion,
+      user?.id,
+    ],
   );
 
   const { enroll, isEnrolling } = useTrackEnrollment({
@@ -523,10 +556,14 @@ const CourseLearnPage = ({
 
                 {!isLocked && (
                   <div className='pb-2 bg-white'>
-                    <LinerProgressBar
-                      completedChapters={completedChapters}
-                      totalChapters={totalChapters}
-                    />
+                    {totalChapters === 0 ? (
+                      <p>No required steps</p>
+                    ) : (
+                      <LinerProgressBar
+                        completedChapters={completedChapters}
+                        totalChapters={totalChapters}
+                      />
+                    )}
                   </div>
                 )}
 
@@ -559,12 +596,15 @@ const CourseLearnPage = ({
                       {chapters.length} chapters
                     </span>
                   </div>
-                  {!isLocked && (
-                    <LinerProgressBar
-                      completedChapters={completedChapters}
-                      totalChapters={totalChapters}
-                    />
-                  )}
+                  {!isLocked &&
+                    (totalChapters === 0 ? (
+                      <p>No required steps</p>
+                    ) : (
+                      <LinerProgressBar
+                        completedChapters={completedChapters}
+                        totalChapters={totalChapters}
+                      />
+                    ))}
                 </div>
 
                 {/* Chapter List */}
@@ -590,7 +630,7 @@ const CourseLearnPage = ({
                         isGeneratingCertificate
                           ? 'Generating Certificate...'
                           : isCourseCompleted
-                            ? 'View Certificate'
+                            ? 'Your certificate'
                             : 'Certificate Locked'
                       }
                       icon={isCourseCompleted ? FaTrophy : FaLock}
@@ -603,13 +643,8 @@ const CourseLearnPage = ({
                             : 'Complete all required steps to unlock'
                       }
                       onClick={() => {
-                        if (
-                          isCourseCompleted &&
-                          certificateId &&
-                          !isGeneratingCertificate
-                        ) {
-                          router.push(`/certificate/${certificateId}`);
-                        }
+                        if (isCourseCompleted)
+                          void router.push(path.finishHref);
                       }}
                     />
 
@@ -636,7 +671,15 @@ const CourseLearnPage = ({
                 tabIndex={-1}
                 className='flex-1 w-full bg-transparent lg:bg-card border-none lg:border lg:border-border/70 rounded-none lg:rounded-2xl p-0 sm:p-4 lg:p-10 shadow-none lg:shadow-xs min-h-[500px] focus:outline-none'
               >
-                {isLocked ? (
+                {showFinish ? (
+                  <CourseFinishScreen
+                    name={course.name ?? ''}
+                    path={path}
+                    certificateId={certificateId}
+                    generating={isGeneratingCertificate || loading}
+                    retry={() => void generateCertificateIfNeeded()}
+                  />
+                ) : isLocked ? (
                   <div className='w-full space-y-5'>
                     <div>
                       <h2 className='font-headings font-bold text-2xl text-foreground mb-3'>
@@ -759,7 +802,7 @@ const CourseLearnPage = ({
                                 : step,
                             ),
                           );
-                          if (response.gamification)
+                          if (response.gamification && !reducedMotion)
                             celebrate(response.gamification, {
                               message: 'Mini Project completed!',
                             });
@@ -837,7 +880,7 @@ const CourseLearnPage = ({
         )}
 
         {/* Per-chapter feedback widget */}
-        {currentChapterIdState && isEnrolled && (
+        {currentChapterIdState && isEnrolled && !showFinish && (
           <ContentFeedbackWidget
             contentType='SHIKSHA_CHAPTER'
             contentId={currentChapterIdState}
