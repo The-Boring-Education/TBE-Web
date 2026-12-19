@@ -1,46 +1,9 @@
 "use client";
 
 import useLeaderboardPreferences from "../useLeaderboardPreferences";
+import PreferenceToggle from "./PreferenceToggle";
 
-const Toggle = ({
-  checked,
-  disabled,
-  label,
-  description,
-  isDark,
-  onChange,
-}: {
-  checked: boolean;
-  disabled?: boolean;
-  label: string;
-  description: string;
-  isDark: boolean;
-  onChange: (next: boolean) => void;
-}) => (
-  <label className="flex items-start justify-between gap-4 py-3">
-    <span>
-      <span
-        className={`block text-sm font-semibold ${isDark ? "text-white" : "text-gray-900"}`}
-      >
-        {label}
-      </span>
-      <span
-        className={`block text-sm ${isDark ? "text-white/60" : "text-gray-500"}`}
-      >
-        {description}
-      </span>
-    </span>
-    <input
-      checked={checked}
-      className="mt-1 h-5 w-5 accent-indigo-600"
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.checked)}
-      type="checkbox"
-    />
-  </label>
-);
-
-/** Profile-settings block for Leaderboard Visibility and leaderboard emails. */
+/** Profile-settings block for Leaderboard Visibility (leaderboard emails live in Email preferences). */
 const LeaderboardSettings = ({ isDark = false }: { isDark?: boolean }) => {
   const { preferences, loading, updatePreferences, updating } =
     useLeaderboardPreferences();
@@ -61,7 +24,7 @@ const LeaderboardSettings = ({ isDark = false }: { isDark?: boolean }) => {
       <div
         className={`divide-y ${isDark ? "divide-white/10" : "divide-gray-100"}`}
       >
-        <Toggle
+        <PreferenceToggle
           checked={preferences.visible && !preferences.excluded}
           description={
             preferences.excluded
@@ -72,14 +35,6 @@ const LeaderboardSettings = ({ isDark = false }: { isDark?: boolean }) => {
           isDark={isDark}
           label="Show me on leaderboards"
           onChange={(visible) => void updatePreferences({ visible })}
-        />
-        <Toggle
-          checked={preferences.emails}
-          description="A short note when you finish in the top of a daily, weekly or monthly leaderboard."
-          disabled={updating}
-          isDark={isDark}
-          label="Leaderboard emails"
-          onChange={(emails) => void updatePreferences({ emails })}
         />
       </div>
     </section>
