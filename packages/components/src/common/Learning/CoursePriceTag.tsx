@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 
 const formatRupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 
-const useCurrentOffer = (coupon: CoursePriceTagProps["featuredCoupon"]) => {
+export const useCurrentOffer = (
+  coupon: CoursePriceTagProps["featuredCoupon"],
+) => {
   const [, refresh] = useState(0);
   const expires = coupon?.expiresAt ? Date.parse(coupon.expiresAt) : Infinity;
   useEffect(() => {

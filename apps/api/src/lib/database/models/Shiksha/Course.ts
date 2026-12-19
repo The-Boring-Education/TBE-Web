@@ -1,3 +1,4 @@
+import { COURSE_THEMES } from "@tbe/constants";
 import {
   applyContentIdOnCreate,
   CHAPTER_KEY_MAX_LENGTH,
@@ -69,6 +70,18 @@ const chapterSchema = new Schema<CourseChapterModel>(
 
 const CourseSchema = new Schema<CourseModel>(
   {
+    theme: {
+      type: String,
+      enum: Object.keys(COURSE_THEMES),
+      default: "aurora",
+    },
+    landing: { type: Schema.Types.Mixed },
+    contentVersion: {
+      type: Number,
+      min: 0,
+      default: 0,
+      validate: Number.isSafeInteger,
+    },
     contentId: {
       type: String,
       unique: true,

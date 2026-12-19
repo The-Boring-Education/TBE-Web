@@ -314,6 +314,40 @@ describe("Admin course editor", () => {
     expect(data).not.toHaveProperty("isPremium");
   });
 
+  it("validates, previews and saves the Landing theme and hero", async () => {
+    mocks.course = existingCourse;
+    renderEditor("/courses/course-1?tab=landing");
+    fireEvent.click(screen.getByLabelText("Forest"));
+    fireEvent.change(screen.getByLabelText("Hero image URL"), {
+      target: { value: "http://example.org" },
+    });
+    fireEvent.click(screen.getByText("Save landing page"));
+    expect(screen.getByRole("alert")).toHaveTextContent("hero.heroImageUrl");
+    expect(mocks.updateCourse).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Hero image URL"), {
+      target: { value: "https://example.org" },
+    });
+    fireEvent.change(screen.getByLabelText("Tagline"), {
+      target: { value: "Build things" },
+    });
+    expect(screen.getByLabelText("Live preview")).toHaveTextContent(
+      "Build things",
+    );
+    fireEvent.click(screen.getByText("Save landing page"));
+    expect(mocks.updateCourse).toHaveBeenCalledWith({
+      courseId: "course-1",
+      data: {
+        theme: "forest",
+        landing: {
+          hero: {
+            heroImageUrl: "https://example.org",
+            tagline: "Build things",
+          },
+        },
+      },
+    });
+  });
+
   it("opens the Steps tab from the URL for an existing course", () => {
     mocks.course = existingCourse;
     renderEditor("/courses/course-1?tab=steps");

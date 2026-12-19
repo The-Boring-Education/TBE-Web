@@ -1,5 +1,6 @@
 import { isPaidCourse } from "@tbe/utils";
 
+import { verifyCoursePreview } from "@/lib/auth/jwt";
 import { COURSE_STATUS_PUBLISHED } from "@/lib/constants";
 import {
   type CourseAccessFactsFromDB,
@@ -12,6 +13,7 @@ import type {
   PublicCourseAccess,
   StepAccess,
 } from "@/lib/interfaces";
+import { captureAuthError } from "@/lib/utils/sentry";
 
 import { resolveFeaturedCoupon } from "./featuredCoupon";
 import { getCourseProgress, stepDone } from "./progressCounts";
@@ -25,6 +27,7 @@ import { compileStepContent } from "./stepContent";
  */
 
 export interface CourseViewer {
+  previewToken?: string;
   /** From the verified token only, never from the query or body. */
   userId: string | null;
   /** Admins see every step of every course. */
@@ -176,6 +179,13 @@ export const loadCourseForViewer = async ({
   if (!course) return { error: "Course not found", notFound: true };
 
   const id = String(course._id);
+  if (viewer.previewToken !== undefined) {
+    if (!verifyCoursePreview(viewer.previewToken, id)) {
+      captureAuthError(new Error("Invalid course preview"), "course_preview");
+      return { error: "Course not found", notFound: true };
+    }
+    viewer = { userId: null, isAdmin: true };
+  }
   let facts = NO_COURSE_ACCESS_FACTS;
   let userCourse: CourseAccessFactsFromDB["userCourse"] = null;
 

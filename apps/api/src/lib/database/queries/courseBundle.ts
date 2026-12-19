@@ -23,6 +23,7 @@ import type {
   CourseModel,
   DatabaseQueryResponseType,
 } from "@/lib/interfaces";
+import { revalidateCourse } from "@/lib/services/shiksha/revalidateCourse";
 import { logger } from "@/lib/utils/logger";
 
 import { Course } from "../models";
@@ -173,12 +174,14 @@ const importCourseBundleToDB = async ({
       const created = await Course.create({
         // New courses arrive Free; an admin sets the price.
         ...courseFieldsFromBundle(bundle),
+        contentVersion: 1,
         isPremium: false,
         liveOn: new Date(),
         status: COURSE_STATUS_DEFAULT,
         chapters: bundle.chapters.map(newStoredChapter),
       });
 
+      await revalidateCourse(created.slug);
       return {
         data: { ...report, courseId: created._id.toString() },
       };
@@ -255,7 +258,9 @@ const importCourseBundleToDB = async ({
     // never publish, unpublish, re-address or re-price an existing course.
 
     course.set("chapters", nextChapters);
+    course.$inc("contentVersion", 1);
     await course.save();
+    await revalidateCourse(course.slug);
 
     return { data: report };
   } catch (error) {

@@ -7,6 +7,7 @@ import { couponEligibilityError } from "@/lib/validation/coupon";
 
 import Coupon from "../models/Coupon";
 import SubscriptionPlan from "../models/SubscriptionPlan";
+import { revalidateCouponCourses } from "./courseCoupons";
 
 type CouponValidationError = {
   name: string;
@@ -234,6 +235,7 @@ const updateCouponFromDB = async (
       return { error: "Failed to update coupon" };
     }
 
+    await revalidateCouponCourses(couponId);
     return { data: updatedCoupon };
   } catch (error) {
     logger.error("DB: updateCouponFromDB failed", {
@@ -278,6 +280,7 @@ const deleteCouponFromDB = async (
       return { error: "Coupon not found" };
     }
 
+    await revalidateCouponCourses(couponId);
     return { data: deletedCoupon };
   } catch (error) {
     logger.error("DB: deleteCouponFromDB failed", {

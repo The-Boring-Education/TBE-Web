@@ -36,6 +36,10 @@
       "require": "./src/analytics.ts"
     },
     "./styles/common.css": "./src/styles/common.css",
+    "./course-landing": {
+      "types": "./src/course-landing/index.tsx",
+      "default": "./src/course-landing/index.tsx"
+    },
     "./step-content": {
       "types": "./src/stepContent/index.ts",
       "default": "./src/stepContent/index.ts"
