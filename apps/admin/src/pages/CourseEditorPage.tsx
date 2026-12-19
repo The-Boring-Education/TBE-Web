@@ -1,4 +1,4 @@
-import { isPaidCourse } from "@tbe/constants";
+import { isPaidCourse, routes } from "@tbe/constants";
 import { ArrowLeft } from "lucide-react";
 import {
   Link,
@@ -8,9 +8,14 @@ import {
 } from "react-router-dom";
 import { toast } from "sonner";
 
-import { useCourse, useUpdateCourseStatus } from "@/api/coursesApi";
+import {
+  requestCoursePreview,
+  useCourse,
+  useUpdateCourseStatus,
+} from "@/api/coursesApi";
 import { CourseCouponsPanel } from "@/components/courses/CourseCouponsPanel";
 import { CourseDetailsForm } from "@/components/courses/CourseDetailsForm";
+import { CourseLandingForm } from "@/components/courses/CourseLandingForm";
 import { CourseLearnersPanel } from "@/components/courses/CourseLearnersPanel";
 import { CourseStepsPanel } from "@/components/courses/CourseStepsPanel";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +33,7 @@ type CourseStatus = Course["status"];
 
 export const COURSE_EDITOR_TABS = [
   { id: "details", label: "Details & Price" },
-  { id: "landing", label: "Landing Page", comingIn: "C11" },
+  { id: "landing", label: "Landing Page" },
   { id: "steps", label: "Steps" },
   { id: "coupons", label: "Coupons" },
   { id: "learners", label: "Learners & Submissions" },
@@ -36,17 +41,28 @@ export const COURSE_EDITOR_TABS = [
 
 type TabId = (typeof COURSE_EDITOR_TABS)[number]["id"];
 
+async function openPreview(courseId: string) {
+  const preview = window.open("about:blank", "_blank");
+  if (!preview) return toast.error("Allow pop-ups to preview this course");
+  preview.opener = null;
+  try {
+    const origin =
+      import.meta.env.VITE_PLATFORM_URL ||
+      (import.meta.env.DEV ? "http://localhost:3000" : "");
+    const token = await requestCoursePreview(courseId);
+    preview.location.replace(
+      new URL(routes.coursePreview(courseId, token), origin).href,
+    );
+  } catch {
+    preview.close();
+    toast.error(
+      "Could not open course preview. Check the Platform URL and try again.",
+    );
+  }
+}
+
 const isTabId = (value: string | null): value is TabId =>
   COURSE_EDITOR_TABS.some((tab) => tab.id === value);
-
-const ComingSoon = ({ label, slice }: { label: string; slice: string }) => (
-  <div className="rounded-lg border-2 border-dashed p-12 text-center">
-    <p className="font-medium text-gray-700">{label}: coming soon</p>
-    <p className="mt-1 text-sm text-gray-500">
-      Added by Shiksha Paid Courses slice {slice}.
-    </p>
-  </div>
-);
 
 const CourseStatusControl = ({ course }: { course: Course }) => {
   const updateStatus = useUpdateCourseStatus();
@@ -142,7 +158,18 @@ const CourseEditorPage = () => {
             </div>
           )}
         </div>
-        {course && <CourseStatusControl course={course} />}
+        {course && (
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              className="rounded border bg-white px-3 py-2"
+              onClick={() => void openPreview(course._id)}
+            >
+              Preview as learner
+            </button>
+            <CourseStatusControl course={course} />
+          </div>
+        )}
       </div>
 
       <Tabs
@@ -174,6 +201,10 @@ const CourseEditorPage = () => {
           </div>
         </TabsContent>
 
+        <TabsContent value="landing" className="pt-4">
+          {course && <CourseLandingForm key={course._id} course={course} />}
+        </TabsContent>
+
         <TabsContent value="steps" className="pt-4">
           {course && (
             <div className="rounded-lg border bg-white p-6 shadow-sm">
@@ -189,18 +220,6 @@ const CourseEditorPage = () => {
         <TabsContent value="learners" className="pt-4">
           {course && <CourseLearnersPanel courseId={course._id} />}
         </TabsContent>
-        {COURSE_EDITOR_TABS.filter(
-          (
-            tab,
-          ): tab is Extract<
-            (typeof COURSE_EDITOR_TABS)[number],
-            { comingIn: string }
-          > => "comingIn" in tab,
-        ).map((tab) => (
-          <TabsContent key={tab.id} value={tab.id} className="pt-4">
-            <ComingSoon label={tab.label} slice={tab.comingIn} />
-          </TabsContent>
-        ))}
       </Tabs>
     </div>
   );

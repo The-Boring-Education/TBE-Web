@@ -3,6 +3,8 @@ import { type ClientSession, Types } from "mongoose";
 
 import { COURSE_STATUS_PUBLISHED } from "@/lib/constants";
 import type { DatabaseQueryResponseType } from "@/lib/interfaces";
+import { revalidateCourse } from "@/lib/services/shiksha/revalidateCourse";
+import { logger } from "@/lib/utils/logger";
 import { captureDatabaseError } from "@/lib/utils/sentry";
 
 import Coupon from "../models/Coupon";
@@ -12,6 +14,21 @@ import SubscriptionPlan from "../models/SubscriptionPlan";
 
 export const LAST_COUPON_PRODUCT = "Deactivate or delete this coupon instead";
 export const COUPON_WRITE_FAILED = "Could not update course coupons";
+
+export async function revalidateCouponCourses(
+  couponId: string,
+  courseId?: string,
+) {
+  try {
+    const slugs = await Course.distinct(
+      "slug",
+      courseId ? { _id: courseId } : { featuredCouponId: couponId },
+    );
+    await Promise.all(slugs.map(revalidateCourse));
+  } catch (error) {
+    logger.warn("Could not revalidate coupon courses", { couponId, error });
+  }
+}
 
 export async function changeCourseCouponFromDB(
   courseId: string,
@@ -61,6 +78,7 @@ export async function changeCourseCouponFromDB(
     await Course.db.transaction(async (session) => {
       result = await change(session);
     });
+    if (!result.error) await revalidateCouponCourses(couponId, id);
     return result;
   } catch (error) {
     captureDatabaseError(

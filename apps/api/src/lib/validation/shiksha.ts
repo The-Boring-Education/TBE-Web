@@ -1,4 +1,8 @@
-import { getCoursePricingError } from "@tbe/constants";
+import {
+  getCoursePricingError,
+  isCourseTheme,
+  validateCourseLanding,
+} from "@tbe/constants";
 import type { CourseStepFields } from "@tbe/types";
 
 import type { StepCompileError, StepContentFormat } from "@/lib/interfaces";
@@ -76,6 +80,26 @@ export const courseStepsError = (value: unknown) => {
   }
   return null;
 };
+export function normalizeLandingWrite(body: Record<string, unknown>) {
+  const errors: { field: string; message: string }[] = [];
+  for (const field of Object.keys(body)) {
+    if (
+      field === "contentVersion" ||
+      field.includes(".") ||
+      field.startsWith("$")
+    ) {
+      errors.push({ field, message: "Field is not writable" });
+    }
+  }
+  if ("theme" in body && !isCourseTheme(body.theme))
+    errors.push({ field: "theme", message: "Unknown course theme" });
+  if ("landing" in body) {
+    const result = validateCourseLanding(body.landing);
+    if (result.ok) body.landing = result.value;
+    else errors.push(...result.errors);
+  }
+  return errors;
+}
 
 /**
  * Field checks for Shiksha course and step writes. Each returns a message for

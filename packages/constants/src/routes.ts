@@ -9,6 +9,10 @@ const routes = {
   topmateSessions: "/topmate-sessions",
   // Shiksha
   shiksha: "/shiksha",
+  courseLanding: (slug: string) => `/shiksha/${encodeURIComponent(slug)}`,
+  courseLearn: (slug: string) => `/shiksha/${encodeURIComponent(slug)}/learn`,
+  coursePreview: (id: string, token: string) =>
+    `/shiksha/preview/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`,
   shikshaExplore: "/shiksha/explore",
   allCourses: {
     logicBuildingForEveryone: "/shiksha/logic-building-for-everyone",
@@ -159,6 +163,8 @@ const routes = {
     studyGuide: (topicId: string) =>
       `/interview-prep/dsa-sheet/study-guide?topic=${encodeURIComponent(topicId)}`,
     enrollCourse: "/user/shiksha/enroll",
+    coursePreviewToken: (id: string) =>
+      `/admin/shiksha/${encodeURIComponent(id)}/preview-token`,
     enrollProject: "/user/projects/enroll",
     enrollSheet: "/user/interview-prep/enroll",
     markCourseChapterAsCompleted: "/user/shiksha/course",

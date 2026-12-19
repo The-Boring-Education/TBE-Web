@@ -7,6 +7,7 @@ import {
   INVALID_CHAPTER_KEY_ERROR,
 } from "@/lib/database";
 import type { AddChapterToCourseRequestProps } from "@/lib/interfaces";
+import { revalidateCourse } from "@/lib/services/shiksha/revalidateCourse";
 import { sendAPIResponse } from "@/lib/utils";
 import {
   describeStepContentError,
@@ -74,10 +75,17 @@ const handleAddBulkChapters = async (
   }
 
   try {
+    let slug: string | undefined;
     for (const chapterData of chaptersData as AddChapterToCourseRequestProps[]) {
-      const { error } = await addChapterToCourseInDB(courseId, chapterData);
+      const { data, error } = await addChapterToCourseInDB(
+        courseId,
+        chapterData,
+        { deferRevalidation: true },
+      );
+      if (data) slug = data.slug;
 
       if (error) {
+        if (slug) await revalidateCourse(slug);
         const isRejectedKey =
           error === INVALID_CHAPTER_KEY_ERROR ||
           error === DUPLICATE_CHAPTER_KEY_ERROR;
@@ -100,6 +108,7 @@ const handleAddBulkChapters = async (
       }
     }
 
+    if (slug) await revalidateCourse(slug);
     return res.status(apiStatusCodes.OKAY).json(
       sendAPIResponse({
         status: true,

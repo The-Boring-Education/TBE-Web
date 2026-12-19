@@ -15,6 +15,7 @@ import { firstQueryValue } from "@/lib/validation/queryParams";
 import {
   courseStepsError,
   courseWritePricingError,
+  normalizeLandingWrite,
 } from "@/lib/validation/shiksha";
 import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
@@ -82,6 +83,22 @@ const handleUpdateCourse = async (
   courseId: string,
 ) => {
   const updatedData = (req.body ?? {}) as Partial<AddCourseRequestPayloadProps>;
+  const errors = normalizeLandingWrite(req.body ?? {});
+  if (errors.length) {
+    captureAPIError(
+      new Error("Invalid landing"),
+      "/api/v1/shiksha/[courseId]",
+      req.method ?? "",
+      apiStatusCodes.BAD_REQUEST,
+    );
+    return res.status(apiStatusCodes.BAD_REQUEST).json(
+      sendAPIResponse({
+        status: false,
+        message: "Invalid course landing",
+        error: errors,
+      }),
+    );
+  }
 
   const { data: existingCourse, error } = await getACourseFromDBById(
     courseId,
@@ -177,9 +194,13 @@ const handleGetCourseById = async (
     // Admins can read courses in any lifecycle status; everyone else is
     // restricted to PUBLISHED, except learners already enrolled. The viewer
     // comes from the verified token, never from a `userId` query parameter.
+    const previewToken = firstQueryValue(req.headers["x-course-preview"]);
+    if (previewToken !== undefined)
+      res.setHeader("Cache-Control", "private, no-store");
     const { data, error, notFound } = await loadCourseForViewer({
       courseId,
       viewer: {
+        previewToken,
         userId: getOptionalUserId(req),
         isAdmin: await isAdminRequest(req),
       },

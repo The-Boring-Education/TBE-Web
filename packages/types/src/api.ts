@@ -296,6 +296,41 @@ export interface FeaturedCoupon extends CouponDiscount {
   expiresAt?: string;
 }
 
+export interface LandingStep {
+  _id: string;
+  name: string;
+  key?: string;
+  type?: "CHAPTER" | "MINI_PROJECT";
+  isOptional?: boolean;
+  isFreePreview?: boolean;
+  durationMinutes?: number;
+  isCompleted?: boolean;
+}
+
+export type LandingCoupon = FeaturedCoupon;
+
+export interface LandingCourse extends Pick<
+  CourseModel,
+  "_id" | "slug" | "theme" | "landing" | "contentVersion"
+> {
+  isPaid?: boolean;
+  isEnrolled?: boolean;
+  name: string;
+  description?: string;
+  coverImageURL?: string;
+  price?: number | null;
+  compareAtPrice?: number | null;
+  chapters: LandingStep[];
+  access: {
+    fullAccessReason?: string | null;
+    isEnrolled: boolean;
+    hasFullAccess: boolean;
+    isPaid: boolean;
+    lockedStepIds: string[];
+  };
+  featuredCoupon?: LandingCoupon | null;
+}
+
 export interface BaseShikshaCourseResponseProps extends Partial<CourseModel> {
   featuredCoupon?: FeaturedCoupon | null;
   title?: string;

@@ -30,6 +30,7 @@ const REDACTED_QUERY_PARAMS = [
   "code",
   "state",
   "token",
+  "preview",
   "access_token",
   "refresh_token",
   "email",

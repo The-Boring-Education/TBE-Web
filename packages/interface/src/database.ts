@@ -8,6 +8,7 @@ import type {
 } from "@tbe/constants";
 import type { CouponDiscount } from "@tbe/types";
 import type { CourseStepFields, ProjectSubmission } from "@tbe/types";
+import type { CourseLandingFields } from "@tbe/types";
 import type { Document, Schema, Types } from "mongoose";
 
 import type {
@@ -117,7 +118,7 @@ export interface UserProjectChapterModel {
   isCompleted?: boolean;
 }
 
-export interface CourseModel extends Document {
+export interface CourseModel extends Document, CourseLandingFields {
   name: string;
   meta: string;
   slug: string;

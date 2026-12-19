@@ -1,5 +1,6 @@
 import type {
   CouponDiscount,
+  CourseLandingFields,
   CourseProgress,
   CourseStepFields,
   FeaturedCoupon,
@@ -187,7 +188,7 @@ export interface UserProjectChapterModel {
   isCompleted?: boolean;
 }
 
-export interface CourseModel extends Document {
+export interface CourseModel extends Document, CourseLandingFields {
   contentId?: string;
   name: string;
   meta: string;
@@ -920,7 +921,7 @@ export interface UpdateChapterDBRequestProps extends UpdateChapterRequestPayload
   chapterId: string;
 }
 
-export interface AddCourseRequestPayloadProps {
+export interface AddCourseRequestPayloadProps extends CourseLandingFields {
   title: string;
   description: string;
   coverImageURL: string;
@@ -971,7 +972,7 @@ export interface AddInterviewQuestionRequestPayloadProps {
 }
 
 export interface UpdateCourseRequestPayloadProps {
-  updatedData: {
+  updatedData: Omit<CourseLandingFields, "contentVersion"> & {
     title?: string;
     description?: string;
     coverImageURL?: string;

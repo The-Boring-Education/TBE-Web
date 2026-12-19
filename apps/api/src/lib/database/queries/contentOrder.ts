@@ -2,6 +2,7 @@ import type { ContentOrderRequest } from "@tbe/types";
 import { Types } from "mongoose";
 
 import { apiStatusCodes } from "@/lib/constants";
+import { revalidateCourse } from "@/lib/services/shiksha/revalidateCourse";
 import { logger } from "@/lib/utils/logger";
 import { captureDatabaseError } from "@/lib/utils/sentry";
 import {
@@ -57,7 +58,7 @@ export const reorderContentInDB = async (
 
     // Compare the ID sequence atomically, and move the current objects rather
     // than client copies so simultaneous content edits are never overwritten.
-    const result = await collection.updateOne(
+    const result = await collection.findOneAndUpdate(
       { _id, $expr: { $eq: [currentIds, { $literal: previousIds }] } },
       [
         {
@@ -75,13 +76,19 @@ export const reorderContentInDB = async (
               },
             },
             updatedAt: "$$NOW",
+            ...(contentType === "course-chapters" && {
+              contentVersion: {
+                $add: [{ $ifNull: ["$contentVersion", 0] }, 1],
+              },
+            }),
             __v: { $add: [{ $ifNull: ["$__v", 0] }, 1] },
           },
         },
       ],
+      { projection: { slug: 1 }, includeResultMetadata: false },
     );
 
-    if (!result.matchedCount) {
+    if (!result) {
       const exists = await collection.findOne(
         { _id },
         { projection: { _id: 1 } },
@@ -94,6 +101,7 @@ export const reorderContentInDB = async (
       };
     }
 
+    if (contentType === "course-chapters") await revalidateCourse(result.slug);
     return { data: { orderedIds } };
   } catch (error) {
     logger.error("DB: reorderContentInDB failed", {
