@@ -372,17 +372,15 @@ const enrollInACourse = async ({
       isCompleted: false,
     }));
 
-    const userCourse = await UserCourse.create({
-      userId,
-      courseId,
-      chapters,
-      enrolledWhileFree: !isPaidCourse(course),
-    });
-
-    // Enrollment was successful add Points
-    await updateUserPointsInDB(userId, "ENROLL_COURSE");
-
-    return { data: userCourse };
+    const result = await UserCourse.findOneAndUpdate(
+      { userId, courseId },
+      { $setOnInsert: { chapters, enrolledWhileFree: !isPaidCourse(course) } },
+      { upsert: true, new: true, includeResultMetadata: true },
+    );
+    if (result.lastErrorObject?.upserted) {
+      await updateUserPointsInDB(userId, "ENROLL_COURSE");
+    }
+    return { data: result.value };
   } catch (error) {
     logger.error("DB: enrollInACourse failed", {
       error: error instanceof Error ? error.message : String(error),

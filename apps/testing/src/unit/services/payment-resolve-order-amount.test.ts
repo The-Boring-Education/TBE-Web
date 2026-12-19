@@ -41,7 +41,7 @@ describe("resolveAuthoritativeOrderAmount guardrails", () => {
 
   it("rejects courses without a valid price", async () => {
     mockGetACourseFromDBById.mockResolvedValue({
-      data: { price: 0 },
+      data: { price: 0, status: "PUBLISHED" },
     });
 
     const result = await resolveAuthoritativeOrderAmount({
@@ -51,7 +51,7 @@ describe("resolveAuthoritativeOrderAmount guardrails", () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error).toBe("Invalid course price");
+      expect(result.error).toBe("This course is free");
     }
   });
 
@@ -137,7 +137,9 @@ describe("resolveAuthoritativeOrderAmount guardrails", () => {
     });
 
     it("adds the fee to a course order after the coupon", async () => {
-      mockGetACourseFromDBById.mockResolvedValue({ data: { price: 500 } });
+      mockGetACourseFromDBById.mockResolvedValue({
+        data: { price: 500, status: "PUBLISHED" },
+      });
       mockValidateCouponForProductFromDB.mockResolvedValue(percentCoupon(98));
 
       const result = await resolveAuthoritativeOrderAmount({
@@ -153,7 +155,9 @@ describe("resolveAuthoritativeOrderAmount guardrails", () => {
     });
 
     it("keeps a 100%-off course order at ₹0 with no fee", async () => {
-      mockGetACourseFromDBById.mockResolvedValue({ data: { price: 500 } });
+      mockGetACourseFromDBById.mockResolvedValue({
+        data: { price: 500, status: "PUBLISHED" },
+      });
       mockValidateCouponForProductFromDB.mockResolvedValue(percentCoupon(100));
 
       const result = await resolveAuthoritativeOrderAmount({

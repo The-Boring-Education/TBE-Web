@@ -46,6 +46,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     customerName,
     customerEmail,
     couponCode,
+    next,
     analytics,
   } = req.body ?? {};
 
@@ -84,6 +85,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     productType,
     productId,
     couponCode: isNonEmptyString(couponCode) ? couponCode : undefined,
+    ...(productType === "SHIKSHA" && isNonEmptyString(next) && { next }),
     customer: { name: customerName, email: customerEmail },
     ...(analytics !== undefined && { analytics }),
   });
