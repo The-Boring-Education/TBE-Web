@@ -75,6 +75,9 @@ CASHFREE_BASE_URL=https://sandbox.cashfree.com
 EMAIL_API_KEY=your-email-api-key
 FROM_EMAIL=noreply@theboringeducation.com
 EMAIL_SERVICE_URL=your-email-service-url
+# Learner Emails recipient guard: "*" (Production only), a comma-separated
+# allowlist, or unset/empty for nobody (fails closed)
+LEARNER_EMAIL_RECIPIENTS=you@example.com
 
 # Admin
 ADMIN_SECRET=your-admin-secret

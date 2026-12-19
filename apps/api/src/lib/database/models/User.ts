@@ -234,6 +234,12 @@ const UserSchema: Schema<UserModel> = new Schema(
       emails: { type: Boolean, default: true },
       excluded: { type: Boolean, default: false },
     },
+    /** Learner Email Preferences (see CONTEXT.md). No defaults: a missing value means "on". */
+    emailPreferences: {
+      completionEmails: { type: Boolean },
+      dailyNudges: { type: Boolean },
+      communityInvites: { type: Boolean },
+    },
   },
   { timestamps: true },
 );

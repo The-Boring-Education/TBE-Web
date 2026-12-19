@@ -4,6 +4,7 @@ import type { SiteSettingKey, SiteSettings } from "@tbe/types";
 export const SITE_SETTING_DEFAULTS: Readonly<SiteSettings> = {
   siteSearch: false,
   pricingSurface: true,
+  completionEmails: false,
 };
 
 export const SITE_SETTING_KEYS = Object.keys(
@@ -22,6 +23,11 @@ export const SITE_SETTING_DETAILS: Readonly<
     label: "Pricing Surface",
     description:
       "Shows the Pricing nav links, the /pricing pages and the “View plans” buttons. When off, learners still buy through checkout.",
+  },
+  completionEmails: {
+    label: "Completion Emails",
+    description:
+      "Emails learners the moment they finish a course or interview sheet.",
   },
 };
 
