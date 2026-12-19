@@ -1,0 +1,81 @@
+name: Shiksha full-stack tests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "apps/api/src/**/shiksha/**"
+      - "apps/api/src/**/Shiksha/**"
+      - "apps/api/src/**/shiksha.ts"
+      - "apps/api/src/**/payment/**"
+      - "apps/api/src/**/payment.ts"
+      - "apps/api/src/**/coupon/**"
+      - "apps/api/src/**/coupon.ts"
+      - "apps/api/src/lib/database/models/Coupon.ts"
+      - "apps/api/src/lib/database/models/Payment.ts"
+      - "apps/admin/src/**/courses/**"
+      - "apps/admin/src/pages/CoursesPage.tsx"
+      - "apps/admin/src/pages/CouponsPage.tsx"
+      - "apps/admin/src/api/coursesApi.ts"
+      - "apps/admin/src/api/couponsApi.ts"
+      - "apps/platform/src/pages/shiksha/**"
+      - "apps/platform/src/pages/checkout.tsx"
+      - "apps/platform/src/pages/payment/**"
+      - "packages/components/src/**"
+      - "packages/utils/src/**"
+      - "packages/constants/src/productCatalog.ts"
+      - "packages/hooks/src/useCashfreePayment.ts"
+      - "apps/testing/src/e2e-fullstack/**"
+      - "apps/testing/src/fixtures/shiksha.ts"
+      - "apps/testing/src/**/fakeGateway*.ts"
+      - "apps/testing/package.json"
+      - ".github/workflows/test-e2e-fullstack.yml"
+  schedule:
+    - cron: "30 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fullstack:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27018/tcp
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'development' || github.ref }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tbe/testing exec playwright install chromium
+      - name: Start a disposable replica set for point transactions
+        env:
+          MONGO_CONTAINER: ${{ job.services.mongo.id }}
+        run: |
+          docker exec "$MONGO_CONTAINER" mkdir /tmp/c15
+          docker exec "$MONGO_CONTAINER" mongod --replSet c15 --port 27018 --bind_ip_all --dbpath /tmp/c15 --logpath /tmp/c15.log --fork
+          docker exec "$MONGO_CONTAINER" mongosh --quiet --port 27018 --eval 'rs.initiate({_id:"c15", members:[{_id:0,host:"127.0.0.1:27018"}]})'
+      - name: Run full-stack smokes
+        env:
+          C15_MONGO_PORT: ${{ job.services.mongo.ports[27018] }}
+        run: pnpm --filter @tbe/testing test:e2e:fullstack
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: shiksha-fullstack-failure
+          path: |
+            apps/testing/playwright-report/fullstack
+            apps/testing/test-results/fullstack
+          retention-days: 7
+          if-no-files-found: ignore
