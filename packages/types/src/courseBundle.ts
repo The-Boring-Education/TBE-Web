@@ -11,10 +11,14 @@
  * accidentally publish or unpublish a course.
  */
 
-import type { DifficultyType } from "./database";
+import type {
+  CourseLandingFields,
+  CourseStepFields,
+  DifficultyType,
+} from "./database";
 
 /** Schema version discriminator carried by every Bundle. */
-export type CourseBundleSchemaVersion = "shiksha-course@1";
+export type CourseBundleSchemaVersion = "shiksha-course@1" | "shiksha-course@2";
 
 /** Roadmaps a course bundle can belong to. */
 export type CourseBundleRoadmap =
@@ -37,16 +41,22 @@ export interface Credit {
 }
 
 /** One chapter inside a Course Bundle. */
-export interface CourseBundleChapter {
+export interface CourseBundleChapter extends CourseStepFields {
   chapterKey: string;
   title: string;
   content: string;
+  contentFormat?: "MARKDOWN" | "MDX";
+  isFreePreview?: boolean;
+  durationMinutes?: number;
   isOptional?: boolean;
   credits?: Credit[];
 }
 
 /** Course metadata carried by a Course Bundle (no lifecycle status). */
-export interface CourseBundleCourse {
+export interface CourseBundleCourse extends Pick<
+  CourseLandingFields,
+  "theme" | "landing"
+> {
   slug: string;
   title: string;
   description: string;
