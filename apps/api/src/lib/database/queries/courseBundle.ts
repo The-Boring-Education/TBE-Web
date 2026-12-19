@@ -52,10 +52,10 @@ const normalizeFeatures = (value: unknown): string[] =>
     ? value.filter((feature): feature is string => typeof feature === "string")
     : [];
 
-const normalizePrice = (value: unknown): number | null =>
-  typeof value === "number" && Number.isFinite(value) ? value : null;
-
-/** Course fields the Bundle owns. Lifecycle status is deliberately absent. */
+/**
+ * Course fields the Bundle owns. Lifecycle status and pricing are deliberately
+ * absent: Import never publishes a course or changes what it costs.
+ */
 const courseFieldsFromBundle = (bundle: CourseBundle) => ({
   name: bundle.course.title,
   slug: bundle.course.slug,
@@ -64,8 +64,6 @@ const courseFieldsFromBundle = (bundle: CourseBundle) => ({
   meta: normalizeText(bundle.course.meta),
   roadmap: bundle.course.roadmap,
   difficultyLevel: bundle.course.difficulty,
-  isPremium: normalizeOptional(bundle.course.isPremium),
-  price: normalizePrice(bundle.course.price),
   features: normalizeFeatures(bundle.course.features),
 });
 
@@ -82,8 +80,6 @@ const courseMetadataChanged = (
     normalizeText(course.meta) !== next.meta ||
     course.roadmap !== next.roadmap ||
     course.difficultyLevel !== next.difficultyLevel ||
-    normalizeOptional(course.isPremium) !== next.isPremium ||
-    normalizePrice(course.price) !== next.price ||
     normalizeFeatures(course.features).join("\u0000") !==
       next.features.join("\u0000")
   );
@@ -175,8 +171,9 @@ const importCourseBundleToDB = async ({
       if (dryRun) return { data: report };
 
       const created = await Course.create({
+        // New courses arrive Free; an admin sets the price.
         ...courseFieldsFromBundle(bundle),
-        price: normalizePrice(bundle.course.price) ?? undefined,
+        isPremium: false,
         liveOn: new Date(),
         status: COURSE_STATUS_DEFAULT,
         chapters: bundle.chapters.map(newStoredChapter),
@@ -253,13 +250,9 @@ const importCourseBundleToDB = async ({
     course.meta = nextCourseFields.meta;
     course.roadmap = nextCourseFields.roadmap;
     course.difficultyLevel = nextCourseFields.difficultyLevel;
-    course.isPremium = nextCourseFields.isPremium;
-    // A Bundle without a price must clear a stale stored price, otherwise the
-    // next import would keep reporting the same difference forever.
-    course.set("price", nextCourseFields.price ?? undefined);
     course.features = nextCourseFields.features;
-    // `status` and `slug` are deliberately left alone: Import can never
-    // publish, unpublish or re-address an existing course.
+    // `status`, `slug` and pricing are deliberately left alone: Import can
+    // never publish, unpublish, re-address or re-price an existing course.
 
     course.set("chapters", nextChapters);
     await course.save();
@@ -288,7 +281,6 @@ const exportCourseBundleFromDB = async (
 
     if (!course) return { error: "Course not found" };
 
-    const price = normalizePrice(course.price);
     const meta = normalizeText(course.meta);
     const features = normalizeFeatures(course.features);
 
@@ -303,8 +295,6 @@ const exportCourseBundleFromDB = async (
         roadmap: course.roadmap as CourseBundle["course"]["roadmap"],
         difficulty:
           course.difficultyLevel as CourseBundle["course"]["difficulty"],
-        isPremium: normalizeOptional(course.isPremium),
-        ...(price === null ? {} : { price }),
         ...(features.length ? { features } : {}),
       },
       chapters: (course.chapters ?? []).map((chapter) => ({

@@ -283,10 +283,14 @@ describe("Course Bundle Import / Export (integration)", () => {
     await importBundle(
       bundleFixture({
         meta: "React course",
-        isPremium: true,
-        price: 499,
         features: ["Certificate"],
       }),
+    );
+    // Pricing is set in Admin; a Bundle never carries it or changes it.
+    expect((await Course.findOne({ slug: SLUG }))?.isPremium).toBe(false);
+    await Course.updateOne(
+      { slug: SLUG },
+      { price: 499, compareAtPrice: 999, isPremium: true },
     );
 
     const { data: exported, error } = await exportCourseBundleFromDB(SLUG);
@@ -302,6 +306,13 @@ describe("Course Bundle Import / Export (integration)", () => {
     expect(report.chaptersUpdated).toEqual([]);
     expect(report.chaptersReordered).toEqual([]);
     expect(report.chaptersOrphaned).toEqual([]);
+    expect(exported?.course).not.toHaveProperty("price");
+    expect(exported?.course).not.toHaveProperty("isPremium");
+    expect(await Course.findOne({ slug: SLUG }).lean()).toMatchObject({
+      price: 499,
+      compareAtPrice: 999,
+      isPremium: true,
+    });
   });
 
   it("reports a missing course on export", async () => {
