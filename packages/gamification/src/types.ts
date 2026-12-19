@@ -147,6 +147,15 @@ export interface MyLeaderboard {
 
 // ── Component Props ──
 
+export interface PreferenceToggleProps {
+  checked: boolean;
+  disabled?: boolean;
+  label: string;
+  description: string;
+  isDark: boolean;
+  onChange: (next: boolean) => void;
+}
+
 export interface PointsBadgeProps {
   variant?: "navbar" | "inline";
   className?: string;
