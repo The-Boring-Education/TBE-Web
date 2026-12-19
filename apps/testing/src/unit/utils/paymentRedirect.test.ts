@@ -30,6 +30,16 @@ describe("resolvePaymentSuccessContinueHref", () => {
     ).toBe("http://localhost:3005/dashboard");
   });
 
+  it("rejects look-alike hosts that merely end with the TBE domain", () => {
+    expect(
+      resolvePaymentSuccessContinueHref({
+        nextQuery: "https://eviltheboringeducation.com/login",
+        productType: "INTERVIEW_SHEET",
+        platformFallbackPath: "/user/dashboard",
+      }),
+    ).toBe("/user/dashboard");
+  });
+
   it("uses platform relative path for non-subscription products", () => {
     vi.stubEnv("NODE_ENV", "development");
 

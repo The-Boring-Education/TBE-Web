@@ -29,18 +29,6 @@ import type {
   WorkDomainType,
 } from "@/lib/interfaces";
 
-const apiStatusCodes = {
-  OKAY: 200,
-  RESOURCE_CREATED: 201,
-  SUCCESSFUL_WITHOUT_RESPONSE: 204,
-  BAD_REQUEST: 400,
-  UNAUTHORIZED: 401,
-  FORBIDDEN: 403,
-  NOT_FOUND: 404,
-  INTERNAL_SERVER_ERROR: 500,
-  METHOD_NOT_ALLOWED: 405,
-};
-
 const PROJECT_SKILLS: SkillsType[] = [
   "HTML",
   "CSS",
@@ -2647,15 +2635,6 @@ const SUBSCRIPTION_FEATURES: SubscriptionFeature[] = [
   "LinkedInAutomation",
 ];
 
-const planTypeMap = {
-  "1months": { type: "3Months" as const, duration: 1 },
-  "3months": { type: "5Months" as const, duration: 3 },
-  "6months": { type: "5Months" as const, duration: 6 },
-  /** 1 year — duration in months for subscription expiry */
-  "12months": { type: "5Months" as const, duration: 12 },
-  lifetime: { type: "Lifetime" as const, duration: 999 },
-};
-
 enum LeaderboardEnum {
   DAILY = "DAILY",
   WEEKLY = "WEEKLY",
@@ -3132,7 +3111,6 @@ export {
   LEADERBOARD_TYPES,
   LeaderboardEnum,
   NOTIFICATION_TYPE,
-  planTypeMap,
   PLATFORM_USAGE,
   POINTS_RULES,
   PRIORITY_LEVELS,

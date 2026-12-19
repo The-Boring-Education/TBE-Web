@@ -1,3 +1,4 @@
+import { isSellablePlan, ONE_TIME_ACCESS_PRODUCTS } from "@tbe/constants";
 import { v5 as uuidv5 } from "uuid";
 
 import type { ProductType } from "@/lib/constants/database";
@@ -48,12 +49,13 @@ export const resolveSubscriptionPlanUuid = (
 const normalizePlanKey = (key: string) => key.trim().toLowerCase();
 
 /**
- * Authoritative INR price for a subscription SKU. Returns null if missing or inactive.
+ * Authoritative INR price of an active plan, and whether its product may sell it
+ * (see `isSellablePlan`). Returns null if the plan is missing or inactive.
  */
-export const getSubscriptionPlanPriceFromDB = async (
+export const getSubscriptionPlanForSaleFromDB = async (
   productType: ProductType,
   planKey: string,
-): Promise<number | null> => {
+): Promise<{ amountInr: number; sellable: boolean } | null> => {
   try {
     const key = normalizePlanKey(planKey);
     const doc = await SubscriptionPlan.findOne({
@@ -65,15 +67,35 @@ export const getSubscriptionPlanPriceFromDB = async (
     if (!doc || typeof doc.amountInr !== "number") {
       return null;
     }
-    return doc.amountInr;
+    return {
+      amountInr: doc.amountInr,
+      sellable: isSellablePlan(productType, doc),
+    };
   } catch (error) {
-    logger.error("DB: getSubscriptionPlanPriceFromDB failed", {
+    logger.error("DB: getSubscriptionPlanForSaleFromDB failed", {
       error: error instanceof Error ? error.message : String(error),
       productType,
       planKey,
     });
     return null;
   }
+};
+
+/**
+ * Plan terms for fulfilling a paid order. Inactive plans are included: the buyer
+ * paid while the plan was on sale, so deactivating it later must not void the order.
+ */
+export const getSubscriptionPlanTermsFromDB = async (
+  productType: ProductType,
+  planKey: string,
+): Promise<{ durationMonths: number } | null> => {
+  const doc = await SubscriptionPlan.findOne({
+    productType,
+    planKey: normalizePlanKey(planKey),
+  })
+    .select({ durationMonths: 1 })
+    .lean();
+  return doc ? { durationMonths: doc.durationMonths ?? 0 } : null;
 };
 
 export const listSubscriptionPlansFromDB =
@@ -88,6 +110,36 @@ export const listSubscriptionPlansFromDB =
         error: error instanceof Error ? error.message : String(error),
       });
       return { error: "Failed to list subscription plans" };
+    }
+  };
+
+/** Plans learners can buy for DSA Yatra and On-Campus, e.g. for the coupon picker. */
+export const getSellableOneTimePlansFromDB =
+  async (): Promise<DatabaseQueryResponseType> => {
+    try {
+      const plans = await SubscriptionPlan.find({
+        productType: { $in: ONE_TIME_ACCESS_PRODUCTS },
+        isActive: true,
+      })
+        .sort({ productType: 1, sortOrder: 1, planKey: 1 })
+        .select({
+          productType: 1,
+          planKey: 1,
+          displayName: 1,
+          amountInr: 1,
+          accessType: 1,
+          durationMonths: 1,
+          isActive: 1,
+        })
+        .lean();
+      return {
+        data: plans.filter((plan) => isSellablePlan(plan.productType, plan)),
+      };
+    } catch (error) {
+      logger.error("DB: getSellableOneTimePlansFromDB failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return { error: "Failed to list one-time plans" };
     }
   };
 

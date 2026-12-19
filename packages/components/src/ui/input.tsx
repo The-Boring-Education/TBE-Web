@@ -86,7 +86,7 @@ const InputField = ({
         <p
           id={`${id}-error`}
           role="alert"
-          className="text-[11px] font-medium leading-tight text-red-500"
+          className="text-xs font-medium leading-tight text-red-600"
         >
           {error}
         </p>

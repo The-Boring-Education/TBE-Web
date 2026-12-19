@@ -15,6 +15,9 @@ import { withApiHandler } from "@/middleware/requestLogger";
  * route, gated by `withVerifiedAdminAuth` (JWT + AdminUser allowlist), so the
  * Agents service is never reachable directly from the client bundle.
  *
+ * The Agents service itself requires `x-agents-api-key` (AGENTS_API_KEY), which only
+ * this server-side proxy holds.
+ *
  * The admin app's runtime environment switcher is preserved via the
  * `x-agents-env` header (local | dev | prod), mapped here to a server-side
  * allowlist of Agents base URLs.
@@ -58,9 +61,12 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       method: req.method as string,
       url,
       // Do NOT forward the platform Authorization/cookies to the Agents service;
-      // only pass through the content type and body.
+      // pass the content type plus the service key the Agents API requires.
       headers: {
         "Content-Type": req.headers["content-type"] || "application/json",
+        ...(process.env.AGENTS_API_KEY && {
+          "x-agents-api-key": process.env.AGENTS_API_KEY,
+        }),
       },
       data: req.body,
       params: forwardQuery,

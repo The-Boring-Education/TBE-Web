@@ -767,7 +767,7 @@ const CoreSubjectsPage = () => {
         onViewPlans={() => router.push(routes.oncampus.pricing || "/pricing")}
         onDismiss={() => setShowPayment(false)}
         title="Unlock Core Subjects"
-        description="Subscribe to OnCampus to access all chapters, visualizers, solutions, and notes across all computer science subjects."
+        description="Pay once for lifetime OnCampus access to all chapters, visualizers, solutions, and notes across all computer science subjects."
       />
 
       {/* Feedback Widget */}
