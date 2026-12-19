@@ -60,6 +60,7 @@ export interface LandingActionsProps {
 }
 export interface LandingCurriculumProps {
   course: LandingCourse;
+  linkComponent?: ElementType;
   stepHref: (id: string) => string;
 }
 
@@ -106,6 +107,7 @@ export interface DelegatedInteractiveAnalyticsProps {
 }
 
 export interface LinkProps extends DelegatedInteractiveAnalyticsProps {
+  "aria-label"?: string;
   children?: ReactNode;
   className?: string;
   href: string;

@@ -3,6 +3,7 @@ import { buildDelegatedInteractiveAnalyticsDOMProps } from "@tbe/utils";
 import Link from "next/link";
 
 const LinkText = ({
+  "aria-label": ariaLabel,
   href,
   children,
   className,
@@ -36,6 +37,7 @@ const LinkText = ({
 
   return (
     <Link
+      aria-label={ariaLabel}
       className={`${className} link ${!active && "disabled"}`}
       href={href}
       scroll={scroll}

@@ -21,7 +21,11 @@ import {
   useTrackEnrollment,
 } from '@tbe/components';
 import { routes } from '@tbe/constants';
-import { useGamificationFeedback, useGamifiedAction } from '@tbe/gamification';
+import {
+  toGamificationSummary,
+  useGamificationFeedback,
+  useGamifiedAction,
+} from '@tbe/gamification';
 import { useUser } from '@tbe/hooks';
 import type { CoursePageProps } from '@tbe/interface';
 import { useMutation, useQueryClient } from '@tbe/query';
@@ -100,6 +104,7 @@ const CourseLearnPage = ({
   );
 
   const [showChapterFeedback, setShowChapterFeedback] = useState(false);
+  const [projectAward, setProjectAward] = useState<number>();
   const [showCourseFeedback, setShowCourseFeedback] = useState(false);
   const contentSectionRef = useRef<HTMLDivElement>(null);
   const mainContentRef = useRef<HTMLElement>(null);
@@ -348,6 +353,7 @@ const CourseLearnPage = ({
 
   const handleChapterClick = (content: string, chapterId: string) => {
     if (!isLocked) {
+      setProjectAward(undefined);
       setJustFinished(false);
       setChapterContent(content);
       setCurrentChapterIdState(chapterId);
@@ -681,6 +687,14 @@ const CourseLearnPage = ({
                 tabIndex={-1}
                 className='flex-1 w-full bg-transparent lg:bg-card border-none lg:border lg:border-border/70 rounded-none lg:rounded-2xl p-0 sm:p-4 lg:p-10 shadow-none lg:shadow-xs min-h-[500px] focus:outline-none'
               >
+                {showFinish && projectAward && (
+                  <p
+                    role='status'
+                    className='mb-3 font-semibold text-emerald-700'
+                  >
+                    Mini Project completed! +{projectAward} points
+                  </p>
+                )}
                 {showFinish ? (
                   <CourseFinishScreen
                     name={course.name ?? ''}
@@ -801,6 +815,15 @@ const CourseLearnPage = ({
                             if (!response?.status || !response.data?.submission)
                               throw new Error('Submission rejected');
                             const { submission, solutionUrl } = response.data;
+                            const earned = toGamificationSummary(
+                              response.gamification,
+                            )?.pointsEarned;
+                            if (
+                              response.data.isCompleted &&
+                              earned &&
+                              earned > 0
+                            )
+                              setProjectAward(earned);
                             setChapters((previous) =>
                               previous.map((step) =>
                                 step._id.toString() === stepId
