@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@tbe/utils", () => ({
+vi.mock("@tbe/analytics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tbe/analytics")>()),
   trackEvent: vi.fn(),
 }));
 
+import { trackEvent } from "@tbe/analytics";
 import { recruitersService } from "@tbe/services/recruiters";
-import { trackEvent } from "@tbe/utils";
 
 const mockTrackEvent = vi.mocked(trackEvent);
 
@@ -20,14 +21,14 @@ describe("recruitersService", () => {
   });
 
   const recruiter = {
-    id: "r1",
+    _id: "r1",
     name: "Jane Doe",
     company: "Acme",
     applicationStatus: "PENDING",
   };
 
   describe("create", () => {
-    it("posts recruiter data and tracks an analytics event", async () => {
+    it("posts recruiter data and tracks an analytics event without the contact's PII", async () => {
       vi.mocked(fetch).mockResolvedValue({
         json: async () => ({ status: true, data: recruiter }),
       } as Response);
@@ -42,7 +43,10 @@ describe("recruitersService", () => {
         expect.objectContaining({ method: "POST" }),
       );
       expect(result).toEqual(recruiter);
-      expect(mockTrackEvent).toHaveBeenCalled();
+      expect(mockTrackEvent).toHaveBeenCalledWith("recruiter_contact_create", {
+        item_id: recruiter._id,
+        source: "recruiters",
+      });
     });
 
     it("throws with the API's error message on failure", async () => {

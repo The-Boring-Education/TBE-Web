@@ -1,5 +1,9 @@
-import { BetaAnalyticsDataClient } from "@google-analytics/data";
-import { GROWTH_ANALYTICS_ACTIVATION_EVENTS } from "@tbe/constants";
+import { BetaAnalyticsDataClient, v1alpha } from "@google-analytics/data";
+import {
+  ANALYTICS_EVENTS,
+  type AnalyticsFunnelId,
+  getFunnel,
+} from "@tbe/analytics";
 
 import {
   type Ga4Config,
@@ -7,6 +11,12 @@ import {
   getGa4Config,
   periodToGa4DateRange,
 } from "./ga4Config";
+import {
+  buildFunnelReportRequest,
+  type FunnelAnalyticsData,
+  type FunnelBreakdown,
+  transformFunnelReport,
+} from "./ga4Funnels";
 import {
   type ActivationAnalyticsData,
   type MauAnalyticsData,
@@ -16,8 +26,16 @@ import {
   transformRetentionReport,
 } from "./ga4Transforms";
 
+/** Events the activation report compares (signup → activated within the period). */
+const ACTIVATION_EVENTS = [
+  ANALYTICS_EVENTS.SIGN_UP,
+  ANALYTICS_EVENTS.USER_ACTIVATED,
+];
+
 let cachedClient: BetaAnalyticsDataClient | null = null;
 let cachedConfigKey: string | null = null;
+let cachedAlphaClient: v1alpha.AlphaAnalyticsDataClient | null = null;
+let cachedAlphaConfigKey: string | null = null;
 
 const getClient = (config: Ga4Config): BetaAnalyticsDataClient => {
   const key = config.propertyId;
@@ -29,6 +47,20 @@ const getClient = (config: Ga4Config): BetaAnalyticsDataClient => {
   });
   cachedConfigKey = key;
   return cachedClient;
+};
+
+/** Funnel reports are only available on the v1alpha Data API. */
+const getAlphaClient = (
+  config: Ga4Config,
+): v1alpha.AlphaAnalyticsDataClient => {
+  if (cachedAlphaClient && cachedAlphaConfigKey === config.propertyId) {
+    return cachedAlphaClient;
+  }
+  cachedAlphaClient = new v1alpha.AlphaAnalyticsDataClient({
+    credentials: config.credentials,
+  });
+  cachedAlphaConfigKey = config.propertyId;
+  return cachedAlphaClient;
 };
 
 const propertyPath = (propertyId: string): string => `properties/${propertyId}`;
@@ -84,7 +116,7 @@ export const fetchActivationAnalytics = async (
       filter: {
         fieldName: "eventName",
         inListFilter: {
-          values: [...GROWTH_ANALYTICS_ACTIVATION_EVENTS],
+          values: ACTIVATION_EVENTS,
         },
       },
     },
@@ -124,6 +156,27 @@ export const fetchRetentionAnalytics = async (
   });
 
   return transformRetentionReport(response, period);
+};
+
+export const fetchFunnelAnalytics = async (
+  funnelId: AnalyticsFunnelId,
+  period = "30d",
+  breakdown?: FunnelBreakdown,
+): Promise<FunnelAnalyticsData> => {
+  const config = getGa4Config();
+  if (!config) throw new Ga4NotConfiguredError();
+
+  const funnel = getFunnel(funnelId);
+  const [response] = await getAlphaClient(config).runFunnelReport(
+    buildFunnelReportRequest(
+      config.propertyId,
+      funnel,
+      periodToGa4DateRange(period),
+      breakdown,
+    ),
+  );
+
+  return transformFunnelReport(response, funnelId, funnel, period, breakdown);
 };
 
 export type { Ga4DateRange };

@@ -38,6 +38,8 @@ const addPaymentToDB = async ({
   gateway,
   appliedCoupon,
   couponCode,
+  analyticsClientId,
+  analyticsSessionId,
 }: AddPaymentToDBRequestPayloadProps): Promise<DatabaseQueryResponseType> => {
   try {
     const payment = await Payment.create({
@@ -51,6 +53,8 @@ const addPaymentToDB = async ({
       ...(gateway && { gateway }),
       ...(appliedCoupon && { appliedCoupon }),
       ...(couponCode && { couponCode }),
+      ...(analyticsClientId && { analyticsClientId }),
+      ...(analyticsSessionId && { analyticsSessionId }),
     });
     return { data: payment };
   } catch (error) {

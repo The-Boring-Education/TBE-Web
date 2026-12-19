@@ -1,4 +1,10 @@
 import { LockClosedIcon, ShieldCheckIcon } from '@heroicons/react/20/solid';
+import {
+  ANALYTICS_EVENTS,
+  type AnalyticsItem,
+  getAnalyticsClientIds,
+  trackEvent,
+} from '@tbe/analytics';
 import { getAccessToken } from '@tbe/auth';
 import { Button, Text } from '@tbe/components';
 import {
@@ -17,6 +23,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -112,6 +119,45 @@ const CheckoutPage = () => {
     return getProductConfig(productType).name;
   }, [productType]);
 
+  const checkoutItems = useMemo<AnalyticsItem[]>(
+    () =>
+      productId && quote
+        ? [
+            {
+              item_id: productId,
+              item_name: productLabel,
+              item_category: productType,
+              price: quote.finalAmount,
+              quantity: 1,
+            },
+          ]
+        : [],
+    [productId, productLabel, productType, quote],
+  );
+
+  const beginCheckoutTrackedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!quote || !productId) return;
+    const key = `${productType}:${productId}`;
+    if (beginCheckoutTrackedFor.current === key) return;
+    beginCheckoutTrackedFor.current = key;
+    trackEvent(ANALYTICS_EVENTS.BEGIN_CHECKOUT, {
+      currency: 'INR',
+      value: quote.finalAmount,
+      coupon: quote.couponCode,
+      items: checkoutItems,
+      source: 'checkout_page',
+    });
+  }, [quote, productId, productType, checkoutItems]);
+
+  const trackPaymentFailed = (errorMessage: string) =>
+    trackEvent(ANALYTICS_EVENTS.CHECKOUT_PAYMENT_FAILED, {
+      item_id: productId,
+      product_type: productType,
+      error_message: errorMessage,
+      source: 'checkout_page',
+    });
+
   const loginHref = `${routes.login}?redirect=${encodeURIComponent(
     typeof window !== 'undefined'
       ? window.location.pathname + window.location.search
@@ -188,6 +234,7 @@ const CheckoutPage = () => {
     setPayError(null);
     try {
       const token = getAccessToken();
+      const analyticsIds = await getAnalyticsClientIds();
       const res = await sendRequest({
         method: 'POST',
         url: routes.api.createOrder,
@@ -201,6 +248,7 @@ const CheckoutPage = () => {
           customerName: user.name,
           customerEmail: user.email,
           ...(quote?.couponCode ? { couponCode: quote.couponCode } : {}),
+          analytics: analyticsIds,
         },
       });
 
@@ -216,6 +264,17 @@ const CheckoutPage = () => {
             ? res.message
             : 'Failed to create order',
         );
+      }
+
+      if (quote) {
+        trackEvent(ANALYTICS_EVENTS.ADD_PAYMENT_INFO, {
+          currency: 'INR',
+          value: quote.finalAmount,
+          coupon: quote.couponCode,
+          payment_type: isFreeOrder ? 'coupon' : 'cashfree',
+          items: checkoutItems,
+          source: 'checkout_page',
+        });
       }
 
       const defaultNext = hasAccessRecords(productType)
@@ -243,6 +302,7 @@ const CheckoutPage = () => {
           void router.replace(paymentStatusAbsoluteUrl);
         },
         () => {
+          trackPaymentFailed('gateway_failure');
           setPayError('Payment failed. You can try again.');
           setIsPaying(false);
         },
@@ -253,7 +313,9 @@ const CheckoutPage = () => {
         paymentLink,
       );
     } catch (e) {
-      setPayError(e instanceof Error ? e.message : 'Something went wrong');
+      const message = e instanceof Error ? e.message : 'Something went wrong';
+      trackPaymentFailed(message);
+      setPayError(message);
       setIsPaying(false);
     }
   };

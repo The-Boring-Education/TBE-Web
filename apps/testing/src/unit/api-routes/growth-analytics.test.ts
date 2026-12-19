@@ -18,6 +18,7 @@ const {
   fetchMauAnalytics,
   fetchActivationAnalytics,
   fetchRetentionAnalytics,
+  fetchFunnelAnalytics,
   Ga4NotConfiguredError,
 } = vi.hoisted(() => {
   class Ga4NotConfiguredError extends Error {
@@ -31,6 +32,7 @@ const {
     fetchMauAnalytics: vi.fn(),
     fetchActivationAnalytics: vi.fn(),
     fetchRetentionAnalytics: vi.fn(),
+    fetchFunnelAnalytics: vi.fn(),
     Ga4NotConfiguredError,
   };
 });
@@ -39,6 +41,7 @@ vi.mock("@/lib/analytics/ga4Client", () => ({
   fetchMauAnalytics,
   fetchActivationAnalytics,
   fetchRetentionAnalytics,
+  fetchFunnelAnalytics,
   Ga4NotConfiguredError,
 }));
 
@@ -130,5 +133,71 @@ describe("Admin growth-analytics route", () => {
       status: false,
       message: expect.stringContaining("GA4 analytics is not configured"),
     });
+  });
+
+  it("lists funnel definitions without calling GA", async () => {
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      query: { type: "funnels" },
+    });
+
+    await growthAnalyticsHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const { data } = res._getJSONData();
+    expect(data.breakdowns).toEqual(["app_id", "source"]);
+    expect(data.funnels).toContainEqual(
+      expect.objectContaining({
+        id: "checkout",
+        steps: [
+          expect.objectContaining({ event: "begin_checkout" }),
+          expect.objectContaining({ event: "add_payment_info" }),
+          expect.objectContaining({ event: "purchase" }),
+        ],
+      }),
+    );
+    expect(fetchFunnelAnalytics).not.toHaveBeenCalled();
+  });
+
+  it("runs a funnel report with an optional breakdown", async () => {
+    fetchFunnelAnalytics.mockResolvedValue({ funnel: "checkout", steps: [] });
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      query: {
+        type: "funnel",
+        funnel: "checkout",
+        period: "90d",
+        breakdown: "app_id",
+      },
+    });
+
+    await growthAnalyticsHandler(req, res);
+
+    expect(fetchFunnelAnalytics).toHaveBeenCalledWith(
+      "checkout",
+      "90d",
+      "app_id",
+    );
+    expect(res._getStatusCode()).toBe(200);
+  });
+
+  it.each([
+    [{ type: "funnel" }, "Invalid funnel"],
+    [{ type: "funnel", funnel: "toString" }, "Invalid funnel"],
+    [
+      { type: "funnel", funnel: "checkout", breakdown: "email" },
+      "Invalid breakdown",
+    ],
+  ])("returns 400 for %j", async (query, message) => {
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      query,
+    });
+
+    await growthAnalyticsHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(400);
+    expect(res._getJSONData().message).toContain(message);
+    expect(fetchFunnelAnalytics).not.toHaveBeenCalled();
   });
 });
