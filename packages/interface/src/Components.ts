@@ -5,6 +5,7 @@ import type {
   FeaturedCoupon,
   LandingCoupon,
   LandingCourse,
+  LandingProject,
   LandingStat,
 } from "@tbe/types";
 import type {
@@ -16,6 +17,9 @@ import type {
   RefObject,
 } from "react";
 
+export interface LandingProjectsProps {
+  projects: LandingProject[];
+}
 export interface LandingStoryProps {
   id: "why" | "who" | "outcomes" | "testimonials" | "faq";
   landing: CourseLanding;

@@ -3,6 +3,7 @@ import {
   envConfig,
   isCourseTheme,
   isPaidCourse,
+  landingStepSnapshot,
   routes,
   validateCourseLanding,
 } from '@tbe/constants';
@@ -27,15 +28,7 @@ async function readCourse(path: string, preview?: string) {
 }
 
 export function landingSnapshot(raw: CourseRead): LandingCourse {
-  const chapters = (raw.chapters ?? []).map((step) => ({
-    _id: String(step._id),
-    name: step.name,
-    type: step.type ?? 'CHAPTER',
-    isOptional: step.isOptional ?? step.type === 'MINI_PROJECT',
-    ...(step.key && { key: step.key }),
-    ...(step.durationMinutes && { durationMinutes: step.durationMinutes }),
-    isFreePreview: step.isFreePreview === true,
-  }));
+  const chapters = (raw.chapters ?? []).map(landingStepSnapshot);
   const parsed = validateCourseLanding(raw.landing ?? {});
   return {
     _id: String(raw._id),

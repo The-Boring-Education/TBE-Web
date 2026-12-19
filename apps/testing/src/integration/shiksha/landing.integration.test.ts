@@ -77,6 +77,55 @@ afterAll(() => {
 const staticPage = () => staticLandingProps({ params: { courseSlug: "js" } });
 
 describe("Course ISR", () => {
+  it.each([true, false])(
+    "excludes every private mini project field (preview: %s)",
+    async (isFreePreview) => {
+      const project = {
+        _id: "project",
+        name: "Task board",
+        type: "MINI_PROJECT",
+        isOptional: false,
+        durationMinutes: 40,
+        isFreePreview,
+        content: "private brief",
+        requirements: ["private checklist"],
+        starterRepoUrl: "https://github.com/private/starter",
+        solutionUrl: "https://private.test/solution",
+        compiled: { tree: "private source" },
+        submission: { repoUrl: "private" },
+      };
+      server.use(
+        http.get("*/shiksha", () =>
+          HttpResponse.json({
+            status: true,
+            data: { ...paid, chapters: [project] },
+          }),
+        ),
+      );
+      const props = await staticPage();
+      expect(props).toMatchObject({
+        props: {
+          course: {
+            chapters: [
+              {
+                _id: "project",
+                name: "Task board",
+                type: "MINI_PROJECT",
+                isOptional: false,
+                durationMinutes: 40,
+                isFreePreview,
+              },
+            ],
+            access: { lockedStepIds: ["project"] },
+          },
+        },
+      });
+      expect(JSON.stringify(props)).not.toMatch(
+        /"content"|requirements|starterRepoUrl|solutionUrl|private|compiled|submission/,
+      );
+    },
+  );
+
   it("uses no credentials and publishes only safe step fields, even if the API over-returns", async () => {
     server.use(
       http.get("*/shiksha", ({ request }) => {

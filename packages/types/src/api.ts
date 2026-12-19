@@ -309,6 +309,14 @@ export interface LandingStep {
 
 export type LandingCoupon = FeaturedCoupon;
 
+export interface LandingProject {
+  _id: string;
+  title: string;
+  afterChapter: number;
+  durationMinutes?: number;
+  isOptional: boolean;
+}
+
 export interface LandingCourse extends Pick<
   CourseModel,
   "_id" | "slug" | "theme" | "landing" | "contentVersion"
