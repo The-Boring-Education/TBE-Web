@@ -7,7 +7,8 @@ Every name and shape that more than one slice uses is defined here, once. Slice 
 ## 1. Names
 
 ```ts
-type LearnerEmailKind = "COMPLETION_EMAIL" | "DAILY_NUDGE" | "COMMUNITY_INVITE";
+type LearnerEmailKind =
+  "COMPLETION_EMAIL" | "DAILY_NUDGE" | "COMMUNITY_INVITE" | "LIFECYCLE_EMAIL"; // added by Lifecycle Emails L1
 type LearnerEmailCadence = "TRIGGERED" | "SCHEDULED";
 type EmailPreferenceKey =
   "completionEmails" | "dailyNudges" | "communityInvites" | "leaderboardEmails";
@@ -21,6 +22,8 @@ type LearnerEmailSiteSetting =
 | `DAILY_NUDGE`                     | SCHEDULED | `dailyNudges`       | `dailyNudges`                  | S4         |
 | `COMMUNITY_INVITE`                | SCHEDULED | `communityInvites`  | `communityInvites`             | S5         |
 | Leaderboard emails (Period Close) | TRIGGERED | `leaderboardEmails` | none (unchanged)               | existing   |
+
+`LIFECYCLE_EMAIL` (Onboarding and Win-back Sequences) is specified in [Lifecycle Emails: contract additions](../lifecycle-emails/00-contracts.md). Its slice L1 adds its rows to the tables here when it's built.
 
 Site Setting labels and descriptions, shown on the Admin Site Settings page:
 

@@ -209,7 +209,7 @@ An email TBE sends on its own initiative to motivate a learner: celebrating prog
 _Avoid_: Engagement email (Engagement already names a Point Event class), marketing email, newsletter
 
 **Triggered Email** / **Scheduled Email**:
-A Triggered Email is caused by the learner's own achievement (Completion Emails, and leaderboard emails at **Period Close**). A Scheduled Email goes out on TBE's clock (Daily Nudge, Community Invite). A learner gets at most one Scheduled Email per IST day, and that limit never holds back a Triggered Email.
+A Triggered Email is caused by the learner's own achievement (Completion Emails, and leaderboard emails at **Period Close**). A Scheduled Email goes out on TBE's clock (Daily Nudge, Community Invite, Lifecycle Email). A learner gets at most one Scheduled Email per IST day, and that limit never holds back a Triggered Email.
 _Avoid_: Cron email, campaign, transactional email
 
 **Completion Email**:
@@ -232,8 +232,20 @@ _Avoid_: Newsletter, weekly digest
 TBE's record that a learner opened the community link from a Community Invite. TBE can't see WhatsApp membership, so the click stands in for joining.
 _Avoid_: Community member (TBE doesn't know membership)
 
+**Lifecycle Email**:
+The 19:00 IST Scheduled Email sent on Day 1, 7, 14 and 30 of either the **Onboarding Sequence** or the **Win-back Sequence**. Each step goes out only on its exact IST day and is never sent later to make up for a missed day. Learners see it as "start and come-back emails".
+_Avoid_: Drip campaign, reactivation email, re-engagement email (Engagement names a Point Event class)
+
+**Onboarding Sequence**:
+The Lifecycle Emails counted from the IST day a learner signed up, sent only while they have never done a Learning Action. They help the learner pick a first course or interview sheet, and stop the day they first learn.
+_Avoid_: Welcome series (the welcome email is an account email), onboarding flow (that's in-app)
+
+**Win-back Sequence**:
+The Lifecycle Emails counted from the last IST day a learner did a Learning Action. They bring the learner back to their **Next Step**, or to something new if they have none, and stop the day they learn again. If they stop again, the sequence starts over from the new last day. On Day 1 and Day 7, learners with a Next Step get the **Daily Nudge** instead.
+_Avoid_: Reactivation, dormant-user campaign
+
 **Email Preference**:
-A learner's on/off switch for one kind of Learner Email: Completion Emails, Daily Nudges, Community Invites or leaderboard emails. Each is on by default and can be changed from the profile or from the one-click unsubscribe link in each email; that link can also turn every kind off at once.
+A learner's on/off switch for one kind of Learner Email: Completion Emails, Daily Nudges, Community Invites, Lifecycle Emails or leaderboard emails. Each is on by default and can be changed from the profile or from the one-click unsubscribe link in each email; that link can also turn every kind off at once.
 _Avoid_: Subscription (that's a paid plan), opt-in, notification settings
 
 ## Relationships
@@ -249,6 +261,7 @@ _Avoid_: Subscription (that's a paid plan), opt-in, notification settings
 - **Site Search** returns **Search Entries**; a Search Entry for a chapter or question points at exactly one piece of content that contains it.
 - Every **Learner Email** is either a **Triggered Email** or a **Scheduled Email**, and a learner has exactly one **Email Preference** per kind. Each kind except leaderboard emails is also switched on or off for everyone by its own **Site Setting**.
 - A learner gets at most one **Completion Email** per course or interview sheet, at most 4 **Community Invites** in total, and at most one **Scheduled Email** per IST day.
+- A learner who has never learned can only be in the **Onboarding Sequence**, and one who has learned can only be in the **Win-back Sequence**. Each sequence sends at most four **Lifecycle Emails** per signup or per lapse.
 
 ## Example dialogue
 

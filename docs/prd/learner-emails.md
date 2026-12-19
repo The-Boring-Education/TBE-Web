@@ -232,7 +232,7 @@ interface LearnerEmailDefinition<Context> {
 
 - A List-Unsubscribe / List-Unsubscribe-Post email header. Our email service (Chitthi) currently accepts only from/to/subject/HTML; this follows once it supports custom headers.
 - Open or click tracking, except the Community Join click.
-- Winning back dormant learners (reactivation). The unused reactivation template stays unused, and this would be its own Email Kind.
+- Winning back dormant learners (reactivation). It's planned as its own kind, the Lifecycle Email, in [PRD: Lifecycle Emails](./lifecycle-emails.md). The unused reactivation template stays unused.
 - Halfway or percentage milestones, and Completion Emails for projects and DSA topics. There's no server-side completion signal for those yet.
 - A weekly digest of new content or Champions.
 - Moving welcome, enrollment, payment or leaderboard emails onto the Delivery Ledger.
