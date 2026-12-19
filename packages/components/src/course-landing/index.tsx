@@ -488,6 +488,7 @@ export function LandingActions({
 
 export function LandingCurriculum({
   course,
+  linkComponent: StepLink = "a",
   stepHref,
 }: LandingCurriculumProps) {
   const { chapters, access } = course;
@@ -512,7 +513,7 @@ export function LandingCurriculum({
           const Icon = step.type === "MINI_PROJECT" ? FolderCode : BookOpen;
           return (
             <li key={step._id}>
-              <a
+              <StepLink
                 href={stepHref(step._id)}
                 className="flex flex-wrap items-center gap-3 py-4 hover:underline"
               >
@@ -537,7 +538,7 @@ export function LandingCurriculum({
                 {step.isCompleted && (
                   <CircleCheck size={18} aria-label="Completed" />
                 )}
-              </a>
+              </StepLink>
             </li>
           );
         })}
