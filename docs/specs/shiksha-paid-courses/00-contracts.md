@@ -163,27 +163,28 @@ getCourseProgress(course, userCourse): {
 
 ## 7. Step Content
 
-Introduced in C7 and extended in C8. Compiling lives in `@tbe/utils` and rendering in `@tbe/components`, so Admin preview and Platform share them.
+Introduced in C7 and extended in C8. Compiling lives in the API (`apps/api/src/lib/services/shiksha/stepContent.ts`); rendering lives in `@tbe/components` (`StepContent`, also exported at `@tbe/components/step-content` for Admin), so Admin preview and Platform render the same way.
 
 ```ts
 type CompiledStep =
-  | { format: "MARKDOWN"; markdown: string } // rendered by today's markdown-it renderer
-  | { format: "MDX"; compiledSource: string }; // next-mdx-remote serialize output
+  | { format: "MARKDOWN"; markdown: string } // rendered by today's Markdown renderers, unchanged
+  | { format: "MDX"; tree: StepContentTree }; // a JSON (hast) tree; nothing in it executes
 
-type CompileResult =
+type StepCompileResult =
   | { ok: true; compiled: CompiledStep }
   | { ok: false; error: { message: string; line?: number; column?: number } };
 
-compileStepContent(content: string, format: StepContentFormat): Promise<CompileResult>;
-<StepContent compiled={CompiledStep} />
+compileStepContent(content: string, format: StepContentFormat): StepCompileResult; // synchronous, cached by content
+<StepContent compiled={Extract<CompiledStep, { format: "MDX" }>} theme? />
 ```
 
-- MDX is compiled with `next-mdx-remote`, with JavaScript expressions blocked (`blockJS: true`, `blockDangerousJS: true`). There's no `import` or `export`. An unknown JSX component is a compile error, not a blank.
+- **No code ever runs.** MDX is parsed with `remark-mdx` (+ GFM), checked against the allowlist, and turned into a hast tree that's rendered with `hast-util-to-jsx-runtime` and a fixed component map. This replaces the planned `next-mdx-remote`: its runtime evaluates compiled code with `new Function()`, which Platform's production CSP (no `'unsafe-eval'`) blocks, and it would only have stripped JavaScript rather than refused it.
+- Refused with a line and column: `import`/`export`, `{…}` expressions, fragments, unknown components (including raw HTML tags such as `<script>`), spread props, `on*` props, expression-valued props, unknown props, invalid prop values, and components written inside a sentence (every component is block-level; a one-line component on its own is fine). `javascript:`/`data:` link targets and non-https images are dropped.
 - Allowlisted components and their props:
 
 | Component      | Props                                                                                                                                                  | Slice |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
-| `<Video>`      | `provider="youtube"`, `id="…"`, `title="…"`, `start="90"` (seconds)                                                                                    | C7    |
+| `<Video>`      | `provider="youtube"`, `id="…"`, `title="…"`, `start="90"` (seconds). Embedded from `youtube-nocookie.com` (allowed in Platform's `frame-src`)          | C7    |
 | `<Callout>`    | `type="INFO" \| "TIP" \| "WARNING" \| "DANGER"`, `title="…"`, Markdown children                                                                        | C7    |
 | `<CodeTabs>`   | children: fenced code blocks, each with a `title="..."` meta                                                                                           | C7    |
 | `<Checklist>`  | children: one Markdown list (display only; nothing is stored)                                                                                          | C7    |
@@ -192,10 +193,10 @@ compileStepContent(content: string, format: StepContentFormat): Promise<CompileR
 | `<Quiz>`       | children: 1–10 `<Question text="…" answer="2" explanation="…">` (`answer` is 1-based), each with 2–6 `<Option>…</Option>`                              | C8    |
 | `<Playground>` | `template="vanilla" \| "vanilla-ts" \| "react" \| "react-ts" \| "static"`; children: fenced code blocks with a `file=/App.js` meta (optional `active`) | C8    |
 
-**Every prop is a string literal, and structure is expressed with child elements.** `blockJS` strips expression attributes (`questions={[...]}`) along with all other JavaScript, so components parse and validate their string props (for example, `answer` must be a number within the options) and fail the compile on bad input. Admin can't save it.
+**Every prop is a string literal, and structure is expressed with child elements.** Expression props (`questions={[...]}`) are refused like all other JavaScript, so components parse and validate their string props (for example, `answer` must be a number within the options) and fail the compile on bad input. Admin can't save it.
 
 - `<Video>` hides its provider behind one component, so moving to a signed-URL provider later needs no content change.
-- Content is compiled on the server for the learn page and on save in Admin. A save with `ok: false` is refused with `400` and the error.
+- Course reads attach `compiled` to every MDX step the viewer can open (Locked Steps have no content, so nothing is compiled). Step create, update and bulk routes compile MDX and refuse a failure with `400`, `message: "Line N: …"` and `error: { message, line, column }`. `POST /api/v1/admin/shiksha/compile` returns the `StepCompileResult` for Admin's live preview.
 
 ## 8. Coupons
 

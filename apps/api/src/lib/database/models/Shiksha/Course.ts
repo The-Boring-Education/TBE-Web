@@ -49,6 +49,12 @@ const chapterSchema = new Schema<CourseChapterModel>(
       type: Number,
       min: [1, "Duration must be at least 1 minute"],
     },
+    // Chapters written before MDX have no value and are MARKDOWN.
+    contentFormat: {
+      type: String,
+      enum: ["MARKDOWN", "MDX"],
+      default: "MARKDOWN",
+    },
   },
   { timestamps: true, _id: true },
 );

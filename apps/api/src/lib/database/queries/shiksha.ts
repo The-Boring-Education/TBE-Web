@@ -286,6 +286,7 @@ const updateCourseChapterInDB = async (
     isOptional,
     isFreePreview,
     durationMinutes,
+    contentFormat,
   }: UpdateChapterInCourseRequestProps,
 ) => {
   try {
@@ -297,6 +298,8 @@ const updateCourseChapterInDB = async (
     if (isOptional !== undefined) updates["chapters.$.isOptional"] = isOptional;
     if (isFreePreview !== undefined)
       updates["chapters.$.isFreePreview"] = Boolean(isFreePreview);
+    if (contentFormat !== undefined)
+      updates["chapters.$.contentFormat"] = contentFormat;
     const unsets: Record<string, ""> = {};
     if (durationMinutes === null) unsets["chapters.$.durationMinutes"] = "";
     else if (durationMinutes !== undefined)

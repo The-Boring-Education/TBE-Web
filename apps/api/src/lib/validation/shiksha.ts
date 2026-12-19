@@ -1,5 +1,8 @@
 import { getCoursePricingError } from "@tbe/constants";
 
+import type { StepCompileError, StepContentFormat } from "@/lib/interfaces";
+import { compileStepContent } from "@/lib/services/shiksha/stepContent";
+
 /**
  * Field checks for Shiksha course and step writes. Each returns a message for
  * a 400 response, or null when the input is valid.
@@ -23,3 +26,25 @@ export const stepDurationError = (value: unknown): string | null =>
   (typeof value === "number" && Number.isInteger(value) && value >= 1)
     ? null
     : "Duration must be a whole number of minutes (1 or more)";
+
+const STEP_CONTENT_FORMATS: StepContentFormat[] = ["MARKDOWN", "MDX"];
+
+/**
+ * What a step's content will be after a write, checked before saving: the
+ * format must be known and MDX must compile, so broken MDX never reaches learners.
+ */
+export const stepContentError = (
+  content: unknown,
+  format: unknown = "MARKDOWN",
+): StepCompileError | null => {
+  if (!STEP_CONTENT_FORMATS.includes(format as StepContentFormat)) {
+    return { message: "contentFormat must be MARKDOWN or MDX" };
+  }
+  if (format !== "MDX" || typeof content !== "string") return null;
+  const result = compileStepContent(content, "MDX");
+  return result.ok ? null : result.error;
+};
+
+/** "Line 4: Unknown component <Quizz>…" for a 400 message. */
+export const describeStepContentError = (error: StepCompileError): string =>
+  error.line ? `Line ${error.line}: ${error.message}` : error.message;

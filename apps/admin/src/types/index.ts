@@ -565,6 +565,18 @@ export interface AdminUserUpdateData {
   isActive?: boolean;
 }
 
+export type StepContentFormat = "MARKDOWN" | "MDX";
+
+/** What the API's step compile returns (see docs/specs/shiksha-paid-courses/00-contracts.md §7). */
+export type StepCompileResult =
+  | {
+      ok: true;
+      compiled:
+        | { format: "MARKDOWN"; markdown: string }
+        | { format: "MDX"; tree: { type: "root"; children: unknown[] } };
+    }
+  | { ok: false; error: { message: string; line?: number; column?: number } };
+
 export interface CourseChapter {
   _id?: string;
   key: string;
@@ -573,6 +585,7 @@ export interface CourseChapter {
   isOptional?: boolean;
   isFreePreview?: boolean;
   durationMinutes?: number;
+  contentFormat?: StepContentFormat;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -629,4 +642,5 @@ export interface ChapterFormData {
   isFreePreview?: boolean;
   /** Whole minutes; null clears it. */
   durationMinutes?: number | null;
+  contentFormat?: StepContentFormat;
 }

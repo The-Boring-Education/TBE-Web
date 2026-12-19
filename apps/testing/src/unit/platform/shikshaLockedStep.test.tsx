@@ -10,8 +10,9 @@ import CourseLearnRoute from "../../../../platform/src/pages/shiksha/[courseSlug
  * the step's content is never rendered. Free Preview steps render normally.
  */
 
-const { routerState } = vi.hoisted(() => ({
+const { routerState, mocks } = vi.hoisted(() => ({
   routerState: { query: {} as Record<string, string> },
+  mocks: { captureException: vi.fn() },
 }));
 
 vi.mock("next/router", () => ({
@@ -25,16 +26,20 @@ vi.mock("next/router", () => ({
 
 vi.mock("@/components/InterviewSheetMDXRenderer", () => ({
   InterviewSheetMDXRenderer: ({ mdxSource }: { mdxSource: string }) => (
-    <div data-testid="step-content">{mdxSource}</div>
+    <div data-testid="markdown-content">{mdxSource}</div>
   ),
 }));
 
 vi.mock("@tbe/components", async () => {
   const { default: LockedStepCard } =
     await import("../../../../../packages/components/src/common/Learning/LockedStepCard");
+  const { StepContent, StepContentUnavailable } =
+    await import("../../../../../packages/components/src/stepContent");
   const Pass = ({ children }: PropsWithChildren) => <>{children}</>;
   return {
     LockedStepCard,
+    StepContent,
+    StepContentUnavailable,
     ActionBanner: () => null,
     CertificateBanner: () => null,
     ContentFeedbackWidget: () => null,
@@ -104,7 +109,7 @@ vi.mock("@tbe/utils", async () => {
     await import("../../../../../packages/utils/src/shiksha");
   return {
     isPaidCourse,
-    captureException: vi.fn(),
+    captureException: mocks.captureException,
     formatDate: () => ({ date: "1 Jan 2026" }),
     getCoursePageProps: vi.fn(),
     sendRequest: vi.fn(),
@@ -174,14 +179,14 @@ describe("Shiksha learn page on a Paid Course without Full Access", () => {
       `/shiksha/react-basics/learn?chapterId=${LOCKED_ID}`,
     );
 
-    expect(screen.queryByTestId("step-content")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("markdown-content")).not.toBeInTheDocument();
     expect(screen.queryByText("Mark As Completed")).not.toBeInTheDocument();
   });
 
   it("renders a Free Preview step's content, and marks the sidebar", () => {
     renderLearnPage();
 
-    expect(screen.getByTestId("step-content")).toHaveTextContent(
+    expect(screen.getByTestId("markdown-content")).toHaveTextContent(
       "Preview body",
     );
     expect(
@@ -199,7 +204,81 @@ describe("Shiksha learn page on a Paid Course without Full Access", () => {
     expect(
       screen.getByRole("region", { name: "Locked chapter" }),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("step-content")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("markdown-content")).not.toBeInTheDocument();
+  });
+});
+
+describe("Shiksha learn page with MDX steps (C7 test 9)", () => {
+  const mdxCourseProps = (compiled: unknown) => {
+    const props = paidCourseProps();
+    props.course.access = {
+      ...props.course.access,
+      hasFullAccess: true,
+      lockedStepIds: [],
+    };
+    props.course.chapters = [
+      { ...props.course.chapters[0]!, contentFormat: "MDX", compiled } as never,
+    ];
+    return props;
+  };
+
+  beforeEach(() => {
+    routerState.query = { courseSlug: "react-basics", chapterId: PREVIEW_ID };
+    mocks.captureException.mockClear();
+  });
+
+  it("renders a compiled MDX step with the shared renderer, not the Markdown one", () => {
+    render(
+      <CourseLearnRoute
+        {...(mdxCourseProps({
+          ok: true,
+          compiled: {
+            format: "MDX",
+            tree: {
+              type: "root",
+              children: [
+                {
+                  type: "element",
+                  tagName: "Callout",
+                  properties: { type: "TIP", title: "Pro tip" },
+                  children: [{ type: "text", value: "Use hooks." }],
+                },
+              ],
+            },
+          },
+        }) as never)}
+      />,
+    );
+
+    expect(screen.getByRole("note", { name: "Pro tip" })).toHaveTextContent(
+      "Use hooks.",
+    );
+    expect(screen.getByTestId("step-content")).toBeInTheDocument();
+    expect(screen.queryByTestId("markdown-content")).not.toBeInTheDocument();
+  });
+
+  it("shows the fallback card, not an error page, when a stored step doesn't compile, and reports it once", () => {
+    render(
+      <CourseLearnRoute
+        {...(mdxCourseProps({
+          ok: false,
+          error: { message: "Unknown component <Quizz>", line: 5 },
+        }) as never)}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This step couldn't be displayed",
+    );
+    // The rest of the page keeps working: title and chapter list still render.
+    expect(screen.getByRole("heading", { name: "Intro" })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("list", { name: "Chapters" }).length,
+    ).toBeGreaterThan(0);
+    expect(mocks.captureException).toHaveBeenCalledTimes(1);
+    expect(mocks.captureException.mock.calls[0]![1]).toMatchObject({
+      extra: { courseId: "course-1", stepId: PREVIEW_ID },
+    });
   });
 
   it("drops the Preview badge once the learner has Full Access", () => {

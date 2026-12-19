@@ -1,6 +1,7 @@
 import { routes } from "@tbe/constants";
 import { useGamificationFeedback } from "@tbe/gamification";
-import { sendRequest } from "@tbe/utils";
+import type { StepCompileResult } from "@tbe/interface";
+import { captureException, sendRequest } from "@tbe/utils";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiBookOpen,
@@ -15,6 +16,8 @@ import {
 
 import LockedStepCard from "../common/Learning/LockedStepCard";
 import MDXRenderer from "../common/MDXRenderer";
+import StepContent from "../stepContent/StepContent";
+import StepContentUnavailable from "../stepContent/StepContentUnavailable";
 import { LearnButton } from "./LearnButton";
 import { PersonalizationLoader } from "./PersonalizationLoader";
 import { getQuizLogo } from "./QuizCatalogSpace";
@@ -25,6 +28,8 @@ export interface CourseChapter {
   name: string;
   content: string;
   isCompleted?: boolean;
+  contentFormat?: "MARKDOWN" | "MDX";
+  compiled?: StepCompileResult;
   isFreePreview?: boolean;
 }
 
@@ -203,6 +208,22 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
   const isActiveChapterLocked = Boolean(
     activeChapter && lockedStepIds.has(activeChapter._id.toString()),
   );
+
+  // MDX steps arrive compiled by the API; Markdown steps keep the existing renderer.
+  const activeCompiled =
+    activeChapter?.contentFormat === "MDX" ? activeChapter.compiled : undefined;
+
+  useEffect(() => {
+    if (!activeCompiled || activeCompiled.ok) return;
+    captureException(new Error("Stored Shiksha step failed to compile"), {
+      tags: { section: "shiksha", flow: "step_content" },
+      extra: {
+        courseId: course?._id,
+        stepId: activeChapter?._id,
+        error: "error" in activeCompiled ? activeCompiled.error : undefined,
+      },
+    });
+  }, [activeChapter?._id, activeCompiled, course?._id]);
 
   const completedCount = useMemo(() => {
     return chapters.filter((c) => c.isCompleted).length;
@@ -561,6 +582,15 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
                 nextHref={`/shiksha/${courseSlug}/learn?chapterId=${activeChapter?._id}`}
                 theme={isDarkMode ? "dark" : "light"}
               />
+            ) : activeCompiled ? (
+              activeCompiled.ok && activeCompiled.compiled.format === "MDX" ? (
+                <StepContent
+                  compiled={activeCompiled.compiled}
+                  theme={isDarkMode ? "dark" : "light"}
+                />
+              ) : (
+                <StepContentUnavailable />
+              )
             ) : cleanContent ? (
               <MDXRenderer
                 mdxSource={cleanContent}

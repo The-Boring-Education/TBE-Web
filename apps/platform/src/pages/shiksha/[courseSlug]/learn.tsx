@@ -15,6 +15,8 @@ import {
   SheetHeroContainer,
   SheetTitle,
   SheetTrigger,
+  StepContent,
+  StepContentUnavailable,
   Text,
   useTrackEnrollment,
 } from '@tbe/components';
@@ -149,6 +151,27 @@ const CourseLearnPage = ({
   const currentChapter = chapters.find(
     (c) => c._id.toString() === currentChapterIdState,
   );
+
+  // MDX steps arrive compiled by the API; Markdown steps keep today's renderer.
+  const currentCompiled =
+    currentChapter?.contentFormat === 'MDX'
+      ? currentChapter.compiled
+      : undefined;
+  const reportedCompileFailures = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!currentCompiled || currentCompiled.ok) return;
+    if (reportedCompileFailures.current.has(currentChapterIdState)) return;
+    reportedCompileFailures.current.add(currentChapterIdState);
+    captureException(new Error('Stored Shiksha step failed to compile'), {
+      tags: { section: 'shiksha', flow: 'step_content' },
+      extra: {
+        courseId: course?._id,
+        stepId: currentChapterIdState,
+        error: 'error' in currentCompiled ? currentCompiled.error : undefined,
+      },
+    });
+  }, [course?._id, currentChapterIdState, currentCompiled]);
 
   // Pending and failed state belong to the chapter being saved, so an in-flight
   // save on one chapter never disables the control on another.
@@ -715,10 +738,19 @@ const CourseLearnPage = ({
                     )}
 
                     <div className='w-full'>
-                      <InterviewSheetMDXRenderer
-                        mdxSource={displayContent}
-                        theme='light'
-                      />
+                      {currentCompiled ? (
+                        currentCompiled.ok &&
+                        currentCompiled.compiled.format === 'MDX' ? (
+                          <StepContent compiled={currentCompiled.compiled} />
+                        ) : (
+                          <StepContentUnavailable />
+                        )
+                      ) : (
+                        <InterviewSheetMDXRenderer
+                          mdxSource={displayContent}
+                          theme='light'
+                        />
+                      )}
                     </div>
 
                     <div className='mt-5 pt-4 border-t border-border/80 w-full flex flex-wrap items-center gap-3'>

@@ -171,6 +171,8 @@ describe("Platform Content Security Policy & Security Headers", () => {
 
     expect(frameSrcValues).toContain("'self'");
     expect(frameSrcValues).toContain("https://www.youtube.com");
+    // Shiksha MDX steps embed videos privacy-enhanced (<Video> in Step Content).
+    expect(frameSrcValues).toContain("https://www.youtube-nocookie.com");
     expect(frameSrcValues).toContain("https://sdk.cashfree.com");
     expect(frameSrcValues).toContain("https://*.cashfree.com");
   });

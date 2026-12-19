@@ -5,6 +5,8 @@ import type {
   ChapterFormData,
   Course,
   CourseFormData,
+  StepCompileResult,
+  StepContentFormat,
   UserCourse,
 } from "@/types";
 
@@ -229,4 +231,16 @@ export const useDeleteChapter = () => {
       });
     },
   });
+};
+
+/** Compiles a step exactly as learners will receive it, for Admin's live preview. */
+export const compileStepPreview = async (
+  content: string,
+  format: StepContentFormat,
+): Promise<StepCompileResult> => {
+  const response = await api.post("/admin/shiksha/compile", {
+    content,
+    format,
+  });
+  return response.data?.data as StepCompileResult;
 };
