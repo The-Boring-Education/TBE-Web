@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockValidateCouponForProductFromDB = vi.fn();
 
 vi.mock("../../../../api/src/lib/constants", () => ({
+  COURSE_STATUS_PUBLISHED: "PUBLISHED",
   apiStatusCodes: {
     OKAY: 200,
     BAD_REQUEST: 400,
@@ -14,7 +15,9 @@ vi.mock("../../../../api/src/lib/constants", () => ({
 }));
 
 vi.mock("../../../../api/src/lib/database", () => ({
-  getACourseFromDBById: async () => ({ data: { price: 999 } }),
+  getACourseFromDBById: async () => ({
+    data: { price: 999, status: "PUBLISHED" },
+  }),
   validateCouponForProductFromDB: (...args: any[]) =>
     mockValidateCouponForProductFromDB(...args),
 }));
