@@ -50,6 +50,7 @@ const DATABASE_MODELS = {
   CONTRIBUTION: "Contribution",
   SITE_SETTING: "SiteSetting",
   SUCCESS_STORY: "SuccessStory",
+  LEARNER_EMAIL_DELIVERY: "LearnerEmailDelivery",
 };
 
 export {

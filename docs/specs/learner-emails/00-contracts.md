@@ -208,7 +208,7 @@ interface LearnerEmailLinks {
 interface LearnerEmailContext {
   COMPLETION_EMAIL: {
     item: {
-      type: "COURSE" | "INTERVIEW_SHEET";
+      type: "COURSE" | "INTERVIEW_SHEET"; // S1 ships "COURSE" only; S2 widens the type
       id: string;
       name: string;
       slug: string;

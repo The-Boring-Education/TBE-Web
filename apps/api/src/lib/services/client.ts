@@ -84,8 +84,8 @@ class EmailClient {
       };
     } catch (error: any) {
       const duration = Date.now() - startTime;
-
-      // Enhanced error logging
+      const timedOut =
+        error.code === "ECONNABORTED" || error.code === "ETIMEDOUT";
       emailLogger.logError(
         currentRequestId,
         emailData.to_email,
@@ -98,7 +98,7 @@ class EmailClient {
           responseData: error.response?.data,
           subject: emailData.subject,
           apiUrl: this.apiUrl,
-          isTimeout: error.code === "ECONNABORTED",
+          isTimeout: timedOut,
           isNetworkError: !error.response,
         },
       );
@@ -110,6 +110,7 @@ class EmailClient {
           error.message ||
           "Failed to send email",
         requestId: currentRequestId,
+        ...(timedOut ? { timedOut: true } : {}),
       };
     }
   }
