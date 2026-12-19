@@ -175,6 +175,14 @@ export default defineConfig({
       // Admin's own `@/` folders, so Admin pages and components can be unit-tested.
       // (Admin's `@/lib/utils` collides with the API alias above; mock `cn` in those tests.)
       "@/components/ui": path.resolve(__dirname, "../admin/src/components/ui"),
+      "@/components/ProductMultiSelect": path.resolve(
+        __dirname,
+        "../admin/src/components/ProductMultiSelect.tsx",
+      ),
+      "@/components/tables": path.resolve(
+        __dirname,
+        "../admin/src/components/tables",
+      ),
       "@/components/courses": path.resolve(
         __dirname,
         "../admin/src/components/courses",

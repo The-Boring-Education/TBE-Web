@@ -316,3 +316,10 @@ const UserPointsActionType = [
 ] as const;
 
 export type UserPointsActionType = (typeof UserPointsActionType)[number];
+export type CouponDiscountType = "PERCENT" | "FLAT";
+
+export interface CouponDiscount {
+  discountType?: CouponDiscountType;
+  discountAmount?: number;
+  discountPercentage?: number;
+}

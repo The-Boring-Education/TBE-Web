@@ -1,14 +1,30 @@
-import { describe, it, expect } from "vitest";
+import { priceAfterCoupon } from "@tbe/constants";
+import type { CouponModel, InterviewSheetModel } from "@tbe/interface";
 import {
   calculatePriceBreakdown,
-  getDiscountDisplayInfo,
-  validateCouponForSheet,
   formatPrice,
+  getDiscountDisplayInfo,
   getSavingsPercentage,
+  validateCouponForSheet,
 } from "@tbe/utils/discount";
-import type { InterviewSheetModel, CouponModel } from "@tbe/interface";
+import { describe, expect, it } from "vitest";
 
 describe("Discount Utilities", () => {
+  it("subtracts whole rupees and floors at zero", () => {
+    const coupon = { discountType: "FLAT", discountAmount: 100 } as const;
+    expect(priceAfterCoupon(199, coupon)).toBe(99);
+    expect(priceAfterCoupon(80, coupon)).toBe(0);
+  });
+
+  it("rounds the final rupee price for explicit and legacy percentage coupons", () => {
+    expect(
+      priceAfterCoupon(199, {
+        discountType: "PERCENT",
+        discountPercentage: 50,
+      }),
+    ).toBe(100);
+    expect(priceAfterCoupon(499, { discountPercentage: 20 })).toBe(399);
+  });
   const createMockSheet = (
     overrides: Partial<InterviewSheetModel> = {},
   ): InterviewSheetModel =>
@@ -36,6 +52,22 @@ describe("Discount Utilities", () => {
     }) as CouponModel;
 
   describe("calculatePriceBreakdown", () => {
+    it("applies the flat coupon after the sheet discount", () => {
+      const coupon = createMockCoupon({
+        discountType: "FLAT",
+        discountAmount: 100,
+        minimumAmount: 900,
+      });
+      expect(
+        calculatePriceBreakdown(createMockSheet(), coupon).finalPrice,
+      ).toBe(800);
+      expect(
+        calculatePriceBreakdown(createMockSheet(), {
+          ...coupon,
+          minimumAmount: 901,
+        } as CouponModel).finalPrice,
+      ).toBe(900);
+    });
     it("should calculate price breakdown without coupon", () => {
       const sheet = createMockSheet({ price: 1000, discountPercentage: 20 });
 
