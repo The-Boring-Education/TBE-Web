@@ -21,6 +21,7 @@ export interface BaseUser {
   updatedAt?: string;
   contactNo?: string;
   isOnboarded?: boolean;
+  referralCode?: string;
   occupation?: string;
   purpose?: string[];
   userName?: string;
