@@ -65,7 +65,9 @@ const CheckoutPage = () => {
       ? router.query.productId
       : undefined;
   const coupon =
-    typeof router.query.coupon === 'string' ? router.query.coupon : undefined;
+    typeof router.query.coupon === 'string'
+      ? router.query.coupon.trim().toUpperCase() || undefined
+      : undefined;
   const nextPath =
     typeof router.query.next === 'string' ? router.query.next : undefined;
 
@@ -208,10 +210,8 @@ const CheckoutPage = () => {
 
   useEffect(() => {
     if (!router.isReady) return;
-    const c =
-      typeof router.query.coupon === 'string' ? router.query.coupon : '';
-    setCouponDraft(c);
-  }, [router.isReady, router.query.coupon]);
+    setCouponDraft(coupon ?? '');
+  }, [router.isReady, coupon]);
 
   const handleApplyCoupon = () => {
     const trimmed = couponDraft.trim();
@@ -231,7 +231,8 @@ const CheckoutPage = () => {
 
   const gatewayReady = quote?.finalAmount === 0 || isCashfreeLoaded;
   const handlePay = async () => {
-    if (!user?.id || !productType || !productId || !gatewayReady) return;
+    if (!user?.id || !productType || !productId || !gatewayReady || isQuoting)
+      return;
     setIsPaying(true);
     setPayError(null);
     try {

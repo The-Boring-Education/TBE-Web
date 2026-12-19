@@ -14,6 +14,7 @@ vi.mock("../../../../api/src/lib/constants", () => ({
 }));
 
 vi.mock("../../../../api/src/lib/database", () => ({
+  getACourseFromDBById: async () => ({ data: { price: 999 } }),
   validateCouponForProductFromDB: (...args: any[]) =>
     mockValidateCouponForProductFromDB(...args),
 }));
@@ -136,6 +137,8 @@ describe("Coupon Validate API Route", () => {
     expect(data.message).toBe("Coupon validated successfully");
     expect(data.data.code).toBe("SAVE20");
     expect(data.data.discountPercentage).toBe(20);
+    expect(data.data.discountType).toBe("PERCENT");
+    expect(data.data.finalAmount).toBe(799);
     expect(data.data.isValid).toBe(true);
 
     // Verify sensitive fields are NOT leaked (sanitized in Phase 1.4)
@@ -147,7 +150,7 @@ describe("Coupon Validate API Route", () => {
     expect(data.data.createdBy).toBeUndefined();
   });
 
-  it("should only return safe fields: code, discountPercentage, description, minimumAmount, expiryDate, isValid", async () => {
+  it("only returns safe coupon and pricing fields", async () => {
     mockValidateCouponForProductFromDB.mockResolvedValue({
       data: mockCoupon,
     });
@@ -168,6 +171,8 @@ describe("Coupon Validate API Route", () => {
     expect(keys.sort()).toEqual(
       [
         "code",
+        "discountType",
+        "finalAmount",
         "discountPercentage",
         "description",
         "minimumAmount",
@@ -175,6 +180,38 @@ describe("Coupon Validate API Route", () => {
         "isValid",
       ].sort(),
     );
+  });
+
+  it("prices flat coupons against the server price and checks the minimum", async () => {
+    const validate = async (minimumAmount: number) => {
+      mockValidateCouponForProductFromDB.mockResolvedValue({
+        data: {
+          ...mockCoupon,
+          discountType: "FLAT",
+          discountAmount: 100,
+          minimumAmount,
+        },
+      });
+      const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+        method: "POST",
+        body: {
+          code: "SAVE20",
+          productType: "SHIKSHA",
+          productId: "prod_456",
+          price: 100,
+        },
+      });
+      await handler(req, res);
+      return res;
+    };
+    const quote = (await validate(999))._getJSONData().data;
+    expect(quote).toMatchObject({
+      discountType: "FLAT",
+      discountAmount: 100,
+      finalAmount: 899,
+    });
+    expect(quote).not.toHaveProperty("discountPercentage");
+    expect((await validate(1000))._getStatusCode()).toBe(400);
   });
 
   it("should pass all parameters to DB query including userId", async () => {

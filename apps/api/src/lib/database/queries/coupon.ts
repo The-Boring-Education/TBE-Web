@@ -1,4 +1,5 @@
-import { isSellablePlan } from "@tbe/constants";
+import { couponDiscountFields, isSellablePlan } from "@tbe/constants";
+import type { CouponDiscount } from "@tbe/types";
 
 import type { DatabaseQueryResponseType } from "@/lib/interfaces";
 import { logger } from "@/lib/utils/logger";
@@ -131,18 +132,19 @@ const getAllCouponsFromDB = async (): Promise<DatabaseQueryResponseType> => {
   }
 };
 
-const createCouponFromDB = async (couponData: {
-  code: string;
-  discountPercentage: number;
-  description: string;
-  isActive: boolean;
-  expiryDate: Date;
-  maxUsage?: number;
-  minimumAmount: number;
-  applicableProducts?: string[];
-  showOnPricingBanner?: boolean;
-  createdBy: string;
-}): Promise<DatabaseQueryResponseType> => {
+const createCouponFromDB = async (
+  couponData: CouponDiscount & {
+    code: string;
+    description: string;
+    isActive: boolean;
+    expiryDate: Date;
+    maxUsage?: number;
+    minimumAmount: number;
+    applicableProducts?: string[];
+    showOnPricingBanner?: boolean;
+    createdBy: string;
+  },
+): Promise<DatabaseQueryResponseType> => {
   try {
     // Check if coupon with same code already exists
     const existingCoupon = await Coupon.findOne({
@@ -193,9 +195,8 @@ const createCouponFromDB = async (couponData: {
 
 const updateCouponFromDB = async (
   couponId: string,
-  updateData: {
+  updateData: CouponDiscount & {
     code?: string;
-    discountPercentage?: number;
     description?: string;
     isActive?: boolean;
     expiryDate?: Date;
@@ -234,10 +235,21 @@ const updateCouponFromDB = async (
       return { error: "Expiry date must be in the future" };
     }
 
-    const updatedCoupon = await Coupon.findByIdAndUpdate(couponId, updateData, {
-      new: true,
-      runValidators: true,
-    }).populate("createdBy", "name email");
+    const obsolete =
+      updateData.discountType === "FLAT"
+        ? "discountPercentage"
+        : "discountAmount";
+    const updatedCoupon = await Coupon.findByIdAndUpdate(
+      couponId,
+      {
+        $set: updateData,
+        ...(updateData.discountType && { $unset: { [obsolete]: 1 } }),
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
+    ).populate("createdBy", "name email");
 
     if (!updatedCoupon) {
       return { error: "Failed to update coupon" };
@@ -365,9 +377,8 @@ const removeCouponFromSheetFromDB = async (
   }
 };
 
-export type CouponPricingBannerRow = {
+export type CouponPricingBannerRow = CouponDiscount & {
   code: string;
-  discountPercentage: number;
   description: string;
   expiryDate: string;
   minimumAmount: number;
@@ -429,7 +440,7 @@ const getPricingBannersForProductTypeFromDB = async (
     const data: CouponPricingBannerRow[] = applicable.map(
       (c: Record<string, unknown>) => ({
         code: c.code as string,
-        discountPercentage: c.discountPercentage as number,
+        ...couponDiscountFields(c),
         description: c.description as string,
         expiryDate: (c.expiryDate as Date).toISOString(),
         minimumAmount: (c.minimumAmount as number) ?? 0,

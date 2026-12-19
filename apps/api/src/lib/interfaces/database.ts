@@ -1,4 +1,5 @@
 import type {
+  CouponDiscount,
   SiteSettingActor,
   SiteSettingKey,
   SuccessStoryStatus,
@@ -427,9 +428,8 @@ export interface UserDSASheetModel extends Document {
   updatedAt: Date;
 }
 
-export interface CouponModel extends Document {
+export interface CouponModel extends Document, CouponDiscount {
   code: string;
-  discountPercentage: number;
   description: string;
   isActive: boolean;
   expiryDate: Date;

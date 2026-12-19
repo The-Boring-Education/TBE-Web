@@ -395,6 +395,38 @@ describe("Payments module (integration)", () => {
     expect(gateway.checkouts).toBe(0);
   });
 
+  it.each([
+    [100, 99],
+    [199, 0],
+    [250, 0],
+  ])(
+    "takes ₹%i off and only calls the gateway for a positive amount",
+    async (discountAmount, amount) => {
+      const userId = oid().toString();
+      await seedOneTimePlan("ONCAMPUS", "oncampus", 199);
+      await Coupon.create({
+        code: "FLAT",
+        description: "Launch",
+        discountType: "FLAT",
+        discountAmount,
+        expiryDate: new Date(Date.now() + DAY_MS),
+        createdBy: oid(),
+      });
+      const gateway = fakeGateway();
+      const order = await buy(userId, "ONCAMPUS", "oncampus", gateway, "FLAT");
+      expect(order.amount).toBe(amount);
+      expect(gateway.checkouts).toBe(amount ? 1 : 0);
+      expect(
+        await Payment.findOne({ orderId: order.orderId }).lean(),
+      ).toMatchObject({
+        amount,
+        status: amount ? "PENDING" : "SUCCESS",
+      });
+      if (!amount)
+        expect(await hasAccess(userId, "oncampus", "ONCAMPUS")).toBe(true);
+    },
+  );
+
   it("a 100% coupon completes the order without the gateway", async () => {
     const userId = oid().toString();
     await seedOneTimePlan("ONCAMPUS", "oncampus", 199);

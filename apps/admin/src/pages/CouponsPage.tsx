@@ -1,3 +1,4 @@
+import { couponDiscountError, couponDiscountLabel } from "@tbe/constants";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -33,41 +34,26 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Coupon, CouponFormData } from "@/types";
 
-const CouponsPage = () => {
-  const { data: coupon, isLoading } = useCoupons();
-  const { data: products, isLoading: productsLoading } = useFlatProducts();
+export const useCouponForm = (courseId?: string) => {
   const createCoupon = useCreateCoupon();
   const updateCoupon = useUpdateCoupon();
-  const deleteCoupon = useDeleteCoupon();
-
+  const { isLoading: productsLoading } = useFlatProducts();
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<Coupon | null>(null);
-  const [formData, setFormData] = useState<CouponFormData>({
+  const initialData: CouponFormData = {
     code: "",
-    discountPercentage: 0,
+    discountType: "PERCENT",
     description: "",
     isActive: true,
     expiryDate: "",
     maxUsage: undefined,
     minimumAmount: 0,
-    applicableProducts: [],
-  });
-
-  const resetForm = () => {
-    setFormData({
-      code: "",
-      discountPercentage: 0,
-      description: "",
-      isActive: true,
-      expiryDate: "",
-      maxUsage: undefined,
-      minimumAmount: 0,
-      applicableProducts: [],
-    });
+    applicableProducts: courseId ? [courseId] : [],
   };
+  const [formData, setFormData] = useState(initialData);
 
   const handleCreate = () => {
-    resetForm();
+    setFormData(initialData);
     setEditingCoupon(null);
     setShowCreateDialog(true);
   };
@@ -75,11 +61,13 @@ const CouponsPage = () => {
   const handleEdit = (coupon: Coupon) => {
     setFormData({
       code: coupon.code,
+      discountType: coupon.discountType ?? "PERCENT",
+      discountAmount: coupon.discountAmount,
       discountPercentage: coupon.discountPercentage,
       description: coupon.description,
       isActive: coupon.isActive,
       expiryDate: coupon.expiryDate.split("T")[0], // Format for date input
-      maxUsage: coupon.maxUsage,
+      maxUsage: coupon.maxUsage ?? undefined,
       minimumAmount: coupon.minimumAmount,
       applicableProducts: coupon.applicableProducts || [],
     });
@@ -96,8 +84,9 @@ const CouponsPage = () => {
       toast.error("Coupon code must be at least 3 characters long");
       return false;
     }
-    if (formData.discountPercentage <= 0 || formData.discountPercentage > 100) {
-      toast.error("Discount percentage must be between 1 and 100");
+    const discountError = couponDiscountError(formData);
+    if (discountError) {
+      toast.error(discountError);
       return false;
     }
     if (!formData.description.trim()) {
@@ -138,17 +127,34 @@ const CouponsPage = () => {
         toast.success("Coupon created successfully!");
       }
       setShowCreateDialog(false);
-      resetForm();
+      setFormData(initialData);
       setEditingCoupon(null);
-    } catch (error: any) {
-      const errorMessage =
-        error?.response?.data?.message ||
-        error?.message ||
-        "Failed to save coupon";
-      toast.error(errorMessage);
-      console.error("Failed to save coupon:", error);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to save coupon",
+      );
     }
   };
+  return {
+    handleCreate,
+    handleEdit,
+    showCreateDialog,
+    setShowCreateDialog,
+    editingCoupon,
+    formData,
+    setFormData,
+    handleSubmit,
+    productsLoading,
+    saving: createCoupon.isPending || updateCoupon.isPending,
+  };
+};
+
+const CouponsPage = () => {
+  const { data: coupon, isLoading } = useCoupons();
+  const { data: products } = useFlatProducts();
+  const deleteCoupon = useDeleteCoupon();
+  const form = useCouponForm();
+  const { handleEdit, handleCreate } = form;
 
   const handleDelete = async (couponId: string) => {
     try {
@@ -181,7 +187,7 @@ const CouponsPage = () => {
       {
         id: "discount",
         header: "Discount",
-        cell: (row: Coupon) => `${row.discountPercentage}%`,
+        cell: (row: Coupon) => couponDiscountLabel(row),
         sortable: true,
       },
       {
@@ -300,7 +306,7 @@ const CouponsPage = () => {
         ),
       },
     ],
-    [],
+    [products],
   );
 
   return (
@@ -357,166 +363,216 @@ const CouponsPage = () => {
         )}
       </div>
 
-      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {editingCoupon ? "Edit Coupon" : "Create New Coupon"}
-            </DialogTitle>
-          </DialogHeader>
+      <CouponDialog {...form} />
+    </div>
+  );
+};
 
-          <div className="space-y-4">
+export const CouponDialog = ({
+  showCreateDialog,
+  setShowCreateDialog,
+  editingCoupon,
+  formData,
+  setFormData,
+  handleSubmit,
+  productsLoading,
+  saving,
+}: ReturnType<typeof useCouponForm>) => {
+  const flat = formData.discountType === "FLAT";
+  return (
+    <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {editingCoupon ? "Edit Coupon" : "Create New Coupon"}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Coupon Code
+            </label>
+            <Input
+              value={formData.code}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  code: e.target.value.toUpperCase(),
+                })
+              }
+              placeholder="FREEDOM20"
+              maxLength={20}
+            />
+          </div>
+
+          <div>
+            <div
+              role="group"
+              aria-label="Discount type"
+              className="flex gap-2 mb-2"
+            >
+              {(["PERCENT", "FLAT"] as const).map((discountType) => (
+                <button
+                  type="button"
+                  key={discountType}
+                  className="rounded border px-3 py-1 aria-pressed:bg-blue-100"
+                  aria-pressed={formData.discountType === discountType}
+                  onClick={() => {
+                    if (discountType !== formData.discountType)
+                      setFormData({
+                        ...formData,
+                        discountType,
+                        discountPercentage: undefined,
+                        discountAmount: undefined,
+                      });
+                  }}
+                >
+                  {discountType === "FLAT" ? "Flat ₹" : "Percent"}
+                </button>
+              ))}
+            </div>
+            <label
+              htmlFor="coupon-discount"
+              className="block text-sm font-medium mb-1"
+            >
+              {flat ? "Discount Amount (₹)" : "Discount Percentage"}
+            </label>
+            <Input
+              id="coupon-discount"
+              required
+              type="number"
+              value={
+                (flat
+                  ? formData.discountAmount
+                  : formData.discountPercentage) ?? ""
+              }
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  [flat ? "discountAmount" : "discountPercentage"]: e.target
+                    .value
+                    ? Number(e.target.value)
+                    : undefined,
+                })
+              }
+              min="1"
+              max={flat ? undefined : 100}
+              placeholder={flat ? "100" : "20"}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Description
+            </label>
+            <Textarea
+              value={formData.description}
+              onChange={(e) =>
+                setFormData({ ...formData, description: e.target.value })
+              }
+              placeholder="20% off for Independence Day"
+              maxLength={200}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-1">
-                Coupon Code
+                Expiry Date
               </label>
               <Input
-                value={formData.code}
+                type="date"
+                value={formData.expiryDate}
                 onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    code: e.target.value.toUpperCase(),
-                  })
+                  setFormData({ ...formData, expiryDate: e.target.value })
                 }
-                placeholder="FREEDOM20"
-                maxLength={20}
               />
             </div>
 
             <div>
               <label className="block text-sm font-medium mb-1">
-                Discount Percentage
+                Min Amount (₹)
               </label>
               <Input
                 type="number"
-                value={formData.discountPercentage}
+                value={formData.minimumAmount}
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    discountPercentage: parseInt(e.target.value) || 0,
+                    minimumAmount: parseInt(e.target.value) || 0,
                   })
                 }
-                min="1"
-                max="100"
-                placeholder="20"
+                min="0"
+                placeholder="0"
               />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-1">
-                Description
-              </label>
-              <Textarea
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-                placeholder="20% off for Independence Day"
-                maxLength={200}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Expiry Date
-                </label>
-                <Input
-                  type="date"
-                  value={formData.expiryDate}
-                  onChange={(e) =>
-                    setFormData({ ...formData, expiryDate: e.target.value })
-                  }
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Min Amount (₹)
-                </label>
-                <Input
-                  type="number"
-                  value={formData.minimumAmount}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      minimumAmount: parseInt(e.target.value) || 0,
-                    })
-                  }
-                  min="0"
-                  placeholder="0"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-1">
-                Max Usage (Optional)
-              </label>
-              <Input
-                type="number"
-                value={formData.maxUsage || ""}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    maxUsage: e.target.value
-                      ? parseInt(e.target.value)
-                      : undefined,
-                  })
-                }
-                min="1"
-                placeholder="Leave empty for unlimited"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-1">
-                Applicable Products
-              </label>
-              <ProductMultiSelect
-                selectedProductIds={formData.applicableProducts || []}
-                onSelectionChange={(productIds) =>
-                  setFormData({ ...formData, applicableProducts: productIds })
-                }
-                disabled={productsLoading}
-                className="w-full"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Leave empty to apply coupon to all available products
-              </p>
-            </div>
-
-            <div>
-              <label className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={formData.isActive}
-                  onChange={(e) =>
-                    setFormData({ ...formData, isActive: e.target.checked })
-                  }
-                />
-                <span className="text-sm font-medium">Active</span>
-              </label>
             </div>
           </div>
 
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowCreateDialog(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleSubmit}
-              disabled={createCoupon.isPending || updateCoupon.isPending}
-            >
-              {editingCoupon ? "Update" : "Create"} Coupon
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Max Usage (Optional)
+            </label>
+            <Input
+              type="number"
+              value={formData.maxUsage || ""}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  maxUsage: e.target.value
+                    ? parseInt(e.target.value)
+                    : undefined,
+                })
+              }
+              min="1"
+              placeholder="Leave empty for unlimited"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Applicable Products
+            </label>
+            <ProductMultiSelect
+              selectedProductIds={formData.applicableProducts || []}
+              onSelectionChange={(productIds) =>
+                setFormData({ ...formData, applicableProducts: productIds })
+              }
+              disabled={productsLoading}
+              className="w-full"
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              Leave empty to apply coupon to all available products
+            </p>
+          </div>
+
+          <div>
+            <label className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                checked={formData.isActive}
+                onChange={(e) =>
+                  setFormData({ ...formData, isActive: e.target.checked })
+                }
+              />
+              <span className="text-sm font-medium">Active</span>
+            </label>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
+            Cancel
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            disabled={saving || !!couponDiscountError(formData)}
+          >
+            {editingCoupon ? "Update" : "Create"} Coupon
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 

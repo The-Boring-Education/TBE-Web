@@ -1,3 +1,4 @@
+import { couponDiscountLabel } from "@tbe/constants";
 import { Plus, Tag, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -291,7 +292,7 @@ const InterviewSheetDetailPage = () => {
                       {coupon.description}
                     </p>
                     <div className="flex items-center gap-4 text-xs text-gray-500">
-                      <span>{coupon.discountPercentage}% OFF</span>
+                      <span>{couponDiscountLabel(coupon)}</span>
                       <span>
                         {coupon.currentUsage}/{coupon.maxUsage || "∞"} used
                       </span>
@@ -363,7 +364,7 @@ const InterviewSheetDetailPage = () => {
                                   {coupon.code}
                                 </Badge>
                                 <span className="text-sm font-medium text-green-600">
-                                  {coupon.discountPercentage}% OFF
+                                  {couponDiscountLabel(coupon)}
                                 </span>
                               </div>
                               <p className="text-xs text-gray-600 truncate">
