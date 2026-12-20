@@ -9,6 +9,7 @@
  * sees everything wrong with their file in a single pass.
  */
 
+import { isCourseTheme, validateCourseLanding } from "@tbe/constants";
 import type {
   CourseBundle,
   CourseBundleDifficulty,
@@ -18,7 +19,9 @@ import type {
   CreditRole,
 } from "@tbe/types";
 
-export const COURSE_BUNDLE_SCHEMA_VERSION = "shiksha-course@1";
+import { compileStepContent } from "./stepContent";
+
+export const COURSE_BUNDLE_SCHEMA_VERSION = "shiksha-course@2";
 
 /** Returned for any pricing field in a Bundle: prices and coupons are Admin-only. */
 export const PRICING_IN_ADMIN_ERROR =
@@ -29,6 +32,9 @@ const PRICING_FIELDS = [
   "compareAtPrice",
   "isPremium",
   "coupons",
+  "coupon",
+  "couponId",
+  "couponIds",
   "couponCode",
   "featuredCoupon",
   "featuredCouponId",
@@ -251,9 +257,93 @@ const validateCourse = (
   validateCredits(value.credits, "course.credits", errors);
 };
 
+const validateStep = (
+  step: Record<string, unknown>,
+  field: string,
+  errors: CourseBundleValidationError[],
+) => {
+  const invalid = (key: string, message: string) =>
+    errors.push({ field: `${field}.${key}`, message });
+  const {
+    type = "CHAPTER",
+    contentFormat = "MARKDOWN",
+    durationMinutes,
+  } = step;
+  if (type !== "CHAPTER" && type !== "MINI_PROJECT") {
+    invalid("type", "Expected CHAPTER or MINI_PROJECT");
+  }
+  if (contentFormat !== "MARKDOWN" && contentFormat !== "MDX") {
+    invalid("contentFormat", "Expected MARKDOWN or MDX");
+  }
+  if (contentFormat === "MDX" && isNonEmptyString(step.content)) {
+    const result = compileStepContent(step.content, "MDX");
+    if (!result.ok) {
+      const { line, column, message } = result.error;
+      invalid(
+        "content",
+        `line ${line ?? 1}, column ${column ?? 1}: ${message}`,
+      );
+    }
+  }
+  validateOptionalBoolean(step.isFreePreview, `${field}.isFreePreview`, errors);
+  if (
+    durationMinutes !== undefined &&
+    (typeof durationMinutes !== "number" ||
+      !Number.isInteger(durationMinutes) ||
+      durationMinutes < 1)
+  ) {
+    invalid("durationMinutes", "Expected a positive whole number of minutes");
+  }
+  const { requirements } = step;
+  if (
+    type === "CHAPTER" &&
+    (requirements !== undefined ||
+      step.starterRepoUrl !== undefined ||
+      step.solutionUrl !== undefined)
+  ) {
+    invalid("type", "Project fields require a Mini Project");
+  }
+  if (type === "MINI_PROJECT" || requirements !== undefined) {
+    if (
+      !Array.isArray(requirements) ||
+      !requirements.length ||
+      requirements.length > 20 ||
+      !requirements.every(
+        (item) => isNonEmptyString(item) && item.length <= 200,
+      )
+    ) {
+      invalid(
+        "requirements",
+        "Expected 1–20 items of at most 200 characters each",
+      );
+    }
+  }
+  for (const key of ["starterRepoUrl", "solutionUrl"]) {
+    const value = step[key];
+    if (value === undefined) continue;
+    const url =
+      typeof value === "string" && URL.canParse(value) ? new URL(value) : null;
+    if (
+      url?.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      (key === "starterRepoUrl" &&
+        (url.hostname !== "github.com" || url.pathname === "/"))
+    ) {
+      invalid(
+        key,
+        key === "starterRepoUrl"
+          ? "Expected an HTTPS GitHub URL"
+          : "Expected an HTTPS URL",
+      );
+    }
+  }
+};
+
 const validateChapters = (
   value: unknown,
   errors: CourseBundleValidationError[],
+  legacy: boolean,
 ) => {
   if (value === undefined) {
     errors.push({ field: "chapters", message: "chapters is required" });
@@ -302,6 +392,7 @@ const validateChapters = (
     validateRequiredString(chapter.title, `${field}.title`, errors);
     validateRequiredString(chapter.content, `${field}.content`, errors);
     validateOptionalBoolean(chapter.isOptional, `${field}.isOptional`, errors);
+    if (!legacy) validateStep(chapter, field, errors);
     validateCredits(chapter.credits, `${field}.credits`, errors);
   });
 };
@@ -327,17 +418,62 @@ export const validateCourseBundle = (
       field: "schemaVersion",
       message: "schemaVersion is required",
     });
-  } else if (input.schemaVersion !== COURSE_BUNDLE_SCHEMA_VERSION) {
+  } else if (
+    input.schemaVersion !== COURSE_BUNDLE_SCHEMA_VERSION &&
+    input.schemaVersion !== "shiksha-course@1"
+  ) {
     errors.push({
       field: "schemaVersion",
-      message: `schemaVersion must be "${COURSE_BUNDLE_SCHEMA_VERSION}"`,
+      message: `schemaVersion must be "shiksha-course@1" or "${COURSE_BUNDLE_SCHEMA_VERSION}"`,
     });
   }
 
   validateCourse(input.course, errors);
-  validateChapters(input.chapters, errors);
+  let landing;
+  if (isPlainObject(input.course)) {
+    const course = input.course;
+    if (course.theme !== undefined && !isCourseTheme(course.theme)) {
+      errors.push({ field: "course.theme", message: "Unknown course theme" });
+    }
+    if (course.landing !== undefined) {
+      const result = validateCourseLanding(course.landing);
+      if (result.ok) landing = result.value;
+      else
+        for (const problem of result.errors) {
+          errors.push({
+            ...problem,
+            field:
+              problem.field === "landing"
+                ? "course.landing"
+                : `course.landing.${problem.field}`,
+          });
+        }
+    }
+  }
+  const legacy = input.schemaVersion === "shiksha-course@1";
+  validateChapters(input.chapters, errors, legacy);
 
   if (errors.length > 0) return { valid: false, errors };
 
-  return { valid: true, bundle: input as unknown as CourseBundle };
+  const bundle = input as unknown as CourseBundle;
+  if (!legacy)
+    return {
+      valid: true,
+      bundle: { ...bundle, course: { ...bundle.course, landing } },
+    };
+  return {
+    valid: true,
+    bundle: {
+      ...bundle,
+      chapters: bundle.chapters.map(
+        ({ chapterKey, title, content, isOptional, credits }) => ({
+          chapterKey,
+          title,
+          content,
+          isOptional,
+          credits,
+        }),
+      ),
+    },
+  };
 };
