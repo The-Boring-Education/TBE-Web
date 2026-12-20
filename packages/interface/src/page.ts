@@ -1,4 +1,4 @@
-import type { GetSEOMetaResponseType } from "@tbe/types";
+import type { GetSEOMetaResponseType, LandingCourse } from "@tbe/types";
 
 import type {
   BaseInterviewSheetResponseProps,
@@ -45,7 +45,13 @@ export interface PlaylistPageProps extends PageProps {
   PlaylistId: string;
 }
 
+export interface LandingPageProps extends PageProps {
+  course: LandingCourse;
+  previewToken?: string;
+}
+
 export interface CoursePageProps extends PageProps {
+  previewToken?: string;
   course: BaseShikshaCourseResponseProps;
   meta: string;
   currentChapterId: string;

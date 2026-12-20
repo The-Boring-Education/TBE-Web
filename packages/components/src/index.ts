@@ -1,4 +1,5 @@
 // Export all components from the package
+export * from "./course-landing";
 
 // Admin Components
 export {
@@ -124,6 +125,7 @@ export { default as UserAvatar } from "./common/Images/UserAvatar";
 export { default as ChapterLink } from "./common/Learning/ChapterLink";
 export {
   CourseOffer,
+  useCurrentOffer,
   default as CoursePriceTag,
 } from "./common/Learning/CoursePriceTag";
 export { default as LearningChapterList } from "./common/Learning/LearningChapterList";

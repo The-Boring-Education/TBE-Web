@@ -17,17 +17,19 @@ import { loadCourseForViewer } from "@/lib/services/shiksha/courseAccess";
 import { resolveFeaturedCoupon } from "@/lib/services/shiksha/featuredCoupon";
 import { sendAPIResponse } from "@/lib/utils";
 import { captureAPIError } from "@/lib/utils/sentry";
+import { firstQueryValue } from "@/lib/validation/queryParams";
 import {
   courseStepsError,
   courseWritePricingError,
+  normalizeLandingWrite,
 } from "@/lib/validation/shiksha";
 import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
 import { getOptionalUserId } from "@/middleware/userAuth";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  const { method, query } = req;
-  const { slug } = query as { slug?: string };
+  const { method } = req;
+  const slug = firstQueryValue(req.query.slug);
 
   switch (method) {
     case "POST":
@@ -68,6 +70,22 @@ const handleAddACourse = async (req: NextApiRequest, res: NextApiResponse) => {
       return res
         .status(apiStatusCodes.BAD_REQUEST)
         .json(sendAPIResponse({ status: false, message }));
+    }
+    const errors = normalizeLandingWrite(req.body ?? {});
+    if (errors.length) {
+      captureAPIError(
+        new Error("Invalid landing"),
+        "/api/v1/shiksha",
+        "POST",
+        apiStatusCodes.BAD_REQUEST,
+      );
+      return res.status(apiStatusCodes.BAD_REQUEST).json(
+        sendAPIResponse({
+          status: false,
+          message: "Invalid course landing",
+          error: errors,
+        }),
+      );
     }
 
     const pricingError =
@@ -140,13 +158,16 @@ const handleAllGetCourse = async (
 
     // A single course can carry step content, so it goes through Course Access.
     if (slug) {
+      const previewToken = firstQueryValue(req.headers["x-course-preview"]);
+      if (previewToken !== undefined)
+        res.setHeader("Cache-Control", "private, no-store");
       const {
         data: course,
         error,
         notFound,
       } = await loadCourseForViewer({
         slug,
-        viewer: { userId, isAdmin },
+        viewer: { userId, isAdmin, previewToken },
       });
 
       if (error || !course) {

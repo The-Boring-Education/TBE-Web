@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import type {
-  CoursePageProps,
+  LandingPageProps,
   ExtendedCourseChapterModel,
 } from "@tbe/interface";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -20,23 +20,19 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@tbe/components", async () => ({
+  ...(await import("../../../../../packages/components/src/course-landing")),
   CourseOffer: () => null,
+  useCurrentOffer: () => null,
+  useTrackEnrollment: () => ({ enroll: vi.fn(), isEnrolling: false }),
   CertificateContent: (
     await import("../../../../../packages/components/src/common/Certificate/CertificateContent")
   ).default,
-  LinerProgressBar: (
-    await import("../../../../../packages/components/src/common/ProgressBar/LinerProgressBar")
-  ).default,
-  CourseHeroContainer: ({
-    startLearningHref,
-  }: {
-    startLearningHref: string;
-  }) => <a href={startLearningHref}>Continue learning</a>,
   SEO: () => null,
   CoursePriceTag: () => null,
   LoadingSpinner: () => null,
 }));
 vi.mock("@tbe/hooks", () => ({
+  useUser: () => ({ user: { id: "learner" }, isAuth: true, loading: false }),
   useCertificate: () => ({
     certificateRef: { current: null },
     handleDownload: mocks.download,
@@ -45,7 +41,10 @@ vi.mock("@tbe/hooks", () => ({
 vi.mock("@tbe/gamification", () => ({
   useGamifiedAction: () => ({ triggerGamifiedAction: mocks.award }),
 }));
-vi.mock("@tbe/query", () => ({ useQuery: mocks.query }));
+vi.mock("@tbe/query", () => ({
+  useQuery: mocks.query,
+  useQueryClient: () => ({}),
+}));
 vi.mock("@tbe/utils", () => ({
   getCoursePageProps: vi.fn(),
   sendRequest: vi.fn(),
@@ -120,18 +119,34 @@ describe("Shiksha finish and resume", () => {
   });
 
   it("wires the overview progress, certificate and resume links for an enrolled learner", () => {
-    const props = {
-      slug: "/shiksha/web",
-      course: { _id: "web", name: "Web", isEnrolled: true, chapters: steps },
+    const access = {
+      isPaid: false,
+      isEnrolled: true,
+      hasFullAccess: true,
+      lockedStepIds: [],
     };
-    render(<CoursePage {...(props as unknown as CoursePageProps)} />);
-    expect(screen.getByText("100%")).toBeInTheDocument();
+    mocks.query.mockReturnValue({
+      data: { viewer: "learner", access, completed: ["read", "built"] },
+    });
+    const props: LandingPageProps = {
+      slug: "web",
+      seoMeta: {} as LandingPageProps["seoMeta"],
+      course: {
+        _id: "web",
+        slug: "web",
+        name: "Web",
+        access,
+        chapters: steps.map((step) => ({ ...step, _id: String(step._id) })),
+      },
+    };
+    render(<CoursePage {...props} />);
+    expect(screen.getByText(/2\/2 completed/)).toBeInTheDocument();
     expect(screen.getByText("Projects Built 1 of 2")).toBeInTheDocument();
     expect(screen.getByText("Your certificate")).toHaveAttribute(
       "href",
       "/shiksha/web/learn?finish=1",
     );
-    expect(screen.getByText("Continue learning")).toHaveAttribute(
+    expect(screen.getAllByText("Continue learning")[0]).toHaveAttribute(
       "href",
       "/shiksha/web/learn?chapterId=skipped",
     );

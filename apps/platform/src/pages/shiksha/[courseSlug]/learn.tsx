@@ -28,6 +28,7 @@ import { useMutation, useQueryClient } from '@tbe/query';
 import { captureException, getCoursePageProps, sendRequest } from '@tbe/utils';
 import { useReducedMotion } from 'framer-motion';
 import { List } from 'lucide-react';
+import type { GetServerSidePropsContext } from 'next';
 import { useRouter } from 'next/router';
 import {
   Fragment,
@@ -43,6 +44,7 @@ import { InterviewSheetMDXRenderer } from '@/components/InterviewSheetMDXRendere
 
 import { CourseFinishScreen } from '../../../components/CourseFinishScreen';
 import { MiniProjectForm } from '../../../components/MiniProjectForm';
+import { previewProps } from '../../../lib/courseLanding';
 import { learningPath } from '../../../lib/shiksha/learningPath';
 
 const CourseLearnPage = ({
@@ -51,6 +53,7 @@ const CourseLearnPage = ({
   slug,
   seoMeta,
   currentChapterId,
+  previewToken,
 }: CoursePageProps) => {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -138,16 +141,18 @@ const CourseLearnPage = ({
   const rawSlug =
     (router.query.courseSlug as string) || slug || course?.slug || '';
   const cleanSlug = rawSlug.replace(/^\/?(shiksha\/)?/, '');
-  const courseOverviewHref = `${routes.shiksha}/${cleanSlug}`;
   const path = learningPath(cleanSlug, chapters);
-  const {
-    stepHref: getChapterHref,
-    totalRequired: totalChapters,
-    completedRequired: completedChapters,
-  } = path;
-  const isCourseCompleted = isEnrolled && path.isCourseComplete;
+  const { totalRequired: totalChapters, completedRequired: completedChapters } =
+    path;
+  const isCourseCompleted =
+    !previewToken && isEnrolled && path.isCourseComplete;
   const showFinish =
     isCourseCompleted && (justFinished || router.query.finish === '1');
+  const courseOverviewHref = previewToken
+    ? routes.coursePreview(course._id, previewToken)
+    : routes.courseLanding(cleanSlug);
+  const getChapterHref = (chapterId: string) =>
+    `${routes.courseLearn(cleanSlug)}?chapterId=${encodeURIComponent(chapterId)}${previewToken ? `&preview=${encodeURIComponent(previewToken)}` : ''}`;
   const isDataLoading = !course || chapters.length === 0;
 
   const currentChapter = chapters.find(
@@ -477,7 +482,12 @@ const CourseLearnPage = ({
 
   return (
     <Fragment>
-      <SEO seoMeta={seoMeta} />
+      <SEO seoMeta={seoMeta} appId='platform' />
+      {previewToken && (
+        <p className='bg-amber-100 p-3 text-center text-amber-950'>
+          Preview, not published
+        </p>
+      )}
       <div className='bg-background min-h-screen font-body text-foreground'>
         {/* Practice Hero Section */}
         <SheetHeroContainer
@@ -620,7 +630,7 @@ const CourseLearnPage = ({
                 />
 
                 {/* Bottom Banners */}
-                {!isLocked && (
+                {!isLocked && !previewToken && (
                   <div className='pt-3 border-t border-border/60 space-y-2'>
                     <CertificateBanner
                       backgroundColor={
@@ -771,73 +781,74 @@ const CourseLearnPage = ({
                       )}
                     </div>
 
-                    {currentChapter?.type === 'MINI_PROJECT' ? (
-                      <MiniProjectForm
-                        key={currentChapterIdState}
-                        step={currentChapter}
-                        onSave={async (repoUrl, liveUrl) => {
-                          const stepId = currentChapterIdState;
-                          const response = await makeRequest({
-                            method: 'PUT',
-                            url: routes.api.submitMiniProject,
-                            body: {
-                              courseId: course._id,
-                              stepId,
-                              repoUrl,
-                              liveUrl,
-                            },
-                          });
-                          if (!response?.status || !response.data?.submission)
-                            throw new Error('Submission rejected');
-                          const { submission, solutionUrl } = response.data;
-                          setChapters((previous) =>
-                            previous.map((step) =>
-                              step._id.toString() === stepId
-                                ? {
-                                    ...step,
-                                    submission,
-                                    solutionUrl,
-                                    isCompleted: true,
-                                  }
-                                : step,
-                            ),
-                          );
-                          if (response.gamification && !reducedMotion)
-                            celebrate(response.gamification, {
-                              message: 'Mini Project completed!',
+                    {!previewToken &&
+                      (currentChapter?.type === 'MINI_PROJECT' ? (
+                        <MiniProjectForm
+                          key={currentChapterIdState}
+                          step={currentChapter}
+                          onSave={async (repoUrl, liveUrl) => {
+                            const stepId = currentChapterIdState;
+                            const response = await makeRequest({
+                              method: 'PUT',
+                              url: routes.api.submitMiniProject,
+                              body: {
+                                courseId: course._id,
+                                stepId,
+                                repoUrl,
+                                liveUrl,
+                              },
                             });
-                        }}
-                      />
-                    ) : (
-                      <div className='mt-5 pt-4 border-t border-border/80 w-full flex flex-wrap items-center gap-3'>
-                        <Button
-                          className='w-auto self-start py-2.5 px-6 rounded-xl font-semibold text-xs sm:text-sm text-white bg-primary hover:bg-primary/90 shadow-xs cursor-pointer'
-                          isLoading={isCurrentChapterPending}
-                          active={isEnrolled}
-                          text={
-                            isCurrentChapterPending
-                              ? 'Marking...'
-                              : !isEnrolled
-                                ? 'Enroll to Mark Complete'
-                                : isChapterCompleted
-                                  ? 'Completed'
-                                  : 'Mark As Completed'
-                          }
-                          variant={
-                            isChapterCompleted
-                              ? 'SUCCESS'
-                              : !isEnrolled
-                                ? 'SECONDARY'
-                                : isCurrentChapterPending
-                                  ? 'SECONDARY'
-                                  : 'PRIMARY'
-                          }
-                          onClick={() =>
-                            toggleCompletion(currentChapterIdState)
-                          }
+                            if (!response?.status || !response.data?.submission)
+                              throw new Error('Submission rejected');
+                            const { submission, solutionUrl } = response.data;
+                            setChapters((previous) =>
+                              previous.map((step) =>
+                                step._id.toString() === stepId
+                                  ? {
+                                      ...step,
+                                      submission,
+                                      solutionUrl,
+                                      isCompleted: true,
+                                    }
+                                  : step,
+                              ),
+                            );
+                            if (response.gamification && !reducedMotion)
+                              celebrate(response.gamification, {
+                                message: 'Mini Project completed!',
+                              });
+                          }}
                         />
-                      </div>
-                    )}
+                      ) : (
+                        <div className='mt-5 pt-4 border-t border-border/80 w-full flex flex-wrap items-center gap-3'>
+                          <Button
+                            className='w-auto self-start py-2.5 px-6 rounded-xl font-semibold text-xs sm:text-sm text-white bg-primary hover:bg-primary/90 shadow-xs cursor-pointer'
+                            isLoading={isCurrentChapterPending}
+                            active={isEnrolled}
+                            text={
+                              isCurrentChapterPending
+                                ? 'Marking...'
+                                : !isEnrolled
+                                  ? 'Enroll to Mark Complete'
+                                  : isChapterCompleted
+                                    ? 'Completed'
+                                    : 'Mark As Completed'
+                            }
+                            variant={
+                              isChapterCompleted
+                                ? 'SUCCESS'
+                                : !isEnrolled
+                                  ? 'SECONDARY'
+                                  : isCurrentChapterPending
+                                    ? 'SECONDARY'
+                                    : 'PRIMARY'
+                            }
+                            onClick={() =>
+                              toggleCompletion(currentChapterIdState)
+                            }
+                          />
+                        </div>
+                      ))}
 
                     {hasCurrentChapterFailed && (
                       <div
@@ -880,28 +891,35 @@ const CourseLearnPage = ({
         )}
 
         {/* Per-chapter feedback widget */}
-        {currentChapterIdState && isEnrolled && !showFinish && (
-          <ContentFeedbackWidget
-            contentType='SHIKSHA_CHAPTER'
-            contentId={currentChapterIdState}
-            title='Rate this chapter'
-            meta={{
-              courseId: course._id.toString(),
-              courseName: course.name || course.title || '',
-              chapterId: currentChapterIdState,
-              chapterName:
-                chapters.find((c) => c._id.toString() === currentChapterIdState)
-                  ?.name || '',
-            }}
-            theme='light'
-          />
-        )}
+        {currentChapterIdState &&
+          isEnrolled &&
+          !showFinish &&
+          !previewToken && (
+            <ContentFeedbackWidget
+              contentType='SHIKSHA_CHAPTER'
+              contentId={currentChapterIdState}
+              title='Rate this chapter'
+              meta={{
+                courseId: course._id.toString(),
+                courseName: course.name || course.title || '',
+                chapterId: currentChapterIdState,
+                chapterName:
+                  chapters.find(
+                    (c) => c._id.toString() === currentChapterIdState,
+                  )?.name || '',
+              }}
+              theme='light'
+            />
+          )}
       </div>
     </Fragment>
   );
 };
 
-export const getServerSideProps = getCoursePageProps;
+export const getServerSideProps = (context: GetServerSidePropsContext) =>
+  context.query.preview === undefined
+    ? getCoursePageProps(context)
+    : previewProps(context, 'learn');
 
 // Client-side navigation to another course (e.g. a Site Search result) reuses this route's
 // component, so key it by the course, and by what the learner can open, to reset the state
@@ -909,7 +927,12 @@ export const getServerSideProps = getCoursePageProps;
 const CourseLearnRoute = (props: CoursePageProps) => {
   const access = props.course?.access;
   const accessKey = `${access?.isEnrolled ?? false}:${access?.lockedStepIds?.length ?? 0}`;
-  return <CourseLearnPage key={`${props.slug}:${accessKey}`} {...props} />;
+  return (
+    <CourseLearnPage
+      key={`${props.slug}:${accessKey}:${Boolean(props.previewToken)}`}
+      {...props}
+    />
+  );
 };
 
 export default CourseLearnRoute;

@@ -1,5 +1,6 @@
 import type { CouponDiscount } from "@tbe/types";
 import type { CourseStepFields } from "@tbe/types";
+import type { CourseLandingFields } from "@tbe/types";
 
 // Enhanced Quiz System Types
 
@@ -591,7 +592,7 @@ export interface CourseChapter extends CourseStepFields {
   updatedAt?: string;
 }
 
-export interface Course {
+export interface Course extends CourseLandingFields {
   _id: string;
   contentId?: string;
   name: string;
@@ -618,7 +619,7 @@ export interface Course {
   updatedAt?: string;
 }
 
-export interface CourseFormData {
+export interface CourseFormData extends CourseLandingFields {
   name: string;
   slug: string;
   description: string;

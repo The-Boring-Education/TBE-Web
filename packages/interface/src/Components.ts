@@ -1,5 +1,6 @@
 import type { FeedbackType } from "@tbe/constants";
 import type { FeaturedCoupon } from "@tbe/types";
+import type { CourseThemeId, LandingCoupon, LandingCourse } from "@tbe/types";
 import type {
   ChangeEvent,
   ElementType,
@@ -8,6 +9,39 @@ import type {
   ReactNode,
   RefObject,
 } from "react";
+
+export interface LandingRootProps {
+  theme: CourseThemeId;
+  children: ReactNode;
+}
+export interface LandingHeroProps {
+  title: string;
+  tagline: string;
+  heroImageUrl?: string;
+  highlights: string[];
+  children?: ReactNode;
+}
+export interface LandingImageProps {
+  src: string;
+  loading?: "lazy" | "eager";
+}
+export interface LandingOfferProps {
+  price: number;
+  compareAtPrice?: number | null;
+  featuredCoupon?: LandingCoupon | null;
+  children?: ReactNode;
+}
+export interface LandingActionsProps {
+  course: LandingCourse;
+  learnHref: string;
+  loginHref?: string;
+  loading: boolean;
+  onEnroll: () => void;
+}
+export interface LandingCurriculumProps {
+  course: LandingCourse;
+  stepHref: (id: string) => string;
+}
 
 // Import these types from the api module to avoid duplication
 import type {
@@ -552,6 +586,8 @@ export interface CoursePriceTagProps {
 
 export interface CourseOfferProps extends CoursePriceTagProps {
   checkout?: { courseId: string; nextHref: string };
+  /** Inherit the Course Theme's text colours and align to the start, for the landing page. */
+  themed?: boolean;
 }
 
 export interface LockedStepCardProps {

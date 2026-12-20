@@ -29,6 +29,7 @@ import {
   getCourseProgress,
   type ProgressStep,
 } from "@/lib/services/shiksha/progressCounts";
+import { revalidateCourse } from "@/lib/services/shiksha/revalidateCourse";
 import { logger } from "@/lib/utils/logger";
 
 import { Course, Payment, User, UserCourse } from "../models";
@@ -82,11 +83,13 @@ const addACourseToDB = async (
     }
     const course = new Course({
       ...courseDetails,
+      contentVersion: 1,
       isPremium: isPaidCourse(courseDetails),
       status: courseDetails.status || COURSE_STATUS_DEFAULT,
       contentId: uuidv4(),
     });
     await course.save();
+    await revalidateCourse(course.slug);
     return { data: course };
   } catch (error) {
     logger.error("DB: addACourseToDB failed", {
@@ -139,12 +142,21 @@ const updateACourseInDB = async ({
 
     const updatedCourse = await Course.findByIdAndUpdate(
       courseId,
-      { ...writableData, isPremium: isPaidCourse({ price: nextPrice }) },
+      {
+        $set: {
+          ...writableData,
+          isPremium: isPaidCourse({ price: nextPrice }),
+        },
+        $inc: { contentVersion: 1 },
+      },
       { new: true },
     );
 
     if (!updatedCourse) return { error: "Course does not exists" };
 
+    await revalidateCourse(updatedCourse.slug);
+    if (existingCourse.slug !== updatedCourse.slug)
+      await revalidateCourse(existingCourse.slug);
     return { data: updatedCourse };
   } catch (error) {
     logger.error("DB: updateACourseInDB failed", {
@@ -164,6 +176,7 @@ const deleteACourseFromDBById = async (
     if (!deletedCourse) {
       return { error: "Course not found" };
     }
+    await revalidateCourse(deletedCourse.slug);
     return { data: "Course deleted" };
   } catch (error) {
     logger.error("DB: deleteACourseFromDBById failed", {
@@ -241,6 +254,7 @@ const getACourseFromDBById = async (
 const addChapterToCourseInDB = async (
   courseId: string,
   chapter: AddChapterToCourseRequestProps,
+  options?: { deferRevalidation: boolean },
 ) => {
   try {
     const key = normalizeChapterKey(chapter?.key);
@@ -263,7 +277,10 @@ const addChapterToCourseInDB = async (
     // Filtering on the key makes the duplicate check atomic with the push.
     const updatedCourse = await Course.findOneAndUpdate(
       { _id: courseId, "chapters.key": { $ne: key } },
-      { $push: { chapters: { ...chapter, key, isFreePreview } } },
+      {
+        $inc: { contentVersion: 1 },
+        $push: { chapters: { ...chapter, key, isFreePreview } },
+      },
       { new: true },
     );
 
@@ -274,6 +291,7 @@ const addChapterToCourseInDB = async (
       };
     }
 
+    if (!options?.deferRevalidation) await revalidateCourse(updatedCourse.slug);
     return { data: updatedCourse };
   } catch (error) {
     logger.error("DB: addChapterToCourseInDB failed", {
@@ -334,12 +352,14 @@ const updateCourseChapterInDB = async (
     const course = await Course.findOneAndUpdate(
       filter,
       {
+        $inc: { contentVersion: 1 },
         ...(Object.keys(updates).length ? { $set: updates } : {}),
         ...(Object.keys(unsets).length ? { $unset: unsets } : {}),
       },
       { new: true },
     );
 
+    if (course) await revalidateCourse(course.slug);
     return { data: course };
   } catch (error) {
     logger.error("DB: updateCourseChapterInDB failed", {
@@ -362,9 +382,10 @@ const deleteCourseChapterByIdFromDB = async (
 
     const course = await Course.findOneAndUpdate(
       { _id: courseId },
-      { $pull: { chapters: pullCondition } },
+      { $inc: { contentVersion: 1 }, $pull: { chapters: pullCondition } },
       { new: true },
     );
+    if (course) await revalidateCourse(course.slug);
     return { data: course };
   } catch (error) {
     logger.error("DB: deleteCourseChapterByIdFromDB failed", {
@@ -903,7 +924,9 @@ const updateCourseStatusInDB = async (
     }
 
     course.status = status;
+    course.$inc("contentVersion", 1);
     await course.save();
+    await revalidateCourse(course.slug);
 
     return { data: course };
   } catch (error) {

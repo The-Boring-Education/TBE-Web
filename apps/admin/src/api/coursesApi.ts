@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { routes } from "@tbe/constants";
 import type { CourseLearner } from "@tbe/types";
 
 import api from "@/lib/axios";
@@ -106,6 +107,14 @@ export const useCourse = (courseId?: string) => {
     enabled: Boolean(courseId),
   });
 };
+
+export async function requestCoursePreview(courseId: string) {
+  const { data } = await api.post<{ data: { token: string } }>(
+    routes.api.coursePreviewToken(courseId),
+  );
+  if (!data.data?.token) throw new Error("Preview unavailable");
+  return data.data.token;
+}
 
 export const useCreateCourse = () => {
   const queryClient = useQueryClient();

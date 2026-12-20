@@ -162,7 +162,20 @@ export interface CourseChapterModel extends CourseStepFields {
   isCompleted: boolean;
 }
 
-export interface CourseModel {
+export type CourseThemeId =
+  "aurora" | "sunset" | "forest" | "midnight" | "candy";
+
+export interface CourseLanding {
+  hero?: { tagline?: string; heroImageUrl?: string; highlights?: string[] };
+}
+
+export interface CourseLandingFields {
+  theme?: CourseThemeId;
+  landing?: CourseLanding;
+  contentVersion?: number;
+}
+
+export interface CourseModel extends CourseLandingFields {
   _id: string;
   contentId?: string;
   title: string;
