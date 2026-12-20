@@ -108,6 +108,8 @@ export const queryKeys = {
     /** Authenticated full user record for onboarding redirect gates */
     onboardingGate: (userId: string) =>
       [...queryKeys.user.all, "onboarding-gate", userId] as const,
+    emailPreferences: (userId: string) =>
+      [...queryKeys.user.all, "email-preferences", userId] as const,
   },
 
   // ── Gamification ──

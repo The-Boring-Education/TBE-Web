@@ -32,6 +32,7 @@ export { default as GamificationToast } from "./GamificationToast";
 export { default as LeaderboardCard } from "./leaderboard/LeaderboardCard";
 export { default as LeaderboardPageContent } from "./leaderboard/LeaderboardPageContent";
 export { default as LeaderboardSettings } from "./leaderboard/LeaderboardSettings";
+export { default as PreferenceToggle } from "./leaderboard/PreferenceToggle";
 export { default as PublicLeaderboardStrip } from "./leaderboard/PublicLeaderboardStrip";
 export { default as RankChip } from "./leaderboard/RankChip";
 export { default as PointsBadge } from "./PointsBadge";
@@ -76,6 +77,7 @@ export type {
   MyLeaderboard,
   PeriodChampions,
   PointsBadgeProps,
+  PreferenceToggleProps,
   ThemeType,
   ToastData,
 } from "./types";

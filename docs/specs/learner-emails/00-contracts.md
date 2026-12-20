@@ -304,7 +304,7 @@ PATCH /api/v1/user/email-preferences      { "dailyNudges": false }
 
 - `data`: `{ completionEmails: boolean; dailyNudges: boolean; communityInvites: boolean; leaderboardEmails: boolean }`. A missing value reads as `true`.
 - **Auth:** the learner always comes from the verified token. No token: **401**.
-- **PATCH body:** must contain at least one of the four keys, every one present must be a boolean, and unknown keys are rejected. Otherwise: **400**. `leaderboardEmails` reads and writes `leaderboard.emails`.
+- **PATCH body:** must contain at least one of the four keys, every one present must be a boolean, and unknown keys are rejected. Otherwise: **400**. A `userId` field is ignored rather than rejected, since the learner always comes from the token. `leaderboardEmails` reads and writes `leaderboard.emails`.
 - **Other methods:** **405**.
 
 ### Scheduled Run (S4; S5 adds `COMMUNITY_INVITE`, S6 adds `RETRY_FAILED`)

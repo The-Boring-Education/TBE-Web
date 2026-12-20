@@ -21,6 +21,7 @@ import SEO from "../layout/SEO";
 import { PersonalizationLoader } from "../learn/PersonalizationLoader";
 import CodingProfilesCard from "./CodingProfilesCard";
 import EditProfileModal from "./EditProfileModal";
+import EmailPreferencesSettings from "./EmailPreferencesSettings";
 import InterestsCard from "./InterestsCard";
 import PlatformUsageCard from "./PlatformUsageCard";
 import ProfileHeroCard from "./ProfileHeroCard";
@@ -253,8 +254,11 @@ export const UnifiedProfilePage: React.FC<UnifiedProfilePageProps> = ({
               isDark={isDark}
             />
 
-            {/* Leaderboard Visibility & emails */}
+            {/* Leaderboard Visibility */}
             <LeaderboardSettings isDark={isDark} />
+
+            {/* Email Preferences, including leaderboard emails */}
+            <EmailPreferencesSettings isDark={isDark} />
           </div>
         </div>
       </main>
