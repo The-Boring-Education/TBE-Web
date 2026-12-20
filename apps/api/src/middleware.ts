@@ -22,7 +22,8 @@ const ALLOWED_HEADERS =
  * Allows:
  * - localhost / 127.0.0.1 (development)
  * - *.theboringeducation.com (production domains)
- * - TBE Vercel preview deployments ({project}-*-tbe.vercel.app)
+ * - TBE Vercel preview deployments ({project}-*-tbe.vercel.app), only on the
+ *   dev API (its VERCEL_PROJECT_PRODUCTION_URL is a *.vercel.app host)
  */
 function resolveOrigin(request: NextRequest): string | undefined {
   const origin = request.headers.get("origin");
