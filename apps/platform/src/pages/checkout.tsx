@@ -168,7 +168,8 @@ const CheckoutPage = () => {
     const resolved = resolvePaymentSuccessContinueHref({
       nextQuery: nextPath,
       productType,
-      platformFallbackPath: routes.user.dashboard,
+      platformFallbackPath:
+        productType === 'SHIKSHA' ? routes.learn : routes.user.dashboard,
     });
     if (
       resolved.startsWith('/') &&
@@ -228,8 +229,9 @@ const CheckoutPage = () => {
     setCouponInUrl(code);
   };
 
+  const gatewayReady = quote?.finalAmount === 0 || isCashfreeLoaded;
   const handlePay = async () => {
-    if (!user?.id || !productType || !productId || !isCashfreeLoaded) return;
+    if (!user?.id || !productType || !productId || !gatewayReady) return;
     setIsPaying(true);
     setPayError(null);
     try {
@@ -247,6 +249,7 @@ const CheckoutPage = () => {
           productType,
           customerName: user.name,
           customerEmail: user.email,
+          ...(productType === 'SHIKSHA' && { next: nextPath }),
           ...(quote?.couponCode ? { couponCode: quote.couponCode } : {}),
           analytics: analyticsIds,
         },
@@ -281,12 +284,17 @@ const CheckoutPage = () => {
         ? '/dashboard'
         : routes.user.dashboard;
       // The status page validates `next` (relative path or a TBE host) before linking to it.
-      const next = nextPath || defaultNext;
+      const next =
+        nextPath || (productType === 'SHIKSHA' ? routes.learn : defaultNext);
       const paymentStatusAbsoluteUrl = `${window.location.origin}${routes.paymentStatus}?order_id=${encodeURIComponent(orderId)}&next=${encodeURIComponent(next)}`;
 
       // A 100% coupon settles on the server; there is nothing to pay.
       if (isFreeOrder) {
-        void router.replace(paymentStatusAbsoluteUrl);
+        void router.replace(
+          productType === 'SHIKSHA'
+            ? ownedContinueHref
+            : paymentStatusAbsoluteUrl,
+        );
         return;
       }
 
@@ -324,7 +332,7 @@ const CheckoutPage = () => {
     e.preventDefault();
     if (
       !isPaying &&
-      isCashfreeLoaded &&
+      gatewayReady &&
       !!quote &&
       !quoteError &&
       user &&
@@ -340,11 +348,11 @@ const CheckoutPage = () => {
     !isQuoting &&
     !!quote &&
     !quoteError &&
-    isCashfreeLoaded;
+    gatewayReady;
 
   const primaryCtaText = (() => {
     if (isPaying) return 'Opening secure payment…';
-    if (!isCashfreeLoaded) return 'Preparing checkout…';
+    if (!gatewayReady) return 'Preparing checkout…';
     if (isQuoting || !quote) return 'Loading price…';
     if (quote.finalAmount === 0) return 'Unlock for free';
     return `Pay ${formatInr(quote.finalAmount)}`;
@@ -540,7 +548,9 @@ const CheckoutPage = () => {
                   level='p'
                   className={`text-sm font-semibold ${isDark ? 'text-zinc-100' : 'text-slate-900'}`}
                 >
-                  You already own {productLabel}
+                  {productType === 'SHIKSHA'
+                    ? 'You already have this course'
+                    : `You already own ${productLabel}`}
                 </Text>
                 <Text
                   level='p'
@@ -558,7 +568,11 @@ const CheckoutPage = () => {
                     </span>
                   ) : (
                     <Button
-                      text='Go to dashboard'
+                      text={
+                        productType === 'SHIKSHA'
+                          ? 'Continue learning'
+                          : 'Go to dashboard'
+                      }
                       variant='PRIMARY'
                       className='w-full py-2 text-xs'
                     />
@@ -620,7 +634,7 @@ const CheckoutPage = () => {
                   isDark={isDark}
                 />
 
-                {(sdkError || payError) && (
+                {((!gatewayReady && sdkError) || payError) && (
                   <div
                     className={`rounded border px-2 py-1.5 text-[11px] ${
                       isDark
@@ -680,7 +694,7 @@ const CheckoutPage = () => {
                       isLoading={isPaying}
                     />
                   )}
-                  {!isCashfreeLoaded && (
+                  {!gatewayReady && (
                     <Text
                       level='p'
                       className={`text-center text-[10px] ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}

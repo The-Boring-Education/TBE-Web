@@ -1,6 +1,11 @@
 import { PRODUCT_CATALOG } from "@tbe/constants";
-import { calculateGatewayFee, calculatePriceBreakdown } from "@tbe/utils";
+import {
+  calculateGatewayFee,
+  calculatePriceBreakdown,
+  isPaidCourse,
+} from "@tbe/utils";
 
+import { COURSE_STATUS_PUBLISHED } from "@/lib/constants";
 import type { ProductType } from "@/lib/constants/database";
 import {
   getACourseFromDBById,
@@ -240,9 +245,14 @@ const resolveOrderAmount = async ({
         if (error || !course) {
           return { ok: false, error: error || "Course not found" };
         }
-        const baseAmount = (course as { price?: number }).price ?? 0;
+        if (course.status !== COURSE_STATUS_PUBLISHED) {
+          return { ok: false, error: "Course not found" };
+        }
+        if (!isPaidCourse(course)) {
+          return { ok: false, error: "This course is free" };
+        }
         return resolveFlatPrice({
-          baseAmount,
+          baseAmount: course.price,
           errorMessage: "Invalid course price",
           productId,
           productType,

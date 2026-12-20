@@ -10,6 +10,11 @@ Index: [README](./README.md)
 
 Human steps to take this live. Record every result in the PR.
 
+Before deploying C4 to either environment, check `usercourses` for duplicate
+`(userId, courseId)` pairs. Stop if any exist and reconcile progress and
+certificates with the course owner before building the unique compound index.
+Verify the index is present before enabling purchases.
+
 ### Dev
 
 1. Set `COURSE_REVALIDATE_SECRET` on the Dev API and Platform. Confirm `PAYMENT_GATEWAY` is **not** set on Dev or Production; Dev uses the Cashfree sandbox.

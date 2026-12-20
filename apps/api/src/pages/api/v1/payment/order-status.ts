@@ -54,6 +54,8 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         paymentStatus: current.status,
         productType: current.productType,
         productId: current.productId,
+        ...(current.productType === "SHIKSHA" &&
+          current.couponCode && { couponCode: current.couponCode }),
         amount: current.amount,
       },
     }),

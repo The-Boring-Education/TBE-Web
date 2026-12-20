@@ -30,10 +30,14 @@ export const generateOrderId = (): string =>
   `order_${Date.now()}_${crypto.randomBytes(8).toString("hex")}`;
 
 /** Cashfree only accepts an absolute return URL; it lands on the Platform status page. */
-const paymentReturnUrl = (orderId: string): string | null => {
+const paymentReturnUrl = (orderId: string, next?: string): string | null => {
   const base = envConfig.PLATFORM_URL.trim().replace(/\/+$/, "");
   if (!/^https?:\/\//i.test(base)) return null;
-  return `${base}/payment/status?order_id=${encodeURIComponent(orderId)}`;
+  const params = new URLSearchParams({ order_id: orderId });
+  if (next?.startsWith("/shiksha/") && !next.includes("\\")) {
+    params.set("next", next);
+  }
+  return `${base}/payment/status?${params}`;
 };
 
 export interface StartCheckoutInput {
@@ -41,6 +45,7 @@ export interface StartCheckoutInput {
   productType: ProductType;
   productId: string;
   couponCode?: string;
+  next?: string;
   customer: { name: string; email: string };
   /** Raw GA4 client/session ids from checkout; validated and stored on Payment. */
   analytics?: unknown;
@@ -139,7 +144,18 @@ export const startCheckout = async (
 ): Promise<StartCheckoutResult> => {
   const { userId, productType, productId } = input;
 
-  if (await ownsOneTimeProduct(userId, productType, productId)) {
+  let alreadyOwned: boolean;
+  try {
+    alreadyOwned = await ownsOneTimeProduct(userId, productType, productId);
+  } catch (error) {
+    logger.error("Checkout access check failed", { productId, error });
+    return {
+      ok: false,
+      reason: "INTERNAL",
+      message: "Unable to verify access",
+    };
+  }
+  if (alreadyOwned) {
     return {
       ok: false,
       reason: "ALREADY_OWNED",
@@ -178,11 +194,24 @@ export const startCheckout = async (
     if (error) {
       return { ok: false, reason: "INTERNAL", message: "Failed to save order" };
     }
-    await settleOrder({ orderId, outcome: "SUCCESS" }, "payment_order_status");
+    const settled = await settleOrder(
+      { orderId, outcome: "SUCCESS" },
+      "payment_order_status",
+    );
+    if (settled.kind !== "settled" || settled.payment.status !== "SUCCESS") {
+      return {
+        ok: false,
+        reason: "INTERNAL",
+        message: "Failed to settle order",
+      };
+    }
     return { ok: true, free: true, orderId, amount: 0 };
   }
 
-  const returnUrl = paymentReturnUrl(orderId);
+  const returnUrl = paymentReturnUrl(
+    orderId,
+    productType === "SHIKSHA" ? input.next : undefined,
+  );
   if (!returnUrl) {
     logger.error("Checkout blocked: NEXT_PUBLIC_PLATFORM_URL is not absolute", {
       orderId,

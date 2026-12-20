@@ -77,4 +77,21 @@ describe("CourseHeroContainer pricing copy", () => {
       screen.getByText("Free Access • No Card Required"),
     ).toBeInTheDocument();
   });
+
+  it("lets a buyer continue before they complete their first chapter", () => {
+    render(
+      <CourseHeroContainer
+        id="paid"
+        name="React"
+        slug="react"
+        price={499}
+        isEnrolled
+        hasFullAccess
+        isPremium={false}
+        totalChapters={2}
+      />,
+    );
+    expect(screen.getAllByText(/Continue learning/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Start Learning/)).not.toBeInTheDocument();
+  });
 });

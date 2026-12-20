@@ -89,12 +89,17 @@ const CourseHeroContainer = ({
   onEnrollSuccess,
   startLearningHref,
   enrollLabel = "Enroll in Course →",
+  hasFullAccess,
   price,
   compareAtPrice,
 }: CourseHeroContainerProps) => {
   const { user, isAuth } = useUser();
   const gamifiedAction = useGamifiedAction();
   const isPaid = isPaidCourse({ price });
+  const learnLabel =
+    hasFullAccess || completedChapters > 0
+      ? "Continue learning →"
+      : "Start Learning →";
 
   const { urls: techIconUrls, isMathLogo } = useMemo(
     () => getCourseTechIcons(slug, name),
@@ -157,9 +162,7 @@ const CourseHeroContainer = ({
   } else if (isAuth && isEnrolled) {
     headerActionButton = (
       <Button
-        text={
-          completedChapters > 0 ? "Continue Learning →" : "Start Learning →"
-        }
+        text={learnLabel}
         variant="PRIMARY"
         onClick={() => {
           if (resolvedLearnHref) {
@@ -406,11 +409,7 @@ const CourseHeroContainer = ({
                         totalChapters={totalChapters}
                       />
                       <Button
-                        text={
-                          completedChapters > 0
-                            ? "Continue Learning →"
-                            : "Start Learning →"
-                        }
+                        text={learnLabel}
                         variant="PRIMARY"
                         className="w-full py-3 rounded-xl font-bold text-sm shadow-lg bg-gradient-to-r from-red-500 to-rose-600 text-white border-none"
                         onClick={() => {
