@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createMocks } from "node-mocks-http";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockBuildGoogleAuthUrl = vi.fn();
 const mockSignOAuthState = vi.fn();
@@ -19,10 +19,15 @@ import handler from "../../../../api/src/pages/api/v1/auth/login";
 describe("Auth login (OAuth start) API route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "tbe-api-dev.vercel.app");
     mockSignOAuthState.mockReturnValue("signed-state-token");
     mockBuildGoogleAuthUrl.mockReturnValue(
       "https://accounts.google.com/o/oauth2/v2/auth?state=signed-state-token",
     );
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("returns 405 for non-GET methods", async () => {
@@ -128,6 +133,23 @@ describe("Auth login (OAuth start) API route", () => {
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(400);
+    const data = JSON.parse(res._getData());
+    expect(data.message).toBe("Invalid redirect_uri origin");
+  });
+
+  it("rejects a Vercel preview redirect_uri on the production API", async () => {
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "api.theboringeducation.com");
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "GET",
+      query: {
+        redirect_uri: "https://dsayatra-git-x-tbe.vercel.app/auth/callback",
+      },
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(400);
+    expect(mockSignOAuthState).not.toHaveBeenCalled();
     const data = JSON.parse(res._getData());
     expect(data.message).toBe("Invalid redirect_uri origin");
   });
