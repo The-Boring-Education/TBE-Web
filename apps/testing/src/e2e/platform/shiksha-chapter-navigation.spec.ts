@@ -58,9 +58,7 @@ const openLearnPage = async (page: Page, chapterId: string) => {
 
   await Promise.all([
     page.waitForURL(`**${LEARN_URL}?chapterId=${chapterId}`),
-    page
-      .locator(`#course-content a[href="${LEARN_URL}?chapterId=${chapterId}"]`)
-      .click(),
+    page.locator(`a[href="${LEARN_URL}?chapterId=${chapterId}"]`).click(),
   ]);
 };
 

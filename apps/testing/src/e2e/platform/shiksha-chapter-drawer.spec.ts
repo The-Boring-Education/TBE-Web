@@ -31,7 +31,7 @@ const goToCourseLearn = async (page: Page, chapterId: string) => {
   await Promise.all([
     page.waitForURL(`**${chapterHref(chapterId)}`),
     page
-      .locator(`#course-content a[href="${chapterHref(chapterId)}"]`)
+      .locator(`a[href="${chapterHref(chapterId)}"]`)
       .first()
       .click(),
   ]);
