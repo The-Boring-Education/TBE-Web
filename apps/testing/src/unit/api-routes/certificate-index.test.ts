@@ -6,9 +6,15 @@ const mockAddACertificateToDB = vi.fn();
 const mockCheckCertificateExistForAProgram = vi.fn();
 const mockUpdateCertificateToUserShikshaCourseDoc = vi.fn();
 const mockUpdateUserPointsInDB = vi.fn();
+const mockGetRegisteredWebinarByIdFromDB = vi.fn();
+const mockVerifyAuthenticatedUser = vi.fn();
 
 vi.mock("@api/middleware/admin", () => ({
-  verifyAuthenticatedUser: () => ({ sub: "u1", name: "Verified learner" }),
+  verifyAuthenticatedUser: () => mockVerifyAuthenticatedUser(),
+}));
+vi.mock("@api/lib/utils/sentry", () => ({
+  captureAPIError: vi.fn(),
+  captureAuthError: vi.fn(),
 }));
 vi.mock("@api/lib/services/shiksha/courseAccess", () => ({
   loadCourseForViewer: async () => ({
@@ -20,6 +26,8 @@ vi.mock("../../../../api/src/lib/constants", () => ({
   apiStatusCodes: {
     OKAY: 200,
     BAD_REQUEST: 400,
+    UNAUTHORIZED: 401,
+    FORBIDDEN: 403,
     NOT_FOUND: 404,
     INTERNAL_SERVER_ERROR: 500,
   },
@@ -29,6 +37,8 @@ vi.mock("../../../../api/src/lib/database", () => ({
   addACertificateToDB: (...args: unknown[]) => mockAddACertificateToDB(...args),
   checkCertificateExistForAProgram: (...args: unknown[]) =>
     mockCheckCertificateExistForAProgram(...args),
+  getRegisteredWebinarByIdFromDB: (...args: unknown[]) =>
+    mockGetRegisteredWebinarByIdFromDB(...args),
   updateCertificateToUserShikshaCourseDoc: (...args: unknown[]) =>
     mockUpdateCertificateToUserShikshaCourseDoc(...args),
   updateUserPointsInDB: (...args: unknown[]) =>
@@ -51,6 +61,78 @@ describe("Certificate Index API Route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUpdateCertificateToUserShikshaCourseDoc.mockResolvedValue({ data: {} });
+    mockVerifyAuthenticatedUser.mockReturnValue({
+      sub: "u1",
+      name: "Verified learner",
+      email: "learner@example.com",
+    });
+  });
+
+  const webinarRequest = (body: Record<string, unknown>) =>
+    createMocks<NextApiRequest, NextApiResponse>({
+      method: "POST",
+      body: { type: "WEBINAR", programId: "w1", ...body },
+    });
+
+  it("POST - WEBINAR without sign-in returns 401 and issues nothing", async () => {
+    mockVerifyAuthenticatedUser.mockReturnValue(null);
+    const { req, res } = webinarRequest({ userId: "victim" });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(401);
+    expect(mockGetRegisteredWebinarByIdFromDB).not.toHaveBeenCalled();
+    expect(mockAddACertificateToDB).not.toHaveBeenCalled();
+  });
+
+  it("POST - WEBINAR the learner did not register for returns 403", async () => {
+    mockGetRegisteredWebinarByIdFromDB.mockResolvedValue({ data: null });
+    const { req, res } = webinarRequest({ userId: "u1" });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(403);
+    expect(mockGetRegisteredWebinarByIdFromDB).toHaveBeenCalledWith(
+      "w1",
+      "learner@example.com",
+    );
+    expect(mockCheckCertificateExistForAProgram).not.toHaveBeenCalled();
+    expect(mockAddACertificateToDB).not.toHaveBeenCalled();
+  });
+
+  it("POST - WEBINAR issues to the signed-in learner with the stored webinar name", async () => {
+    mockGetRegisteredWebinarByIdFromDB.mockResolvedValue({
+      data: { name: "Real webinar" },
+    });
+    mockCheckCertificateExistForAProgram.mockResolvedValue({ data: null });
+    mockAddACertificateToDB.mockResolvedValue({
+      data: { _id: "cert-w", type: "WEBINAR", userId: "u1", programId: "w1" },
+      error: null,
+    });
+    const { req, res } = webinarRequest({
+      userId: "victim",
+      userName: "  Edited Name  ",
+      programName: "Forged webinar",
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(mockCheckCertificateExistForAProgram).toHaveBeenCalledWith(
+      "WEBINAR",
+      "u1",
+      "w1",
+    );
+    expect(mockAddACertificateToDB).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "WEBINAR",
+        userId: "u1",
+        userName: "Edited Name",
+        programId: "w1",
+        programName: "Real webinar",
+      }),
+    );
+    expect(mockUpdateUserPointsInDB).not.toHaveBeenCalled();
   });
 
   it("rejects unsupported methods", async () => {
