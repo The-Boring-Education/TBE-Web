@@ -4,6 +4,7 @@ import {
   LandingActions,
   LandingCurriculum,
   LandingHero,
+  LandingProjects,
   LandingReveal,
   LandingRoot,
   LandingStory,
@@ -186,6 +187,8 @@ const CourseLandingPage = ({
                   <LandingStory id={id} landing={course.landing ?? {}} />
                 </LandingReveal>
               );
+            case 'build':
+              return <LandingProjects key={id} projects={view.projects} />;
             case 'curriculum':
               return (
                 <LandingReveal key={id}>

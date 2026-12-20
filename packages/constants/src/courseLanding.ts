@@ -3,6 +3,8 @@ import type {
   CourseThemeId,
   LandingCoupon,
   LandingCourse,
+  LandingProject,
+  LandingStep,
 } from "@tbe/types";
 import { z } from "zod";
 
@@ -213,6 +215,38 @@ export type LandingSectionId =
   | "faq"
   | "cta";
 
+export function landingStepSnapshot(step: LandingStep): LandingStep {
+  const project = step.type === "MINI_PROJECT";
+  return {
+    _id: String(step._id),
+    name: step.name,
+    type: project ? "MINI_PROJECT" : "CHAPTER",
+    isOptional: step.isOptional ?? project,
+    isFreePreview: step.isFreePreview === true,
+    ...(step.key && { key: step.key }),
+    ...(step.durationMinutes && { durationMinutes: step.durationMinutes }),
+  };
+}
+
+function landingProjects(steps: LandingStep[]) {
+  const projects: LandingProject[] = [];
+  let chapter = 0;
+  for (const step of steps) {
+    if (step.type !== "MINI_PROJECT") {
+      chapter++;
+      continue;
+    }
+    projects.push({
+      _id: step._id,
+      title: step.name,
+      afterChapter: chapter,
+      isOptional: step.isOptional ?? true,
+      ...(step.durationMinutes && { durationMinutes: step.durationMinutes }),
+    });
+  }
+  return projects;
+}
+
 export function buildLandingView(
   course: Pick<
     LandingCourse,
@@ -248,7 +282,10 @@ export function buildLandingView(
     sections.push({ id: "why", data: landing.why });
   if (landing.who?.personas.length)
     sections.push({ id: "who", data: landing.who });
-  sections.push({ id: "curriculum", data: course.chapters ?? [] });
+  const steps = (course.chapters ?? []).map(landingStepSnapshot);
+  const projects = landingProjects(steps);
+  if (projects.length) sections.push({ id: "build", data: projects });
+  sections.push({ id: "curriculum", data: steps });
   if (landing.outcomes?.items.length)
     sections.push({ id: "outcomes", data: landing.outcomes });
   if (landing.testimonials?.length)
@@ -288,6 +325,7 @@ export function buildLandingView(
     });
   return {
     cta,
+    projects,
     theme: isCourseTheme(course.theme) ? course.theme : ("aurora" as const),
     sections,
     jsonLd,
