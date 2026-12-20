@@ -1,7 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { CoursePageProps } from "@tbe/interface";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { PropsWithChildren, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import CourseOverview from "../../../../platform/src/pages/shiksha/[courseSlug]/index";
 import CourseLearnRoute from "../../../../platform/src/pages/shiksha/[courseSlug]/learn";
 
 /**
@@ -33,10 +35,15 @@ vi.mock("@/components/InterviewSheetMDXRenderer", () => ({
 vi.mock("@tbe/components", async () => {
   const { default: LockedStepCard } =
     await import("../../../../../packages/components/src/common/Learning/LockedStepCard");
+  const { CourseOffer } =
+    await import("../../../../../packages/components/src/common/Learning/CoursePriceTag");
   const { StepContent, StepContentUnavailable } =
     await import("../../../../../packages/components/src/stepContent");
   const Pass = ({ children }: PropsWithChildren) => <>{children}</>;
   return {
+    CourseOffer,
+    CourseHeroContainer: () => null,
+    MDXRenderer: () => null,
     LockedStepCard,
     StepContent,
     StepContentUnavailable,
@@ -154,7 +161,9 @@ const paidCourseProps = () => ({
 });
 
 const renderLearnPage = () =>
-  render(<CourseLearnRoute {...(paidCourseProps() as never)} />);
+  render(
+    <CourseLearnRoute {...(paidCourseProps() as unknown as CoursePageProps)} />,
+  );
 
 describe("Shiksha learn page on a Paid Course without Full Access", () => {
   beforeEach(() => {
@@ -182,6 +191,53 @@ describe("Shiksha learn page on a Paid Course without Full Access", () => {
     expect(screen.queryByTestId("markdown-content")).not.toBeInTheDocument();
     expect(screen.queryByText("Mark As Completed")).not.toBeInTheDocument();
   });
+
+  it.each(["overview", "locked"])(
+    "shows the launch price and pre-applies the offer on the %s page until expiry",
+    (surface) => {
+      vi.useFakeTimers();
+      try {
+        const props = paidCourseProps();
+        const expiresAt = new Date(Date.now() + 60_000).toISOString();
+        const course = {
+          ...props.course,
+          featuredCoupon: {
+            code: "LAUNCH99",
+            discountType: "FLAT",
+            discountAmount: 400,
+            finalAmount: 99,
+            expiresAt,
+          },
+        };
+        routerState.query = {
+          courseSlug: "react-basics",
+          chapterId: LOCKED_ID,
+        };
+        const Page = surface === "overview" ? CourseOverview : CourseLearnRoute;
+        render(
+          <Page {...({ ...props, course } as unknown as CoursePageProps)} />,
+        );
+        expect(screen.getByText("₹99")).toBeVisible();
+        expect(screen.getByText("₹499").tagName).toBe("S");
+        expect(
+          screen.getByText("Launch offer: ₹99 with LAUNCH99"),
+        ).toBeVisible();
+        expect(screen.getByText(/Ends /)).toHaveAttribute(
+          "datetime",
+          expiresAt,
+        );
+        const buy = screen.getByRole("link", { name: "Buy now" });
+        expect(buy.getAttribute("href")).toContain("coupon=LAUNCH99");
+        act(() => {
+          vi.advanceTimersByTime(60_001);
+        });
+        expect(screen.queryByText(/Launch offer/)).toBeNull();
+        expect(buy.getAttribute("href")).not.toContain("coupon=");
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it("renders a Free Preview step's content, and marks the sidebar", () => {
     renderLearnPage();
@@ -246,7 +302,7 @@ describe("Shiksha learn page with MDX steps (C7 test 9)", () => {
               ],
             },
           },
-        }) as never)}
+        }) as unknown as CoursePageProps)}
       />,
     );
 
@@ -263,7 +319,7 @@ describe("Shiksha learn page with MDX steps (C7 test 9)", () => {
         {...(mdxCourseProps({
           ok: false,
           error: { message: "Unknown component <Quizz>", line: 5 },
-        }) as never)}
+        }) as unknown as CoursePageProps)}
       />,
     );
 
@@ -289,7 +345,7 @@ describe("Shiksha learn page with MDX steps (C7 test 9)", () => {
       fullAccessReason: "PURCHASE" as never,
       lockedStepIds: [],
     };
-    render(<CourseLearnRoute {...(props as never)} />);
+    render(<CourseLearnRoute {...(props as unknown as CoursePageProps)} />);
 
     const sidebar = screen.getAllByRole("list", { name: "Chapters" })[0];
     expect(within(sidebar).getByText("Intro")).toBeInTheDocument();

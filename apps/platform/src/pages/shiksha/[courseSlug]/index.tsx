@@ -1,6 +1,6 @@
 import {
   CourseHeroContainer,
-  CoursePriceTag,
+  CourseOffer,
   LinerProgressBar,
   LoadingSpinner,
   MDXRenderer,
@@ -67,6 +67,7 @@ const CourseLandingPage = ({
           }
           price={course?.price}
           compareAtPrice={course?.compareAtPrice}
+          featuredCoupon={course?.featuredCoupon}
         />
 
         {isDataLoading && (
@@ -130,9 +131,15 @@ const CourseLandingPage = ({
 
                   <div className='flex items-center justify-between text-sm'>
                     <span className='text-muted-foreground'>Price</span>
-                    <CoursePriceTag
+                    <CourseOffer
                       price={course.price}
                       compareAtPrice={course.compareAtPrice}
+                      featuredCoupon={course.featuredCoupon}
+                      checkout={
+                        isPaidCourse && !hasFullAccess
+                          ? { courseId: course._id, nextHref: learnHref }
+                          : undefined
+                      }
                     />
                   </div>
 

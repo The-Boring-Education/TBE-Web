@@ -1,4 +1,5 @@
 import type { FeedbackType } from "@tbe/constants";
+import type { FeaturedCoupon } from "@tbe/types";
 import type {
   ChangeEvent,
   ElementType,
@@ -407,6 +408,7 @@ export interface CourseHeroContainerProps {
   hasFullAccess?: boolean;
   /** A Paid Course shows its price instead of the free-course copy. */
   price?: number | null;
+  featuredCoupon?: FeaturedCoupon | null;
   compareAtPrice?: number | null;
 }
 
@@ -540,6 +542,7 @@ export interface LearningChapterListProps {
 }
 
 export interface CoursePriceTagProps {
+  featuredCoupon?: FeaturedCoupon | null;
   /** Whole rupees. Missing or 0 means a Free Course. */
   price?: number | null;
   /** Crossed-out original price, whole rupees. */
@@ -547,7 +550,12 @@ export interface CoursePriceTagProps {
   className?: string;
 }
 
+export interface CourseOfferProps extends CoursePriceTagProps {
+  checkout?: { courseId: string; nextHref: string };
+}
+
 export interface LockedStepCardProps {
+  featuredCoupon?: FeaturedCoupon | null;
   courseId: string;
   stepName?: string;
   price?: number | null;

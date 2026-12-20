@@ -1,12 +1,31 @@
-import type { CoursePriceTagProps } from "@tbe/interface";
+import { buildCheckoutUrl } from "@tbe/constants";
+import type { CourseOfferProps, CoursePriceTagProps } from "@tbe/interface";
 import { isPaidCourse } from "@tbe/utils";
+import { useEffect, useState } from "react";
 
 const formatRupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 
-/** "Free", or the price with the crossed-out original price when there is one. */
-const CoursePriceTag = ({
+const useCurrentOffer = (coupon: CoursePriceTagProps["featuredCoupon"]) => {
+  const [, refresh] = useState(0);
+  const expires = coupon?.expiresAt ? Date.parse(coupon.expiresAt) : Infinity;
+  useEffect(() => {
+    if (!Number.isFinite(expires)) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      const remaining = expires - Date.now();
+      if (remaining <= 0) refresh((value) => value + 1);
+      else timer = setTimeout(schedule, Math.min(remaining, 2_147_483_647));
+    };
+    schedule();
+    return () => clearTimeout(timer);
+  }, [expires]);
+  return expires > Date.now() ? coupon : null;
+};
+
+const Price = ({
   price,
   compareAtPrice,
+  featuredCoupon: offer,
   className = "",
 }: CoursePriceTagProps) => {
   if (!isPaidCourse({ price })) {
@@ -19,20 +38,68 @@ const CoursePriceTag = ({
     );
   }
 
-  const showCompareAt =
-    typeof compareAtPrice === "number" && compareAtPrice > (price as number);
+  const original = offer ? price : compareAtPrice;
+  const final = offer?.finalAmount ?? (price as number);
 
   return (
     <span className={`inline-flex items-baseline gap-1.5 ${className}`}>
-      <span className="font-bold text-foreground">
-        {formatRupees(price as number)}
-      </span>
-      {showCompareAt && (
+      <span className="font-bold text-foreground">{formatRupees(final)}</span>
+      {typeof original === "number" && original > final && (
         <s className="text-xs text-muted-foreground">
-          {formatRupees(compareAtPrice)}
+          {formatRupees(original)}
         </s>
       )}
     </span>
+  );
+};
+
+const CoursePriceTag = ({ featuredCoupon, ...price }: CoursePriceTagProps) => {
+  const offer = useCurrentOffer(featuredCoupon);
+  return <Price {...price} featuredCoupon={offer} />;
+};
+
+export const CourseOffer = ({
+  checkout,
+  featuredCoupon,
+  ...price
+}: CourseOfferProps) => {
+  const offer = useCurrentOffer(featuredCoupon);
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <Price {...price} featuredCoupon={offer} />
+      {offer && (
+        <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">
+          Launch offer: {formatRupees(offer.finalAmount)} with {offer.code}
+          {offer.expiresAt && (
+            <time
+              className="block text-xs font-normal"
+              dateTime={offer.expiresAt}
+            >
+              Ends{" "}
+              {new Date(offer.expiresAt).toLocaleString("en-IN", {
+                timeZone: "Asia/Kolkata",
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}{" "}
+              IST
+            </time>
+          )}
+        </div>
+      )}
+      {checkout && (
+        <a
+          className="inline-flex items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-primary/90"
+          href={buildCheckoutUrl({
+            productType: "SHIKSHA",
+            productId: checkout.courseId,
+            next: checkout.nextHref,
+            coupon: offer?.code,
+          })}
+        >
+          Buy now
+        </a>
+      )}
+    </div>
   );
 };
 

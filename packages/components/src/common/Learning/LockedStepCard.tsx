@@ -1,23 +1,18 @@
-import { buildCheckoutUrl } from "@tbe/constants";
 import type { LockedStepCardProps } from "@tbe/interface";
 import { Lock } from "lucide-react";
 
-import CoursePriceTag from "./CoursePriceTag";
+import { CourseOffer } from "./CoursePriceTag";
 
 /** Shown instead of a Locked Step's content: what it costs and how to unlock it. */
 const LockedStepCard = ({
   courseId,
   stepName,
   price,
+  featuredCoupon,
   compareAtPrice,
   nextHref,
   theme = "light",
 }: LockedStepCardProps) => {
-  const checkoutHref = buildCheckoutUrl({
-    productType: "SHIKSHA",
-    productId: courseId,
-    next: nextHref,
-  });
   const isDark = theme === "dark";
 
   return (
@@ -44,14 +39,13 @@ const LockedStepCard = ({
         </p>
       </div>
       <div className="text-lg">
-        <CoursePriceTag price={price} compareAtPrice={compareAtPrice} />
+        <CourseOffer
+          price={price}
+          compareAtPrice={compareAtPrice}
+          featuredCoupon={featuredCoupon}
+          checkout={{ courseId, nextHref }}
+        />
       </div>
-      <a
-        href={checkoutHref}
-        className="inline-flex items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-primary/90"
-      >
-        Buy now
-      </a>
     </div>
   );
 };

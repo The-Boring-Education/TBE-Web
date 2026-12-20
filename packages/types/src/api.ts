@@ -9,6 +9,8 @@ import type {
   CertificateType,
   CompanyDetails,
   CompanyType,
+  CouponDiscount,
+  CouponDiscountType,
   CourseChapterModel,
   CourseModel,
   CourseStatusType,
@@ -258,7 +260,15 @@ export interface ExtendedCourseChapterModel extends CourseChapterModel {
   isCompleted: boolean; // Add `isCompleted` flag
 }
 
+export interface FeaturedCoupon extends CouponDiscount {
+  code: string;
+  discountType: CouponDiscountType;
+  finalAmount: number;
+  expiresAt?: string;
+}
+
 export interface BaseShikshaCourseResponseProps extends Partial<CourseModel> {
+  featuredCoupon?: FeaturedCoupon | null;
   title?: string;
   isEnrolled?: boolean;
   chapters?: ExtendedCourseChapterModel[];
