@@ -29,3 +29,8 @@ status URL. No application responses are mocked.
 Global setup seeds only the signed-in users and active admin list. Course
 themes are shared constants (C11), not database records. Failure artifacts
 are under `apps/testing/{playwright-report,test-results}/fullstack`.
+
+The paid journey authors a unique course through Admin, previews and publishes
+it, checks the mobile offer, then buys from a locked step and submits a required
+project. A second course exercises Fail → Retry → Pay. Run just these journeys
+with `pnpm --filter @tbe/testing test:e2e:fullstack shiksha-paid-course.spec.ts`.

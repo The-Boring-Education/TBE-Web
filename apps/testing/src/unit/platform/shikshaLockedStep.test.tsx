@@ -103,7 +103,8 @@ vi.mock("@tbe/components", async () => {
   };
 });
 
-vi.mock("@tbe/gamification", () => ({
+vi.mock("@tbe/gamification", async () => ({
+  ...(await import("../../../../../packages/gamification/src/leaderboardFeedback")),
   useGamificationFeedback: () => ({ celebrate: vi.fn() }),
   useGamifiedAction: () => ({ triggerGamifiedAction: vi.fn() }),
 }));
@@ -256,7 +257,13 @@ describe("Course completion", () => {
     mocks.request
       .mockResolvedValueOnce({
         status: true,
-        data: { submission: { repoUrl } },
+        data: { submission: { repoUrl }, isCompleted: true },
+        gamification: {
+          pointsEarned: 30,
+          lifetimePoints: 90,
+          countedForLeaderboard: true,
+          weekly: { rank: 1 },
+        },
       })
       .mockResolvedValueOnce({ status: true, data: { _id: "project-cert" } });
     render(<CourseLearnRoute {...(props as unknown as CoursePageProps)} />);
@@ -271,6 +278,9 @@ describe("Course completion", () => {
       "href",
       "/certificate/project-cert",
     );
+    expect(
+      screen.getByText(/Mini Project completed! \+30 points/),
+    ).toBeVisible();
     expect(screen.getByText("GitHub repo")).toHaveAttribute("href", repoUrl);
   });
 });
