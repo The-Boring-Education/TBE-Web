@@ -170,6 +170,14 @@ const UserSchema: Schema<UserModel> = new Schema(
       type: Boolean,
       default: false,
     },
+    /** Referral Code (`TBE-XXXX`); sparse so learners without one don't collide. */
+    referralCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+      uppercase: true,
+      trim: true,
+    },
     occupation: {
       type: String,
       enum: USER_ROLE,
