@@ -109,28 +109,28 @@ graph LR
   C16 & C17 & C14 --> C18
 ```
 
-| #   | Spec                                                                                | Type | Label           | Blocked by                     | Status |
-| --- | ----------------------------------------------------------------------------------- | ---- | --------------- | ------------------------------ | ------ |
-| C1  | [Lock paid content: Course Access and Free Preview](./01-course-access.md)          | AFK  | ready-for-agent | none                           | todo   |
-| C2  | [Admin course editor](./02-course-editor.md)                                        | AFK  | ready-for-agent | none                           | todo   |
-| C3  | [Pricing migration, and bundles stop carrying price](./03-pricing-migration.md)     | AFK  | ready-for-agent | C1                             | todo   |
-| C4  | [Buy a Paid Course](./04-buy-a-course.md)                                           | AFK  | ready-for-agent | C1, #1412                      | todo   |
-| C5  | [Flat-amount coupons](./05-flat-coupons.md)                                         | AFK  | ready-for-agent | #1412                          | todo   |
-| C6  | [Course coupons and Featured Coupon](./06-course-coupons.md)                        | AFK  | ready-for-agent | C2, C4, C5                     | todo   |
-| C7  | [MDX Step Content](./07-mdx-step-content.md)                                        | AFK  | ready-for-agent | C2                             | todo   |
-| C8  | [Quiz and Playground in MDX](./08-quiz-and-playground.md)                           | AFK  | ready-for-agent | C7                             | todo   |
-| C9  | [Mini Projects](./09-mini-projects.md)                                              | AFK  | ready-for-agent | C1, C2, C7                     | todo   |
-| C10 | [Finish screen](./10-finish-screen.md)                                              | AFK  | ready-for-agent | C9                             | todo   |
-| C11 | [Course Landing Page template](./11-landing-template.md)                            | AFK  | ready-for-agent | C1, C2                         | todo   |
-| C12 | [Landing story sections](./12-landing-story-sections.md)                            | AFK  | ready-for-agent | C11                            | todo   |
-| C13 | [Landing "What you'll build"](./13-landing-what-youll-build.md)                     | AFK  | ready-for-agent | C9, C11                        | todo   |
-| C14 | [Course Bundle v2](./14-course-bundle-v2.md)                                        | AFK  | ready-for-agent | C3, C7, C9, C12                | todo   |
-| C15 | [Fake Payment Gateway and full-stack E2E harness](./15-fake-gateway-and-harness.md) | AFK  | ready-for-agent | #1412                          | todo   |
-| C16 | [Journey integration test](./16-journey-integration-test.md)                        | AFK  | ready-for-agent | C4, C6, C9, C10                | todo   |
-| C17 | [Full-stack Playwright journey](./17-fullstack-journey.md)                          | AFK  | ready-for-agent | C15, C6, C7, C8, C10, C12, C13 | todo   |
-| C18 | [Rollout](./18-rollout.md)                                                          | HITL | ready-for-human | C1–C17                         | todo   |
+| #   | Spec                                                                                | Type | Label           | Blocked by                     | Status            |
+| --- | ----------------------------------------------------------------------------------- | ---- | --------------- | ------------------------------ | ----------------- |
+| C1  | [Lock paid content: Course Access and Free Preview](./01-course-access.md)          | AFK  | ready-for-agent | none                           | done (#1439)      |
+| C2  | [Admin course editor](./02-course-editor.md)                                        | AFK  | ready-for-agent | none                           | done (#1442)      |
+| C3  | [Pricing migration, and bundles stop carrying price](./03-pricing-migration.md)     | AFK  | ready-for-agent | C1                             | done (#1445)      |
+| C4  | [Buy a Paid Course](./04-buy-a-course.md)                                           | AFK  | ready-for-agent | C1, #1412                      | done (#1460)      |
+| C5  | [Flat-amount coupons](./05-flat-coupons.md)                                         | AFK  | ready-for-agent | #1412                          | done (#1461)      |
+| C6  | [Course coupons and Featured Coupon](./06-course-coupons.md)                        | AFK  | ready-for-agent | C2, C4, C5                     | done (#1462)      |
+| C7  | [MDX Step Content](./07-mdx-step-content.md)                                        | AFK  | ready-for-agent | C2                             | done (#1447)      |
+| C8  | [Quiz and Playground in MDX](./08-quiz-and-playground.md)                           | AFK  | ready-for-agent | C7                             | done (#1449)      |
+| C9  | [Mini Projects](./09-mini-projects.md)                                              | AFK  | ready-for-agent | C1, C2, C7                     | done (#1464)      |
+| C10 | [Finish screen](./10-finish-screen.md)                                              | AFK  | ready-for-agent | C9                             | done (#1463)      |
+| C11 | [Course Landing Page template](./11-landing-template.md)                            | AFK  | ready-for-agent | C1, C2                         | done (#1466)      |
+| C12 | [Landing story sections](./12-landing-story-sections.md)                            | AFK  | ready-for-agent | C11                            | done (#1467)      |
+| C13 | [Landing "What you'll build"](./13-landing-what-youll-build.md)                     | AFK  | ready-for-agent | C9, C11                        | done (#1465)      |
+| C14 | [Course Bundle v2](./14-course-bundle-v2.md)                                        | AFK  | ready-for-agent | C3, C7, C9, C12                | done (#1468)      |
+| C15 | [Fake Payment Gateway and full-stack E2E harness](./15-fake-gateway-and-harness.md) | AFK  | ready-for-agent | #1412                          | done (#1470)      |
+| C16 | [Journey integration test](./16-journey-integration-test.md)                        | AFK  | ready-for-agent | C4, C6, C9, C10                | in review (#1469) |
+| C17 | [Full-stack Playwright journey](./17-fullstack-journey.md)                          | AFK  | ready-for-agent | C15, C6, C7, C8, C10, C12, C13 | in review (#1471) |
+| C18 | [Rollout](./18-rollout.md)                                                          | HITL | ready-for-human | C1–C17                         | todo              |
 
-C1 and C2 can start now, in parallel. When C2 lands, C7 can start. When C1 and C2 have both landed, C11 can start, and C9 can start once C7 has also landed. Once #1412 merges, C5 and C15 can start at any time.
+C1 to C15 have merged. C16 and C17 are in review, and C18 (Rollout) starts once they merge.
 
 ## Testing across slices
 
