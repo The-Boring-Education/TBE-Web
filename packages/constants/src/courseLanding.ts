@@ -95,8 +95,86 @@ const https = text
   .url()
   .regex(/^https:\/\/\S+$/i, "Use an HTTPS URL")
   .optional();
+const statSchema = z
+  .object({
+    label: required,
+    value: z.number().finite(),
+    unit: text.optional(),
+    source: required,
+    sourceUrl: https,
+    chart: z.enum(["COUNTER", "BAR", "LINE"]),
+    series: z
+      .array(z.object({ x: required, y: z.number().finite() }).strict())
+      .max(12)
+      .optional(),
+  })
+  .strict()
+  .superRefine((stat, ctx) => {
+    if (stat.chart !== "COUNTER" && (stat.series?.length ?? 0) < 2) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["series"],
+        message: "Provide 2–12 data points",
+      });
+    }
+  });
+
 const landingSchema = z
   .object({
+    why: z
+      .object({
+        title: text.optional(),
+        stats: z.array(statSchema).min(2).max(6),
+        imageUrl: https,
+      })
+      .strict()
+      .optional(),
+    who: z
+      .object({
+        personas: z
+          .array(
+            z
+              .object({
+                icon: required,
+                title: required,
+                description: required.max(140),
+              })
+              .strict(),
+          )
+          .min(1)
+          .max(4),
+        notFor: z.array(required).max(4).optional(),
+      })
+      .strict()
+      .optional(),
+    outcomes: z
+      .object({
+        items: z.array(required).min(3).max(8),
+        skills: z.array(required).max(12).optional(),
+      })
+      .strict()
+      .optional(),
+    testimonials: z
+      .array(
+        z
+          .object({
+            name: required,
+            role: text.optional(),
+            photoUrl: https,
+            quote: required.max(300),
+          })
+          .strict(),
+      )
+      .max(6)
+      .optional(),
+    faq: z
+      .array(z.object({ q: required, a: required.max(600) }).strict())
+      .max(12)
+      .optional(),
+    cta: z
+      .object({ title: text.optional(), subtitle: text.optional() })
+      .strict()
+      .optional(),
     hero: z
       .object({
         tagline: text.max(140).optional(),
@@ -114,7 +192,7 @@ export function validateCourseLanding(
   | { ok: true; value: CourseLanding }
   | { ok: false; errors: { field: string; message: string }[] } {
   const result = landingSchema.safeParse(input);
-  if (result.success) return { ok: true, value: result.data };
+  if (result.success) return { ok: true, value: result.data as CourseLanding };
   return {
     ok: false,
     errors: result.error.issues.map((issue) => ({
@@ -166,8 +244,22 @@ export function buildLandingView(
   const sections: { id: LandingSectionId; data: unknown }[] = [
     { id: "hero", data: hero },
   ];
+  if (landing.why?.stats.length)
+    sections.push({ id: "why", data: landing.why });
+  if (landing.who?.personas.length)
+    sections.push({ id: "who", data: landing.who });
   sections.push({ id: "curriculum", data: course.chapters ?? [] });
-  sections.push({ id: "cta", data: pricing });
+  if (landing.outcomes?.items.length)
+    sections.push({ id: "outcomes", data: landing.outcomes });
+  if (landing.testimonials?.length)
+    sections.push({ id: "testimonials", data: landing.testimonials });
+  if (landing.faq?.length) sections.push({ id: "faq", data: landing.faq });
+  const cta = {
+    ...pricing,
+    title: landing.cta?.title || `Ready to learn ${course.name}?`,
+    subtitle: landing.cta?.subtitle,
+  };
+  sections.push({ id: "cta", data: cta });
   const jsonLd: object[] = [
     {
       "@context": "https://schema.org",
@@ -184,7 +276,18 @@ export function buildLandingView(
       hasCourseInstance: { "@type": "CourseInstance", courseMode: "online" },
     },
   ];
+  if (landing.faq?.length)
+    jsonLd.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: landing.faq.map(({ q, a }) => ({
+        "@type": "Question",
+        name: q,
+        acceptedAnswer: { "@type": "Answer", text: a },
+      })),
+    });
   return {
+    cta,
     theme: isCourseTheme(course.theme) ? course.theme : ("aurora" as const),
     sections,
     jsonLd,

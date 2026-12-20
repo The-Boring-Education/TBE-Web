@@ -6,15 +6,267 @@ import type {
   LandingImageProps,
   LandingOfferProps,
   LandingRootProps,
+  LandingStatProps,
+  LandingStoryProps,
 } from "@tbe/interface";
 import {
+  animate,
   motion,
+  useInView,
   useReducedMotion,
   useScroll,
   useTransform,
 } from "framer-motion";
-import { BookOpen, Check, CircleCheck, FolderCode, Lock } from "lucide-react";
-import { type CSSProperties, type PropsWithChildren, useRef } from "react";
+import {
+  BookOpen,
+  Briefcase,
+  Check,
+  CircleCheck,
+  Code,
+  FolderCode,
+  GraduationCap,
+  Laptop,
+  Lock,
+  Rocket,
+  Target,
+  User,
+  Users,
+} from "lucide-react";
+import {
+  type CSSProperties,
+  lazy,
+  type PropsWithChildren,
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+
+const Chart = lazy(() => import("./Chart"));
+export const PERSONA_ICONS = {
+  BookOpen,
+  Briefcase,
+  Code,
+  FolderCode,
+  GraduationCap,
+  Laptop,
+  Rocket,
+  Target,
+  User,
+  Users,
+};
+
+const card = "min-w-0 rounded-2xl bg-[var(--course-surface)] p-6";
+const grid = "grid gap-4 md:grid-cols-2";
+const heading = "mb-5 text-2xl font-bold sm:text-3xl";
+
+export function LandingStatCard({ stat }: LandingStatProps) {
+  const ref = useRef<HTMLElement>(null);
+  const visible = useInView(ref, { once: true });
+  const reduced = useReducedMotion();
+  const [count, setCount] = useState(stat.value);
+  const counter = stat.chart === "COUNTER";
+  useEffect(() => {
+    if (!counter || reduced || !visible) return;
+    const animation = animate(0, stat.value, {
+      duration: 0.9,
+      onUpdate: (value) => setCount(Math.round(value * 100) / 100),
+      onComplete: () => setCount(stat.value),
+    });
+    return () => animation.stop();
+  }, [counter, reduced, stat.value, visible]);
+  const series = stat.series ?? [];
+  const first = series[0];
+  const last = series[series.length - 1];
+  const unit = stat.unit ?? "";
+  const summary =
+    !counter && first && last
+      ? `${stat.label} went from ${first.y}${unit} in ${first.x} to ${last.y}${unit} in ${last.x}`
+      : `${stat.label}: ${stat.value}${unit}`;
+  return (
+    <figure ref={ref} aria-label={summary} className={card}>
+      <figcaption className="font-semibold">{stat.label}</figcaption>
+      <p
+        aria-hidden
+        className="my-2 text-3xl font-bold text-[color:var(--course-primary)]"
+      >
+        {counter && visible && !reduced ? count : stat.value}
+        {unit}
+      </p>
+      {!counter && (
+        <div aria-hidden className="h-[180px]">
+          {(visible || reduced) && (
+            <Suspense fallback={null}>
+              <Chart stat={stat} animateChart={!reduced} />
+            </Suspense>
+          )}
+        </div>
+      )}
+      <p className="mt-2 text-sm text-[color:var(--course-muted)]">
+        Source:{" "}
+        {stat.sourceUrl ? (
+          <a className="underline" href={stat.sourceUrl}>
+            {stat.source}
+          </a>
+        ) : (
+          stat.source
+        )}
+      </p>
+    </figure>
+  );
+}
+
+export function LandingStory({ id, landing }: LandingStoryProps) {
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const prefix = useId();
+  const { why, who, outcomes, testimonials, faq } = landing;
+  switch (id) {
+    case "why":
+      return why?.stats.length ? (
+        <section>
+          <h2 className={heading}>{why.title || "Why learn this"}</h2>
+          <div className={grid}>
+            {why.stats.map((stat, i) => (
+              <LandingStatCard key={i} stat={stat} />
+            ))}
+          </div>
+          {why.imageUrl && (
+            <div className="mx-auto mt-4 max-w-2xl">
+              <LandingImage src={why.imageUrl} />
+            </div>
+          )}
+        </section>
+      ) : null;
+    case "who":
+      return who?.personas.length ? (
+        <section>
+          <h2 className={heading}>Who is this for?</h2>
+          <div className={grid}>
+            {who.personas.map((persona, i) => {
+              const Icon = Object.prototype.hasOwnProperty.call(
+                PERSONA_ICONS,
+                persona.icon,
+              )
+                ? PERSONA_ICONS[persona.icon as keyof typeof PERSONA_ICONS]
+                : User;
+              return (
+                <article className={card} key={i}>
+                  <Icon
+                    aria-hidden
+                    className="text-[color:var(--course-accent)]"
+                  />
+                  <h3 className="my-2 text-lg font-bold">{persona.title}</h3>
+                  <p>{persona.description}</p>
+                </article>
+              );
+            })}
+          </div>
+          {who.notFor?.length ? (
+            <>
+              <h3 className="mb-2 mt-6 text-lg font-semibold">
+                Not for you if…
+              </h3>
+              <ul className="list-disc space-y-2 pl-5">
+                {who.notFor.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </section>
+      ) : null;
+    case "outcomes":
+      return outcomes?.items.length ? (
+        <section className={card}>
+          <h2 className={heading}>Outcomes</h2>
+          <ul className="space-y-3">
+            {outcomes.items.map((item, i) => (
+              <li className="flex gap-3" key={i}>
+                <CircleCheck
+                  aria-hidden
+                  className="shrink-0 text-[color:var(--course-accent)]"
+                />
+                {item}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {outcomes.skills?.map((skill, i) => (
+              <span
+                className="rounded-full bg-[var(--course-bg)] px-4 py-2 text-sm font-medium"
+                key={i}
+              >
+                {skill}
+              </span>
+            ))}
+          </div>
+        </section>
+      ) : null;
+    case "testimonials":
+      return testimonials?.length ? (
+        <section>
+          <h2 className={heading}>What learners say</h2>
+          <div className={grid}>
+            {testimonials.map(({ quote, name, role, photoUrl }, i) => (
+              <figure className={card} key={i}>
+                <blockquote className="text-lg">{quote}</blockquote>
+                <figcaption className="mt-5 flex items-center gap-3">
+                  {photoUrl && (
+                    <img
+                      alt=""
+                      src={photoUrl}
+                      loading="lazy"
+                      width={48}
+                      height={48}
+                      className="h-12 w-12 rounded-full object-cover"
+                    />
+                  )}
+                  <div>
+                    <strong>{name}</strong>
+                    {role && (
+                      <p className="text-sm text-[color:var(--course-muted)]">
+                        {role}
+                      </p>
+                    )}
+                  </div>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      ) : null;
+    case "faq":
+      return faq?.length ? (
+        <section className={card}>
+          <h2 className={heading}>Frequently asked questions</h2>
+          {faq.map(({ q, a }, i) => (
+            <div key={i} className="border-t py-2">
+              <h3>
+                <button
+                  className="flex w-full justify-between gap-4 py-3 text-left font-semibold"
+                  type="button"
+                  aria-expanded={expanded === i}
+                  aria-controls={`${prefix}-${i}`}
+                  onClick={() => setExpanded(expanded === i ? null : i)}
+                >
+                  {q}
+                  <span aria-hidden>{expanded === i ? "−" : "+"}</span>
+                </button>
+              </h3>
+              <p
+                id={`${prefix}-${i}`}
+                hidden={expanded !== i}
+                className="whitespace-pre-line pb-3"
+              >
+                {a}
+              </p>
+            </div>
+          ))}
+        </section>
+      ) : null;
+  }
+}
 
 export function LandingRoot({ theme, children }: LandingRootProps) {
   const { gradient, ...colors } = COURSE_THEMES[theme].colors;

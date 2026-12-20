@@ -348,6 +348,85 @@ describe("Admin course editor", () => {
     });
   });
 
+  it("edits and reorders story sections with live stat previews and limits", () => {
+    mocks.course = existingCourse;
+    renderEditor("/courses/course-1?tab=landing");
+    const click = (name: string) => fireEvent.click(screen.getByText(name));
+    const fill = (field: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(field), { target: { value } });
+    click("Add stat");
+    fill("Stat label", "Jobs");
+    fill("Source", "Report");
+    fill("Chart", "BAR");
+    fill("Point 1 label", "2020");
+    fill("Point 2 label", "2024");
+    fill("Point 2 value", "50");
+    expect(screen.getByLabelText("Stat preview")).toHaveTextContent("Jobs");
+    click("Save landing page");
+    expect(screen.getByRole("alert")).toHaveTextContent("why.stats");
+    click("Add stat");
+    fireEvent.change(screen.getAllByLabelText("Stat label")[1]!, {
+      target: { value: "Hiring" },
+    });
+    fireEvent.change(screen.getAllByLabelText("Source")[1]!, {
+      target: { value: "Survey" },
+    });
+    click("Add persona");
+    fireEvent.click(screen.getByRole("button", { name: "Code" }));
+    fill("Persona title", "Students");
+    fill("Persona description", "Learn JS");
+    click("Add not for you if");
+    fill("Not for you if", "Senior");
+    click("Add outcome");
+    click("Add outcome");
+    click("Add outcome");
+    fill("Outcome 1", "Design");
+    fill("Outcome 2", "Build");
+    fill("Outcome 3", "Deploy");
+    fireEvent.click(
+      within(
+        screen.getByLabelText("Outcome 2").closest("fieldset")!,
+      ).getAllByText("Move up")[1]!,
+    );
+    click("Add skill");
+    fill("Skill", "JS");
+    click("Add testimonial");
+    fill("Name", "Dev");
+    fill("Quote", "Excellent");
+    click("Add question");
+    fill("Question", "When?");
+    fill("Answer", "x".repeat(601));
+    fill("CTA title", "Start");
+    fill("CTA subtitle", "Learn");
+    click("Save landing page");
+    expect(screen.getByRole("alert")).toHaveTextContent("faq.0.a");
+    expect(mocks.updateCourse).not.toHaveBeenCalled();
+    fill("Answer", "Now");
+    click("Save landing page");
+    expect(mocks.updateCourse.mock.calls[0]![0].data.landing).toMatchObject({
+      why: {
+        stats: [
+          {
+            chart: "BAR",
+            series: [
+              { x: "2020", y: 0 },
+              { x: "2024", y: 50 },
+            ],
+          },
+          { label: "Hiring" },
+        ],
+      },
+      who: {
+        personas: [{ icon: "Code", title: "Students" }],
+        notFor: ["Senior"],
+      },
+      outcomes: { items: ["Build", "Design", "Deploy"], skills: ["JS"] },
+      testimonials: [{ quote: "Excellent" }],
+      faq: [{ q: "When?", a: "Now" }],
+      cta: { title: "Start", subtitle: "Learn" },
+    });
+  });
+
   it("opens the Steps tab from the URL for an existing course", () => {
     mocks.course = existingCourse;
     renderEditor("/courses/course-1?tab=steps");
