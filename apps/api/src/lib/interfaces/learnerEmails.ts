@@ -43,8 +43,7 @@ export type LearnerEmailItemType = "COURSE" | "INTERVIEW_SHEET";
 export interface LearnerEmailContext {
   COMPLETION_EMAIL: {
     item: {
-      /** S2 widens this to LearnerEmailItemType once sheet emails ship. */
-      type: Extract<LearnerEmailItemType, "COURSE">;
+      type: LearnerEmailItemType;
       id: string;
       name: string;
       slug: string;
