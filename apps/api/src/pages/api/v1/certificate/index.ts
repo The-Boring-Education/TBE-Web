@@ -4,6 +4,7 @@ import { apiStatusCodes } from "@/lib/constants";
 import {
   addACertificateToDB,
   checkCertificateExistForAProgram,
+  getRegisteredWebinarByIdFromDB,
   updateCertificateToUserShikshaCourseDoc,
   updateUserPointsInDB,
 } from "@/lib/database";
@@ -99,6 +100,54 @@ const handleAddACertificate = async (
         userName: viewer.name || viewer.email,
         programId: course._id,
         programName: course.name ?? "",
+        date: new Date().toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
+      };
+    }
+
+    if (certificatePayload?.type === "WEBINAR") {
+      const viewer = verifyAuthenticatedUser(req);
+      if (!viewer) {
+        captureAuthError(new Error("Authentication required"), "certificate");
+        return res.status(apiStatusCodes.UNAUTHORIZED).json(
+          sendAPIResponse({
+            status: false,
+            message: "Authentication required",
+          }),
+        );
+      }
+      const webinarId = certificatePayload.programId;
+      const { data: webinar, error } = await getRegisteredWebinarByIdFromDB(
+        typeof webinarId === "string" ? webinarId : "",
+        viewer.email,
+      );
+      if (error) throw new Error(error);
+      if (!webinar) {
+        captureAuthError(
+          new Error("Not registered for webinar"),
+          "certificate",
+          viewer.sub,
+        );
+        return res.status(apiStatusCodes.FORBIDDEN).json(
+          sendAPIResponse({
+            status: false,
+            message: "Register for this webinar to get its certificate",
+          }),
+        );
+      }
+      const requestedName =
+        typeof certificatePayload.userName === "string"
+          ? certificatePayload.userName.trim().slice(0, 100)
+          : "";
+      certificatePayload = {
+        type: "WEBINAR",
+        userId: viewer.sub,
+        userName: requestedName || viewer.name || viewer.email,
+        programId: webinarId,
+        programName: webinar.name,
         date: new Date().toLocaleDateString("en-GB", {
           day: "numeric",
           month: "short",

@@ -1,3 +1,5 @@
+import mongoose from "mongoose";
+
 import type {
   AddWebinarRequestPayloadProps,
   UpdateEnrolledUsersRequestPayloadProps,
@@ -182,11 +184,35 @@ const deleteAWebinarFromDB = async (slug: string) => {
   }
 };
 
+const getRegisteredWebinarByIdFromDB = async (
+  webinarId: string,
+  email: string,
+) => {
+  try {
+    if (!mongoose.isValidObjectId(webinarId) || !email) return { data: null };
+    const webinar = await Webinar.findOne({
+      _id: webinarId,
+      "enrolledUsersList.email": email,
+    })
+      .collation({ locale: "en", strength: 2 })
+      .select("name")
+      .lean<{ name: string }>();
+    return { data: webinar ? { name: webinar.name } : null };
+  } catch (error) {
+    logger.error("DB: getRegisteredWebinarByIdFromDB failed", {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+    return { error: "Failed to check webinar registration" };
+  }
+};
+
 export {
   addAWebinarToDB,
   checkUserRegistrationInWebinarDB,
   deleteAWebinarFromDB,
   getAllWebinarsFromDB,
+  getRegisteredWebinarByIdFromDB,
   getWebinarBySlugFromDB,
   getWebinarDetailsFromDB,
   updateWebinarInDB,
