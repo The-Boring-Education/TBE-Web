@@ -10,6 +10,7 @@ import type { AddChapterToCourseRequestProps } from "@/lib/interfaces";
 import { sendAPIResponse } from "@/lib/utils";
 import {
   describeStepContentError,
+  projectFieldsError,
   stepContentError,
   stepDurationError,
 } from "@/lib/validation/shiksha";
@@ -42,7 +43,11 @@ const handleAddBulkChapters = async (
   const durationError = (
     (chaptersData ?? []) as AddChapterToCourseRequestProps[]
   )
-    .map((chapter) => stepDurationError(chapter?.durationMinutes))
+    .map(
+      (chapter) =>
+        stepDurationError(chapter?.durationMinutes) ??
+        projectFieldsError(chapter ?? {}),
+    )
     .find(Boolean);
   if (durationError) {
     return res

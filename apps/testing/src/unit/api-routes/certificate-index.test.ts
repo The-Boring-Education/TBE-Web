@@ -7,6 +7,15 @@ const mockCheckCertificateExistForAProgram = vi.fn();
 const mockUpdateCertificateToUserShikshaCourseDoc = vi.fn();
 const mockUpdateUserPointsInDB = vi.fn();
 
+vi.mock("@api/middleware/admin", () => ({
+  verifyAuthenticatedUser: () => ({ sub: "u1", name: "Verified learner" }),
+}));
+vi.mock("@api/lib/services/shiksha/courseAccess", () => ({
+  loadCourseForViewer: async () => ({
+    data: { _id: "p1", name: "Course", isEnrolled: true, isCompleted: true },
+  }),
+}));
+
 vi.mock("../../../../api/src/lib/constants", () => ({
   apiStatusCodes: {
     OKAY: 200,
@@ -41,6 +50,7 @@ import handler from "../../../../api/src/pages/api/v1/certificate/index";
 describe("Certificate Index API Route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUpdateCertificateToUserShikshaCourseDoc.mockResolvedValue({ data: {} });
   });
 
   it("rejects unsupported methods", async () => {
@@ -110,7 +120,7 @@ describe("Certificate Index API Route", () => {
       data: { _id: "cert-3", type: "SHIKSHA", userId: "u1", programId: "p1" },
       error: null,
     });
-    mockUpdateCertificateToUserShikshaCourseDoc.mockResolvedValue(undefined);
+    mockUpdateCertificateToUserShikshaCourseDoc.mockResolvedValue({ data: {} });
     mockUpdateUserPointsInDB.mockResolvedValue(undefined);
 
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({

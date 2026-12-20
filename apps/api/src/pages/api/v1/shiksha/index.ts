@@ -17,7 +17,10 @@ import { loadCourseForViewer } from "@/lib/services/shiksha/courseAccess";
 import { resolveFeaturedCoupon } from "@/lib/services/shiksha/featuredCoupon";
 import { sendAPIResponse } from "@/lib/utils";
 import { captureAPIError } from "@/lib/utils/sentry";
-import { courseWritePricingError } from "@/lib/validation/shiksha";
+import {
+  courseStepsError,
+  courseWritePricingError,
+} from "@/lib/validation/shiksha";
 import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
 import { getOptionalUserId } from "@/middleware/userAuth";
@@ -67,9 +70,11 @@ const handleAddACourse = async (req: NextApiRequest, res: NextApiResponse) => {
         .json(sendAPIResponse({ status: false, message }));
     }
 
-    const pricingError = courseWritePricingError(
-      (coursePayload ?? {}) as unknown as Record<string, unknown>,
-    );
+    const pricingError =
+      courseStepsError(req.body?.chapters) ??
+      courseWritePricingError(
+        (coursePayload ?? {}) as unknown as Record<string, unknown>,
+      );
     if (pricingError) {
       return res
         .status(apiStatusCodes.BAD_REQUEST)

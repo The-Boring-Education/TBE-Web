@@ -11,22 +11,27 @@ import type {
   AddCertificateRequestPayloadProps,
   CertificateType,
 } from "@/lib/interfaces";
+import { loadCourseForViewer } from "@/lib/services/shiksha/courseAccess";
 import { sendAPIResponse } from "@/lib/utils";
+import { captureAPIError, captureAuthError } from "@/lib/utils/sentry";
+import { firstQueryValue } from "@/lib/validation/queryParams";
+import { verifyAuthenticatedUser } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  const { method, query } = req;
-  const { type, userId, programId } = query as {
-    type: CertificateType;
-    userId: string;
-    programId: string;
-  };
+  const { method } = req;
 
   switch (method) {
     case "POST":
       return handleAddACertificate(req, res);
     case "GET":
-      return handleGetACertificate(req, res, type, userId, programId);
+      return handleGetACertificate(
+        req,
+        res,
+        firstQueryValue(req.query.type) as CertificateType,
+        firstQueryValue(req.query.userId) ?? "",
+        firstQueryValue(req.query.programId) ?? "",
+      );
     default:
       return res.status(apiStatusCodes.BAD_REQUEST).json(
         sendAPIResponse({
@@ -42,7 +47,65 @@ const handleAddACertificate = async (
   res: NextApiResponse,
 ) => {
   try {
-    const certificatePayload = req.body as AddCertificateRequestPayloadProps;
+    let certificatePayload = req.body as AddCertificateRequestPayloadProps;
+    let linkedCertificate: string | undefined;
+    if (certificatePayload?.type === "SHIKSHA") {
+      const viewer = verifyAuthenticatedUser(req);
+      if (!viewer) {
+        captureAuthError(new Error("Authentication required"), "certificate");
+        return res.status(apiStatusCodes.UNAUTHORIZED).json(
+          sendAPIResponse({
+            status: false,
+            message: "Authentication required",
+          }),
+        );
+      }
+      const courseId = certificatePayload.programId;
+      if (typeof courseId !== "string" || !courseId) {
+        captureAPIError(new Error("Missing course"), "certificate", "POST");
+        return res
+          .status(apiStatusCodes.BAD_REQUEST)
+          .json(
+            sendAPIResponse({ status: false, message: "Course ID required" }),
+          );
+      }
+      const {
+        data: course,
+        error,
+        notFound,
+      } = await loadCourseForViewer({
+        courseId,
+        viewer: { userId: viewer.sub, isAdmin: false },
+        allowEnrolledWhenUnpublished: true,
+      });
+      if (error && !notFound) throw new Error(error);
+      if (!course?.isEnrolled || !course.isCompleted) {
+        captureAuthError(
+          new Error("Course incomplete"),
+          "certificate",
+          viewer.sub,
+        );
+        return res.status(apiStatusCodes.FORBIDDEN).json(
+          sendAPIResponse({
+            status: false,
+            message: "Complete all required steps first",
+          }),
+        );
+      }
+      linkedCertificate = course.certificateId;
+      certificatePayload = {
+        type: "SHIKSHA",
+        userId: viewer.sub,
+        userName: viewer.name || viewer.email,
+        programId: course._id,
+        programName: course.name ?? "",
+        date: new Date().toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
+      };
+    }
 
     const { data: existingCertificate } =
       await checkCertificateExistForAProgram(
@@ -52,6 +115,14 @@ const handleAddACertificate = async (
       );
 
     if (existingCertificate) {
+      if (certificatePayload.type === "SHIKSHA" && !linkedCertificate) {
+        const linked = await updateCertificateToUserShikshaCourseDoc(
+          certificatePayload.userId,
+          certificatePayload.programId,
+          String(existingCertificate._id),
+        );
+        if (linked.error) throw new Error(linked.error);
+      }
       return res.status(apiStatusCodes.OKAY).json(
         sendAPIResponse({
           status: true,
@@ -61,11 +132,28 @@ const handleAddACertificate = async (
       );
     }
 
-    const { data: addedCertificate, error: certificateError } =
-      await addACertificateToDB(certificatePayload);
+    const {
+      data: addedCertificate,
+      error: certificateError,
+      details,
+    } = await addACertificateToDB(certificatePayload);
 
-    if (certificatePayload.type === "SHIKSHA") {
-      await updateCertificateToUserShikshaCourseDoc(
+    if (details?.alreadyIssued && addedCertificate) {
+      return res.status(apiStatusCodes.OKAY).json(
+        sendAPIResponse({
+          status: true,
+          data: addedCertificate,
+          message: "Certificate already exists",
+        }),
+      );
+    }
+
+    if (
+      !certificateError &&
+      addedCertificate &&
+      certificatePayload.type === "SHIKSHA"
+    ) {
+      const linked = await updateCertificateToUserShikshaCourseDoc(
         certificatePayload.userId,
         certificatePayload.programId,
         addedCertificate._id.toString(),
@@ -76,9 +164,15 @@ const handleAddACertificate = async (
         "COMPLETE_COURSE_CERTIFICATE",
         { itemId: String(certificatePayload.programId) },
       );
+      if (linked.error) throw new Error(linked.error);
     }
 
     if (certificateError) {
+      captureAPIError(
+        new Error(String(certificateError)),
+        "certificate",
+        "POST",
+      );
       return res.status(apiStatusCodes.BAD_REQUEST).json(
         sendAPIResponse({
           status: false,
@@ -96,6 +190,11 @@ const handleAddACertificate = async (
       }),
     );
   } catch (error) {
+    captureAPIError(
+      error instanceof Error ? error : new Error(String(error)),
+      "certificate",
+      "POST",
+    );
     return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(
       sendAPIResponse({
         status: false,

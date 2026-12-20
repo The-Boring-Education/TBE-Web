@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   changeLink: vi.fn(),
   createCoupon: vi.fn(),
   updateCoupon: vi.fn(),
+  exportLearners: vi.fn(async () => undefined),
 }));
 
 const { default: CourseEditorPage } = await vi.importActual<{
@@ -38,6 +39,34 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("@/api/coursesApi", () => ({
+  exportCourseLearners: mocks.exportLearners,
+  useCourseLearners: () => ({
+    data: [
+      {
+        userId: "one",
+        name: "Priya",
+        email: "learner@example.org",
+        fullAccessReason: "PURCHASE",
+        enrolledAt: "2026-01-12",
+        progress: {
+          completedRequired: 3,
+          totalRequired: 4,
+          projectsBuilt: 1,
+          projectsTotal: 2,
+        },
+        projects: [
+          {
+            stepId: "timer",
+            name: "Timer",
+            submission: {
+              repoUrl: "https://github.com/me/timer",
+              liveUrl: "https://example.org/timer",
+            },
+          },
+        ],
+      },
+    ],
+  }),
   useCourse: () => ({
     data: mocks.course,
     isLoading: false,
@@ -88,6 +117,29 @@ vi.mock("@/api/couponsApi", () => ({
   useCreateCoupon: () => ({ mutateAsync: mocks.createCoupon }),
   useUpdateCoupon: () => ({ mutateAsync: mocks.updateCoupon }),
 }));
+describe("Learners & Submissions", () => {
+  it("shows access, progress, searchable submissions and CSV export", () => {
+    mocks.course = existingCourse;
+    renderEditor("/courses/course-1?tab=learners");
+    expect(screen.getByText("Purchase")).toBeInTheDocument();
+    expect(screen.getByText("3 of 4")).toBeInTheDocument();
+    expect(screen.getByText("1 of 2")).toBeInTheDocument();
+    expect(screen.getByText("Repo")).toHaveAttribute(
+      "href",
+      "https://github.com/me/timer",
+    );
+    expect(screen.getByText("Live")).toHaveAttribute(
+      "href",
+      "https://example.org/timer",
+    );
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "other" },
+    });
+    expect(screen.queryByText("Repo")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Export CSV"));
+    expect(mocks.exportLearners).toHaveBeenCalledWith("course-1");
+  });
+});
 
 const existingCourse = {
   _id: "course-1",

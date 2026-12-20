@@ -10,6 +10,7 @@ import type { AddChapterToCourseRequestProps } from "@/lib/interfaces";
 import { sendAPIResponse } from "@/lib/utils";
 import {
   describeStepContentError,
+  projectFieldsError,
   stepContentError,
   stepDurationError,
 } from "@/lib/validation/shiksha";
@@ -39,7 +40,9 @@ const handleAddChapter = async (
 ) => {
   const chapterData = req.body as AddChapterToCourseRequestProps;
 
-  const durationError = stepDurationError(chapterData?.durationMinutes);
+  const durationError =
+    stepDurationError(chapterData?.durationMinutes) ??
+    projectFieldsError(chapterData ?? {});
   if (durationError) {
     return res
       .status(apiStatusCodes.BAD_REQUEST)

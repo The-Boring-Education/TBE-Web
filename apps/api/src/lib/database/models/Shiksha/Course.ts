@@ -8,6 +8,7 @@ import { type Model, model, models, Schema } from "mongoose";
 import {
   COURSE_STATUS,
   COURSE_STATUS_DEFAULT,
+  COURSE_STEP_TYPES,
   DATABASE_MODELS,
   DIFFICULTY_LEVEL,
   ROADMAPS,
@@ -38,8 +39,15 @@ const chapterSchema = new Schema<CourseChapterModel>(
       type: String,
       required: [true, "Chapter content is required"],
     },
+    type: { type: String, enum: COURSE_STEP_TYPES, default: "CHAPTER" },
+    requirements: { type: [String], default: undefined },
+    starterRepoUrl: String,
+    solutionUrl: String,
     isOptional: {
       type: Boolean,
+      default(this: CourseChapterModel) {
+        return this.type === "MINI_PROJECT";
+      },
     },
     isFreePreview: {
       type: Boolean,
@@ -157,5 +165,6 @@ CourseSchema.path("chapters").validate((chapters: CourseChapterModel[]) => {
 }, "Chapter keys must be unique within a course");
 
 const Course: Model<CourseModel> =
-  models?.Course || model<CourseModel>(DATABASE_MODELS.COURSE, CourseSchema);
+  models[DATABASE_MODELS.COURSE] ||
+  model<CourseModel>(DATABASE_MODELS.COURSE, CourseSchema);
 export default Course;

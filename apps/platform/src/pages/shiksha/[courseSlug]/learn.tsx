@@ -23,17 +23,9 @@ import {
 import { routes } from '@tbe/constants';
 import { useGamificationFeedback, useGamifiedAction } from '@tbe/gamification';
 import { useUser } from '@tbe/hooks';
-import type {
-  AddCertificateRequestPayloadProps,
-  CoursePageProps,
-} from '@tbe/interface';
+import type { CoursePageProps } from '@tbe/interface';
 import { useMutation } from '@tbe/query';
-import {
-  captureException,
-  formatDate,
-  getCoursePageProps,
-  sendRequest,
-} from '@tbe/utils';
+import { captureException, getCoursePageProps, sendRequest } from '@tbe/utils';
 import { List } from 'lucide-react';
 import { useRouter } from 'next/router';
 import {
@@ -47,6 +39,8 @@ import {
 import { FaLock, FaTrophy } from 'react-icons/fa';
 
 import { InterviewSheetMDXRenderer } from '@/components/InterviewSheetMDXRenderer';
+
+import { MiniProjectForm } from '../../../components/MiniProjectForm';
 
 const CourseLearnPage = ({
   course: initialCourse,
@@ -92,9 +86,6 @@ const CourseLearnPage = ({
   const [failedChapterIds, setFailedChapterIds] = useState<string[]>([]);
   const [enrollmentError, setEnrollmentError] = useState(false);
   const [isGeneratingCertificate, setIsGeneratingCertificate] = useState(false);
-  const [isCourseCompleted, setIsCourseCompleted] = useState(
-    initialCourse?.isCompleted ?? false,
-  );
   const [certificateId, setCertificateId] = useState(
     initialCourse?.certificateId,
   );
@@ -144,8 +135,15 @@ const CourseLearnPage = ({
   const courseOverviewHref = `/shiksha/${cleanSlug}`;
   const getChapterHref = (chapterId: string) =>
     `/shiksha/${cleanSlug}/learn?chapterId=${chapterId}`;
-  const totalChapters = chapters.length;
-  const completedChapters = chapters.filter((c) => c.isCompleted).length;
+  const required = chapters.filter(
+    (step) => !(step.isOptional ?? step.type === 'MINI_PROJECT'),
+  );
+  const totalChapters = required.length;
+  const completedChapters = required.filter((step) =>
+    step.type === 'MINI_PROJECT' ? step.submission : step.isCompleted,
+  ).length;
+  const isCourseCompleted =
+    isEnrolled && chapters.length > 0 && completedChapters === totalChapters;
   const isDataLoading = !course || chapters.length === 0;
 
   const currentChapter = chapters.find(
@@ -197,15 +195,6 @@ const CourseLearnPage = ({
     }
   }, [router.query.chapterId, chapters, firstChapterId]);
 
-  // Check if all chapters are completed
-  const checkCourseCompletion = useCallback(() => {
-    const allChaptersCompleted =
-      chapters.length > 0 && chapters.every((chapter) => chapter.isCompleted);
-    if (allChaptersCompleted && !isCourseCompleted) {
-      setIsCourseCompleted(true);
-    }
-  }, [chapters, isCourseCompleted]);
-
   const { mutateAsync: makeRequest } = useMutation({
     mutationFn: (params: Parameters<typeof sendRequest>[0]) =>
       sendRequest(params),
@@ -216,9 +205,7 @@ const CourseLearnPage = ({
   // Generate certificate if needed
   const generateCertificateIfNeeded =
     useCallback(async (): Promise<boolean> => {
-      const allChaptersCompleted =
-        chapters.length > 0 && chapters.every((chapter) => chapter.isCompleted);
-      if (!allChaptersCompleted || certificateId || !user?.id) {
+      if (!isCourseCompleted || certificateId || !user?.id) {
         return false;
       }
 
@@ -231,18 +218,8 @@ const CourseLearnPage = ({
         url: routes.api.certificate,
         body: {
           type: 'SHIKSHA',
-          userId: user.id,
-          userName: user.name,
           programId: course._id,
-          programName: course.name,
-          date: formatDate({
-            dateFormat: {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            },
-          }).date,
-        } as AddCertificateRequestPayloadProps,
+        },
       })
         .then((response) => {
           const { status, data, message } = response || {};
@@ -279,7 +256,7 @@ const CourseLearnPage = ({
       certificateRequest.current = request;
       return request;
     }, [
-      chapters,
+      isCourseCompleted,
       certificateId,
       course._id,
       course.name,
@@ -298,12 +275,7 @@ const CourseLearnPage = ({
       setChapterContent(targetChapter.content);
     }
 
-    checkCourseCompletion();
-
-    const allCompleted =
-      chapters.length > 0 && chapters.every((c) => c.isCompleted);
-
-    if (allCompleted) {
+    if (isCourseCompleted) {
       if (!courseCompletionFeedbackShown.current) {
         courseCompletionFeedbackShown.current = true;
         setShowChapterFeedback(true);
@@ -337,7 +309,7 @@ const CourseLearnPage = ({
       setShowChapterFeedback(false);
     }
   }, [
-    checkCourseCompletion,
+    isCourseCompleted,
     chapters,
     course._id,
     course.name,
@@ -628,7 +600,7 @@ const CourseLearnPage = ({
                           ? 'Generating your verified certificate...'
                           : isCourseCompleted
                             ? 'Download your course certificate'
-                            : 'Complete all chapters to unlock'
+                            : 'Complete all required steps to unlock'
                       }
                       onClick={() => {
                         if (
@@ -727,7 +699,9 @@ const CourseLearnPage = ({
                     {currentChapter && (
                       <div className='pb-3.5 border-b border-border/80 mb-4'>
                         <span className='text-[11px] font-bold text-primary uppercase tracking-wider bg-primary/10 px-2.5 py-0.5 rounded-md'>
-                          CHAPTER{' '}
+                          {currentChapter.type === 'MINI_PROJECT'
+                            ? 'Mini Project'
+                            : 'CHAPTER'}{' '}
                           {chapters.findIndex(
                             (c) => c._id.toString() === currentChapterIdState,
                           ) + 1}
@@ -754,32 +728,73 @@ const CourseLearnPage = ({
                       )}
                     </div>
 
-                    <div className='mt-5 pt-4 border-t border-border/80 w-full flex flex-wrap items-center gap-3'>
-                      <Button
-                        className='w-auto self-start py-2.5 px-6 rounded-xl font-semibold text-xs sm:text-sm text-white bg-primary hover:bg-primary/90 shadow-xs cursor-pointer'
-                        isLoading={isCurrentChapterPending}
-                        active={isEnrolled}
-                        text={
-                          isCurrentChapterPending
-                            ? 'Marking...'
-                            : !isEnrolled
-                              ? 'Enroll to Mark Complete'
-                              : isChapterCompleted
-                                ? 'Completed'
-                                : 'Mark As Completed'
-                        }
-                        variant={
-                          isChapterCompleted
-                            ? 'SUCCESS'
-                            : !isEnrolled
-                              ? 'SECONDARY'
-                              : isCurrentChapterPending
-                                ? 'SECONDARY'
-                                : 'PRIMARY'
-                        }
-                        onClick={() => toggleCompletion(currentChapterIdState)}
+                    {currentChapter?.type === 'MINI_PROJECT' ? (
+                      <MiniProjectForm
+                        key={currentChapterIdState}
+                        step={currentChapter}
+                        onSave={async (repoUrl, liveUrl) => {
+                          const stepId = currentChapterIdState;
+                          const response = await makeRequest({
+                            method: 'PUT',
+                            url: routes.api.submitMiniProject,
+                            body: {
+                              courseId: course._id,
+                              stepId,
+                              repoUrl,
+                              liveUrl,
+                            },
+                          });
+                          if (!response?.status || !response.data?.submission)
+                            throw new Error('Submission rejected');
+                          const { submission, solutionUrl } = response.data;
+                          setChapters((previous) =>
+                            previous.map((step) =>
+                              step._id.toString() === stepId
+                                ? {
+                                    ...step,
+                                    submission,
+                                    solutionUrl,
+                                    isCompleted: true,
+                                  }
+                                : step,
+                            ),
+                          );
+                          if (response.gamification)
+                            celebrate(response.gamification, {
+                              message: 'Mini Project completed!',
+                            });
+                        }}
                       />
-                    </div>
+                    ) : (
+                      <div className='mt-5 pt-4 border-t border-border/80 w-full flex flex-wrap items-center gap-3'>
+                        <Button
+                          className='w-auto self-start py-2.5 px-6 rounded-xl font-semibold text-xs sm:text-sm text-white bg-primary hover:bg-primary/90 shadow-xs cursor-pointer'
+                          isLoading={isCurrentChapterPending}
+                          active={isEnrolled}
+                          text={
+                            isCurrentChapterPending
+                              ? 'Marking...'
+                              : !isEnrolled
+                                ? 'Enroll to Mark Complete'
+                                : isChapterCompleted
+                                  ? 'Completed'
+                                  : 'Mark As Completed'
+                          }
+                          variant={
+                            isChapterCompleted
+                              ? 'SUCCESS'
+                              : !isEnrolled
+                                ? 'SECONDARY'
+                                : isCurrentChapterPending
+                                  ? 'SECONDARY'
+                                  : 'PRIMARY'
+                          }
+                          onClick={() =>
+                            toggleCompletion(currentChapterIdState)
+                          }
+                        />
+                      </div>
+                    )}
 
                     {hasCurrentChapterFailed && (
                       <div

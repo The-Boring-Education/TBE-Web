@@ -12,7 +12,10 @@ import { resolveFeaturedCoupon } from "@/lib/services/shiksha/featuredCoupon";
 import { sendAPIResponse } from "@/lib/utils";
 import { captureAPIError } from "@/lib/utils/sentry";
 import { firstQueryValue } from "@/lib/validation/queryParams";
-import { courseWritePricingError } from "@/lib/validation/shiksha";
+import {
+  courseStepsError,
+  courseWritePricingError,
+} from "@/lib/validation/shiksha";
 import { isAdminRequest } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
 import { getOptionalUserId } from "@/middleware/userAuth";
@@ -98,10 +101,12 @@ const handleUpdateCourse = async (
 
   // Checked against the stored values, so changing only one price field can't
   // leave a crossed-out price below the price.
-  const pricingError = courseWritePricingError(
-    (updatedData ?? {}) as Record<string, unknown>,
-    existingCourse,
-  );
+  const pricingError =
+    courseStepsError(req.body?.chapters) ??
+    courseWritePricingError(
+      (updatedData ?? {}) as Record<string, unknown>,
+      existingCourse,
+    );
   if (pricingError) {
     return res
       .status(apiStatusCodes.BAD_REQUEST)

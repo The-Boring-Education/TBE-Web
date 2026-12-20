@@ -14,6 +14,7 @@ import type {
 } from "@/lib/interfaces";
 
 import { resolveFeaturedCoupon } from "./featuredCoupon";
+import { getCourseProgress, stepDone } from "./progressCounts";
 import { compileStepContent } from "./stepContent";
 
 /**
@@ -39,6 +40,10 @@ export interface CourseAccessFacts {
 }
 
 interface AccessStep {
+  type?: string;
+  isOptional?: boolean;
+  submission?: unknown;
+  solutionUrl?: string;
   _id?: unknown;
   isFreePreview?: boolean;
   contentFormat?: string;
@@ -46,6 +51,7 @@ interface AccessStep {
 }
 
 export interface CourseAccess {
+  isAdmin: boolean;
   isEnrolled: boolean;
   isPaid: boolean;
   hasFullAccess: boolean;
@@ -95,7 +101,14 @@ export const decideCourseAccess = (
     return isEnrolled && step.isFreePreview === true ? "OPEN" : "LOCKED";
   };
 
-  return { isEnrolled, isPaid, hasFullAccess, fullAccessReason, stepAccess };
+  return {
+    isAdmin: viewer.isAdmin,
+    isEnrolled,
+    isPaid,
+    hasFullAccess,
+    fullAccessReason,
+    stepAccess,
+  };
 };
 
 export const redactCourseForViewer = <
@@ -108,7 +121,13 @@ export const redactCourseForViewer = <
   const lockedStepIds: string[] = [];
 
   const chapters = course.chapters?.map((step) => {
-    if (access.stepAccess(step) === "OPEN") return step;
+    if (access.stepAccess(step) === "OPEN") {
+      if (access.isAdmin || step.submission || !("solutionUrl" in step))
+        return step;
+      const visible = { ...step };
+      delete visible.solutionUrl;
+      return visible;
+    }
     lockedStepIds.push(String(step._id));
     const redacted = { ...step } as Record<string, unknown>;
     for (const field of LOCKED_STEP_FIELDS) delete redacted[field];
@@ -194,16 +213,28 @@ export const loadCourseForViewer = async ({
   const completedById = new Map(
     (userCourse?.chapters ?? []).map((progress) => [
       String(progress.chapterId),
-      Boolean(progress.isCompleted),
+      progress,
     ]),
   );
 
   const chapters = (
     (course.chapters ?? []) as (AccessStep & Record<string, unknown>)[]
-  ).map((step) =>
-    userCourse
-      ? { ...step, isCompleted: completedById.get(String(step._id)) ?? false }
-      : step,
+  ).map((step) => {
+    const record = completedById.get(String(step._id));
+    const project = step.type === "MINI_PROJECT";
+    return {
+      ...step,
+      type: step.type ?? "CHAPTER",
+      isOptional: step.isOptional ?? project,
+      ...(userCourse ? { isCompleted: stepDone(step, record) } : {}),
+      ...(project && record?.submission
+        ? { submission: record.submission }
+        : {}),
+    };
+  });
+  const { isCourseComplete, ...progress } = getCourseProgress(
+    { chapters },
+    userCourse,
   );
 
   const { featuredCouponId, ...publicFields } = course;
@@ -215,12 +246,13 @@ export const loadCourseForViewer = async ({
       : null,
     _id: id,
     chapters,
+    progress,
     isPremium: access.isPaid,
     isPaid: access.isPaid,
     isEnrolled: access.isEnrolled,
     ...(userCourse
       ? {
-          isCompleted: Boolean(userCourse.isCompleted),
+          isCompleted: isCourseComplete,
           certificateId: userCourse.certificateId ?? null,
         }
       : {}),

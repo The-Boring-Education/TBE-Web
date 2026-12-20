@@ -273,6 +273,7 @@ export interface SheetEnrollmentRequestProps {
 }
 
 export interface ExtendedCourseChapterModel extends CourseChapterModel {
+  submission?: import("@tbe/types").ProjectSubmission<string>;
   isCompleted: boolean; // Add `isCompleted` flag
   /** MDX steps the viewer can open arrive compiled; a failure is reported, never thrown. */
   compiled?: StepCompileResult;
@@ -335,10 +336,10 @@ export interface BaseShikshaCourseResponseProps extends Partial<CourseModel> {
   certificateId?: string;
   _id: string;
   status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
-  progress?: {
-    completed: number;
-    total: number;
-    percentage: number;
+  progress?: Partial<import("@tbe/types").CourseProgress> & {
+    completed?: number;
+    total?: number;
+    percentage?: number;
   };
 }
 

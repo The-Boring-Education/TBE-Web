@@ -50,15 +50,21 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
   const updateChapter = useUpdateChapter();
 
   const isEditing = Boolean(chapterToEdit);
+  const project = formData.type === "MINI_PROJECT";
   const isSubmitting = createChapter.isPending || updateChapter.isPending;
 
   useEffect(() => {
     if (chapterToEdit) {
       setFormData({
+        type: chapterToEdit.type ?? "CHAPTER",
+        requirements: chapterToEdit.requirements,
+        starterRepoUrl: chapterToEdit.starterRepoUrl,
+        solutionUrl: chapterToEdit.solutionUrl,
         key: chapterToEdit.key || "",
         name: chapterToEdit.name || "",
         content: chapterToEdit.content || "",
-        isOptional: Boolean(chapterToEdit.isOptional),
+        isOptional:
+          chapterToEdit.isOptional ?? chapterToEdit.type === "MINI_PROJECT",
         isFreePreview: Boolean(chapterToEdit.isFreePreview),
         durationMinutes: chapterToEdit.durationMinutes ?? null,
         contentFormat: chapterToEdit.contentFormat ?? "MARKDOWN",
@@ -94,6 +100,15 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
       return;
     }
     const { durationMinutes } = formData;
+    if (
+      project &&
+      (!formData.requirements?.length ||
+        formData.requirements.length > 20 ||
+        formData.requirements.some((item) => !item.trim() || item.length > 200))
+    ) {
+      toast.error("Enter 1–20 requirements, up to 200 characters per line");
+      return;
+    }
     if (
       durationMinutes !== null &&
       durationMinutes !== undefined &&
@@ -142,6 +157,27 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          <label className="flex gap-3 items-center">
+            Step type
+            <select
+              className="rounded border p-2"
+              value={formData.type ?? "CHAPTER"}
+              onChange={(event) => {
+                const mini = event.target.value === "MINI_PROJECT";
+                setFormData((prev) => ({
+                  ...prev,
+                  type: mini ? "MINI_PROJECT" : "CHAPTER",
+                  isOptional: mini,
+                  requirements: undefined,
+                  starterRepoUrl: undefined,
+                  solutionUrl: undefined,
+                }));
+              }}
+            >
+              <option value="CHAPTER">Chapter</option>
+              <option value="MINI_PROJECT">Mini Project</option>
+            </select>
+          </label>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="chapterName">Chapter Title *</Label>
@@ -213,13 +249,18 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
           <div className="flex items-center space-x-2 bg-gray-50 p-3 rounded-md">
             <Switch
               id="isOptional"
-              checked={formData.isOptional}
+              checked={project ? !formData.isOptional : formData.isOptional}
               onCheckedChange={(checked) =>
-                setFormData((prev) => ({ ...prev, isOptional: checked }))
+                setFormData((prev) => ({
+                  ...prev,
+                  isOptional: project ? !checked : checked,
+                }))
               }
             />
             <Label htmlFor="isOptional">
-              Optional Chapter (does not block certificate completion)
+              {project
+                ? "Required for certificate"
+                : "Optional Chapter (does not block certificate completion)"}
             </Label>
           </div>
 
@@ -237,6 +278,46 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
             </Label>
           </div>
 
+          {project && (
+            <fieldset className="space-y-3">
+              <label className="block">
+                Requirements (one per line)
+                <textarea
+                  className="block w-full rounded border p-2"
+                  rows={4}
+                  required
+                  value={formData.requirements?.join("\n") ?? ""}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      requirements: e.target.value.split("\n"),
+                    })
+                  }
+                />
+              </label>
+              <Label htmlFor="starterRepo">Starter repo URL</Label>
+              <Input
+                id="starterRepo"
+                type="url"
+                placeholder="https://github.com/owner/starter"
+                value={formData.starterRepoUrl ?? ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, starterRepoUrl: e.target.value })
+                }
+              />
+              <Label htmlFor="solution">Solution URL</Label>
+              <Input
+                id="solution"
+                type="url"
+                placeholder="https://…"
+                value={formData.solutionUrl ?? ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, solutionUrl: e.target.value })
+                }
+              />
+              <h3 className="font-semibold">Project brief</h3>
+            </fieldset>
+          )}
           <StepContentEditor
             content={formData.content}
             format={formData.contentFormat ?? "MARKDOWN"}
@@ -263,9 +344,13 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting
                 ? "Saving..."
-                : isEditing
-                  ? "Update Chapter"
-                  : "Add Chapter"}
+                : project
+                  ? isEditing
+                    ? "Update Mini Project"
+                    : "Add Mini Project"
+                  : isEditing
+                    ? "Update Chapter"
+                    : "Add Chapter"}
             </Button>
           </DialogFooter>
         </form>
