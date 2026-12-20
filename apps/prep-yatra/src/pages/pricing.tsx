@@ -3,9 +3,14 @@ import {
   PricingFaqAccordion,
   SubscriptionPricingPlanCard,
 } from "@tbe/components";
-import { buildCheckoutUrl, getProductConfig, routes } from "@tbe/constants";
+import {
+  buildCheckoutUrl,
+  couponDiscountLabel,
+  getProductConfig,
+  routes,
+} from "@tbe/constants";
 import { useUser } from "@tbe/hooks";
-import type { SubscriptionPlanCatalogRow } from "@tbe/types";
+import type { CouponDiscount, SubscriptionPlanCatalogRow } from "@tbe/types";
 import {
   buildSubscriptionPlansRequestUrl,
   getPlatformCheckoutOrigin,
@@ -26,9 +31,8 @@ import {
 
 const BANNER_DISMISSED_KEY = "prepYatra_pricing_coupon_banner_dismissed";
 
-type PricingBanner = {
+type PricingBanner = CouponDiscount & {
   code: string;
-  discountPercentage: number;
   description: string;
   expiryDate: string;
   minimumAmount: number;
@@ -206,7 +210,7 @@ const PrepYatraPricingPage = () => {
                   <span className="font-mono font-bold text-[#e53935]">
                     {pricingBanners[0].code}
                   </span>{" "}
-                  for {pricingBanners[0].discountPercentage}% off ·{" "}
+                  for {couponDiscountLabel(pricingBanners[0], "offer")} ·{" "}
                   {formatTimeLeft(pricingBanners[0].expiryDate)}
                 </p>
                 {pricingBanners[0].minimumAmount > 0 && (

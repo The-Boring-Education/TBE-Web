@@ -1,3 +1,5 @@
+import type { CouponDiscount } from "@tbe/types";
+
 // Enhanced Quiz System Types
 
 export interface ApiResponse<T> {
@@ -392,10 +394,9 @@ export interface RoadmapSuggestion {
 }
 
 // Coupon Management Types
-export interface Coupon {
+export interface Coupon extends CouponDiscount {
   _id: string;
   code: string;
-  discountPercentage: number;
   description: string;
   isActive: boolean;
   expiryDate: string;
@@ -407,9 +408,8 @@ export interface Coupon {
   updatedAt?: string;
 }
 
-export interface CouponFormData {
+export interface CouponFormData extends CouponDiscount {
   code: string;
-  discountPercentage: number;
   description: string;
   isActive: boolean;
   expiryDate: string;
