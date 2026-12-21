@@ -103,7 +103,7 @@ describe("Project course landing", () => {
     mocks.query.mockReturnValue({ data });
     rerender(<CourseLandingPage {...props} />);
     expect(screen.getByText(/0\/1 completed/)).toBeInTheDocument();
-    expect(screen.getByText("Projects Built 1 of 1")).toBeInTheDocument();
+    expect(screen.getByText("Projects built: 1 of 1")).toBeInTheDocument();
     expect(
       screen.getAllByRole("link", { name: "Buy ₹399" })[0],
     ).toHaveAttribute("href", expect.stringContaining("coupon=SAVE"));

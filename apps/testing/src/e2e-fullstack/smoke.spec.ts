@@ -19,7 +19,10 @@ test("publish a free course, enroll and complete its chapter", async ({
 
   await asLearner(page);
   await page.goto(`/shiksha/${course.slug}`);
-  await page.getByRole("button", { name: /enroll free/i }).first().click();
+  await page
+    .getByRole("button", { name: /enroll free/i })
+    .first()
+    .click();
   await page
     .getByRole("link", { name: /continue learning/i })
     .first()
@@ -46,7 +49,7 @@ test("buy a paid course through hosted checkout and return to success", async ({
   await page.getByRole("button", { name: /^pay .*499/i }).click();
   await payOnFakeGateway(page, "PAY");
   await expect(
-    page.getByText("PAYMENT CONFIRMED", { exact: true }),
+    page.getByRole("heading", { name: "Payment confirmed" }),
   ).toBeVisible();
   const result = await page.request.get(`${apiBase}/shiksha/${course.id}`);
   expect(await result.json()).toMatchObject({

@@ -136,9 +136,9 @@ const PaymentStatusPage = () => {
   return (
     <>
       <Head>
-        <title>Payment status — The Boring Education</title>
+        <title>Payment status | The Boring Education</title>
       </Head>
-      <div className='min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50 flex flex-col items-center justify-center px-4 py-12'>
+      <div className='min-h-screen bg-slate-50 flex flex-col items-center justify-center px-4 py-12'>
         <div className='w-full max-w-md text-center'>
           {userLoading ? (
             <div className='rounded-2xl bg-white shadow-sm border border-slate-200 p-8'>
@@ -183,8 +183,8 @@ const PaymentStatusPage = () => {
                 <Text level='p' className='text-slate-600 font-medium'>
                   Verifying your payment…
                 </Text>
-                <Text level='p' className='text-slate-400 text-xs'>
-                  This usually takes just a few seconds
+                <Text level='p' className='text-slate-500 text-sm'>
+                  This takes a few seconds.
                 </Text>
               </div>
             </div>
@@ -201,57 +201,36 @@ const PaymentStatusPage = () => {
 
               {showContent && (
                 <div className='rounded-2xl bg-white shadow-lg border border-emerald-100 p-8 animate-in fade-in slide-in-from-bottom-4 duration-500'>
-                  <div className='inline-flex items-center gap-2 bg-emerald-50 text-emerald-800 text-xs font-semibold px-3 py-1 rounded-full mb-4'>
-                    <svg
-                      className='w-3.5 h-3.5'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2.5}
-                        d='M5 13l4 4L19 7'
-                      />
-                    </svg>
-                    PAYMENT CONFIRMED
-                  </div>
-
                   <Text
                     level='h2'
                     className='text-2xl font-bold text-slate-900 mb-2'
                   >
-                    You&apos;re all set! 🎉
+                    Payment confirmed
                   </Text>
-                  <Text
-                    level='p'
-                    className='text-slate-600 mb-4 leading-relaxed'
-                  >
-                    Your purchase is confirmed and access has been unlocked.
+                  <Text level='p' className='text-slate-600 mb-3'>
+                    {orderProductType === 'SHIKSHA'
+                      ? 'The full course is open to you now.'
+                      : 'Your access is ready.'}
                   </Text>
 
-                  <div className='text-left rounded-xl bg-slate-50 border border-slate-100 px-4 py-3 mb-4'>
-                    <Text
-                      level='p'
-                      className='text-sm font-semibold text-slate-800'
-                    >
-                      What&apos;s coming next
-                    </Text>
-                    <ul className='mt-2 space-y-1 text-xs text-slate-600 list-disc list-inside'>
-                      <li>Personalized learning dashboard</li>
-                      <li>Ready-to-start roadmap</li>
-                      <li>Progress tracking and streaks</li>
-                    </ul>
-                  </div>
-
+                  <Link href={continueHref}>
+                    <Button
+                      text={
+                        orderProductType === 'SHIKSHA'
+                          ? 'Start learning'
+                          : 'Continue'
+                      }
+                      variant='PRIMARY'
+                      className='w-full'
+                    />
+                  </Link>
                   <Text
                     level='p'
-                    className='text-slate-500 text-sm font-medium'
+                    className='mt-2 text-slate-500 text-sm'
                     aria-live='polite'
                     aria-atomic='true'
                   >
-                    Taking you there in {countdown}s…
+                    Opening automatically in {countdown}s
                   </Text>
                 </div>
               )}
@@ -285,7 +264,7 @@ const PaymentStatusPage = () => {
                 or check your email for the confirmation.
               </Text>
               <Button
-                text='Refresh Status'
+                text='Refresh status'
                 variant='SECONDARY'
                 className='w-full'
                 onClick={() => setRefetchKey((k) => k + 1)}

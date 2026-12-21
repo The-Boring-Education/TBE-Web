@@ -203,7 +203,7 @@ const CourseLandingPage = ({
                     <div className='mb-3 space-y-1'>
                       {projects.length > 0 && (
                         <p>
-                          Projects Built{' '}
+                          Projects built:{' '}
                           {projects.filter((step) => step.isCompleted).length}{' '}
                           of {projects.length}
                         </p>

@@ -195,7 +195,7 @@ test("a failed payment can be retried and returns to the unlocked lesson", async
   await pay.click();
   await payOnFakeGateway(page, "PAY");
   await expect(
-    page.getByText("PAYMENT CONFIRMED", { exact: true }),
+    page.getByRole("heading", { name: "Payment confirmed" }),
   ).toBeVisible();
   await expect(page.getByText(course.content)).toBeVisible();
 });
@@ -281,7 +281,7 @@ test("from a draft course to a paid learner's portfolio and certificate", async 
   await page.getByRole("button", { name: /Submit project/i }).click();
   await expect(page.getByText(/30 points/i).first()).toBeVisible();
   await page.getByRole("button", { name: "✕" }).click();
-  await expect(page.getByText(/Projects Built.*1 of 1/i)).toBeVisible();
+  await expect(page.getByText(/Projects built.*1 of 1/i)).toBeVisible();
   await expect(page.getByRole("link", { name: /certificate/i })).toBeVisible();
   await expect(page.locator(`a[href="${repoUrl}"]`).first()).toBeVisible();
   await asAdmin(page);

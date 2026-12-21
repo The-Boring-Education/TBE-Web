@@ -140,7 +140,7 @@ export const CourseFinishScreen = ({
       )}
       <section className='border-t pt-5'>
         <h2 className='font-semibold text-lg'>
-          Projects Built {path.projectsBuilt} of {path.projects.length}
+          Projects built: {path.projectsBuilt} of {path.projects.length}
         </h2>
         <ul>
           {path.projects.map(({ _id, name: title, submission }) => (
