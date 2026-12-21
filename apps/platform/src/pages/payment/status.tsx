@@ -224,14 +224,14 @@ const PaymentStatusPage = () => {
                       className='w-full'
                     />
                   </Link>
-                  <Text
-                    level='p'
+                  {/* Plain <p>: Text drops aria-* props. */}
+                  <p
                     className='mt-2 text-slate-500 text-sm'
                     aria-live='polite'
                     aria-atomic='true'
                   >
                     Opening automatically in {countdown}s
-                  </Text>
+                  </p>
                 </div>
               )}
             </div>
