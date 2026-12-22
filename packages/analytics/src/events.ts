@@ -90,6 +90,7 @@ export const ANALYTICS_EVENTS = {
 
   // Checkout & revenue
   COUPON_APPLY: "coupon_apply",
+  VIEW_ITEM: "view_item",
   BEGIN_CHECKOUT: "begin_checkout",
   ADD_PAYMENT_INFO: "add_payment_info",
   CHECKOUT_PAYMENT_FAILED: "checkout_payment_failed",
@@ -270,6 +271,7 @@ export interface AnalyticsEventParamsMap {
   };
 
   coupon_apply: { coupon: string; item_id?: string };
+  view_item: EcommerceParams;
   begin_checkout: EcommerceParams;
   add_payment_info: EcommerceParams & { payment_type?: string };
   checkout_payment_failed: {

@@ -137,7 +137,23 @@ export interface ProjectChapter {
   isCompleted: boolean;
 }
 
-export interface CourseChapterModel {
+export type CourseStepType = "CHAPTER" | "MINI_PROJECT";
+
+export interface CourseStepFields {
+  type?: CourseStepType;
+  requirements?: string[];
+  starterRepoUrl?: string;
+  solutionUrl?: string;
+}
+
+export interface ProjectSubmission<T = Date> {
+  repoUrl: string;
+  liveUrl?: string;
+  submittedAt: T;
+  updatedAt: T;
+}
+
+export interface CourseChapterModel extends CourseStepFields {
   chapterId: string;
   key: string;
   chapterName: string;
@@ -146,7 +162,44 @@ export interface CourseChapterModel {
   isCompleted: boolean;
 }
 
-export interface CourseModel {
+export type CourseThemeId =
+  "aurora" | "sunset" | "forest" | "midnight" | "candy";
+
+export interface LandingStat {
+  label: string;
+  value: number;
+  unit?: string;
+  source: string;
+  sourceUrl?: string;
+  chart: "COUNTER" | "BAR" | "LINE";
+  series?: { x: string; y: number }[];
+}
+
+export interface CourseLanding {
+  hero?: { tagline?: string; heroImageUrl?: string; highlights?: string[] };
+  why?: { title?: string; stats: LandingStat[]; imageUrl?: string };
+  who?: {
+    personas: { icon: string; title: string; description: string }[];
+    notFor?: string[];
+  };
+  outcomes?: { items: string[]; skills?: string[] };
+  testimonials?: {
+    name: string;
+    role?: string;
+    photoUrl?: string;
+    quote: string;
+  }[];
+  faq?: { q: string; a: string }[];
+  cta?: { title?: string; subtitle?: string };
+}
+
+export interface CourseLandingFields {
+  theme?: CourseThemeId;
+  landing?: CourseLanding;
+  contentVersion?: number;
+}
+
+export interface CourseModel extends CourseLandingFields {
   _id: string;
   contentId?: string;
   title: string;
@@ -285,6 +338,7 @@ const UserPointsActionType = [
   "ENROLL_SHEET",
   "ENROLL_PROJECT",
   "COMPLETE_COURSE_CHAPTER",
+  "COMPLETE_COURSE_MINI_PROJECT",
   "COMPLETE_PROJECT_CHAPTER",
   "COMPLETE_QUESTION",
   "COMPLETE_COURSE_CERTIFICATE",
@@ -316,3 +370,10 @@ const UserPointsActionType = [
 ] as const;
 
 export type UserPointsActionType = (typeof UserPointsActionType)[number];
+export type CouponDiscountType = "PERCENT" | "FLAT";
+
+export interface CouponDiscount {
+  discountType?: CouponDiscountType;
+  discountAmount?: number;
+  discountPercentage?: number;
+}

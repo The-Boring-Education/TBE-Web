@@ -18,6 +18,8 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import example from "../../../../../content/shiksha/intro-to-git.json";
+
 const SLUG = "react-basics";
 
 const bundleFixture = (
@@ -283,10 +285,14 @@ describe("Course Bundle Import / Export (integration)", () => {
     await importBundle(
       bundleFixture({
         meta: "React course",
-        isPremium: true,
-        price: 499,
         features: ["Certificate"],
       }),
+    );
+    // Pricing is set in Admin; a Bundle never carries it or changes it.
+    expect((await Course.findOne({ slug: SLUG }))?.isPremium).toBe(false);
+    await Course.updateOne(
+      { slug: SLUG },
+      { price: 499, compareAtPrice: 999, isPremium: true },
     );
 
     const { data: exported, error } = await exportCourseBundleFromDB(SLUG);
@@ -302,6 +308,35 @@ describe("Course Bundle Import / Export (integration)", () => {
     expect(report.chaptersUpdated).toEqual([]);
     expect(report.chaptersReordered).toEqual([]);
     expect(report.chaptersOrphaned).toEqual([]);
+    expect(exported?.course).not.toHaveProperty("price");
+    expect(exported?.course).not.toHaveProperty("isPremium");
+    expect(await Course.findOne({ slug: SLUG }).lean()).toMatchObject({
+      price: 499,
+      compareAtPrice: 999,
+      isPremium: true,
+    });
+  });
+
+  it("round trips the worked v2 example and pinpoints invalid MDX before import", async () => {
+    const parsed = validateCourseBundle(example);
+    if (!parsed.valid) throw new Error(JSON.stringify(parsed.errors));
+    await importBundle(parsed.bundle);
+    const { data } = await exportCourseBundleFromDB(example.course.slug);
+    expect(data).toMatchObject(example);
+    expect((await importBundle(data)).course).toBe("UNCHANGED");
+    const bad = validateCourseBundle({
+      ...example,
+      chapters: [{ ...example.chapters[0], content: "# Hello\n\n<Quizz />" }],
+    });
+    expect(bad).toMatchObject({
+      valid: false,
+      errors: [
+        {
+          field: "chapters[0].content",
+          message: expect.stringMatching(/line 3, column 1: .*Quizz/),
+        },
+      ],
+    });
   });
 
   it("reports a missing course on export", async () => {

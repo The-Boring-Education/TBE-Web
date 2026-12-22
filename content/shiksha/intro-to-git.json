@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "shiksha-course@2",
+  "course": {
+    "slug": "intro-to-git",
+    "title": "Your first Git repository",
+    "description": "Track changes and share your work.",
+    "coverImageURL": "https://example.org/git.png",
+    "roadmap": "Tech",
+    "difficulty": "Beginner",
+    "theme": "forest",
+    "landing": {
+      "hero": {
+        "tagline": "Start a project you can share.",
+        "highlights": ["Hands-on Git"]
+      },
+      "faq": [
+        {
+          "q": "Do I need a GitHub account?",
+          "a": "Only to share your project."
+        }
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "chapterKey": "first-commit",
+      "title": "Make your first commit",
+      "contentFormat": "MDX",
+      "content": "Create a new folder and run `git init`.\n\n<Callout>Check `git status` before staging changes.</Callout>\n\nAdd a README, stage it with `git add README.md` and commit it.",
+      "durationMinutes": 10,
+      "isFreePreview": true
+    },
+    {
+      "chapterKey": "publish",
+      "title": "Publish a project",
+      "type": "MINI_PROJECT",
+      "content": "Share a repository with a useful README on GitHub.",
+      "requirements": [
+        "Describe what the project does",
+        "Include a setup example"
+      ],
+      "isOptional": false,
+      "starterRepoUrl": "https://github.com/octocat/Hello-World",
+      "solutionUrl": "https://example.org/git/solution"
+    }
+  ]
+}

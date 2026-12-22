@@ -203,6 +203,17 @@ NEXT_PUBLIC_SENTRY_DSN=your-sentry-dsn
 
 Each app can override shared variables with its own `.env.local` file.
 
+For Shiksha ISR, set the same high-entropy server-only `COURSE_REVALIDATE_SECRET` in API and Platform. API posts to `NEXT_PUBLIC_PLATFORM_URL/api/revalidate-course` after course saves. Without it the 600-second ISR backstop still applies. Set Admin's `VITE_PLATFORM_URL` to the matching Platform origin for learner previews.
+
+### Test-only payments
+
+Only the [isolated full-stack harness](apps/testing/src/e2e-fullstack/README.md)
+should set `PAYMENT_GATEWAY=fake` and a disposable `FAKE_GATEWAY_SECRET`
+(server-only webhook signing key). `NEXT_PUBLIC_PAYMENT_GATEWAY=fake` lets
+the development browser open the loopback checkout without the Cashfree SDK.
+Leave all three unset on deployed hosts, including Dev and Preview.
+Production rejects fake gateway selection regardless of deployment environment.
+
 ## 🔍 SEO & Indexability
 
 Automated SEO tooling for all TBE apps.

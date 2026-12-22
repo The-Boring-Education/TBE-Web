@@ -18,6 +18,15 @@ import { sendAPIResponse } from "@/lib/utils";
 import { withApiHandler } from "@/middleware/requestLogger";
 import { getAuthenticatedUserId } from "@/middleware/userAuth";
 
+const isHttpUrl = (value: string) => {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const userId = getAuthenticatedUserId(req, res);
   if (!userId) return;
@@ -46,15 +55,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     });
 
     if (error) {
-      return res
-        .status(apiStatusCodes.INTERNAL_SERVER_ERROR)
-        .json(
-          sendAPIResponse({
-            status: false,
-            message: "Failed to fetch submissions",
-            error,
-          }),
-        );
+      return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(
+        sendAPIResponse({
+          status: false,
+          message: "Failed to fetch submissions",
+          error,
+        }),
+      );
     }
     return res
       .status(apiStatusCodes.OKAY)
@@ -69,14 +76,12 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       !category ||
       !CONTRIBUTION_CATEGORIES.includes(category as ContributionCategoryType)
     ) {
-      return res
-        .status(apiStatusCodes.BAD_REQUEST)
-        .json(
-          sendAPIResponse({
-            status: false,
-            message: `Invalid category. Must be one of: ${CONTRIBUTION_CATEGORIES.join(", ")}`,
-          }),
-        );
+      return res.status(apiStatusCodes.BAD_REQUEST).json(
+        sendAPIResponse({
+          status: false,
+          message: `Invalid category. Must be one of: ${CONTRIBUTION_CATEGORIES.join(", ")}`,
+        }),
+      );
     }
 
     if (
@@ -85,27 +90,32 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       !title.trim() ||
       !proofUrl.trim()
     ) {
-      return res
-        .status(apiStatusCodes.BAD_REQUEST)
-        .json(
-          sendAPIResponse({
-            status: false,
-            message: "Valid title and proof URL strings are required",
-          }),
-        );
+      return res.status(apiStatusCodes.BAD_REQUEST).json(
+        sendAPIResponse({
+          status: false,
+          message: "Valid title and proof URL strings are required",
+        }),
+      );
+    }
+
+    if (!isHttpUrl(proofUrl.trim())) {
+      return res.status(apiStatusCodes.BAD_REQUEST).json(
+        sendAPIResponse({
+          status: false,
+          message: "Proof URL must be a full http or https link",
+        }),
+      );
     }
 
     const { data: user, error: userError } = await getUserByIdFromDB(userId);
     if (userError) {
-      return res
-        .status(apiStatusCodes.INTERNAL_SERVER_ERROR)
-        .json(
-          sendAPIResponse({
-            status: false,
-            message: "Database error while fetching user",
-            error: userError,
-          }),
-        );
+      return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(
+        sendAPIResponse({
+          status: false,
+          message: "Database error while fetching user",
+          error: userError,
+        }),
+      );
     }
 
     if (!user) {
@@ -123,15 +133,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       });
 
     if (contributorError || !contributor) {
-      return res
-        .status(apiStatusCodes.INTERNAL_SERVER_ERROR)
-        .json(
-          sendAPIResponse({
-            status: false,
-            message: "Failed to initialize contributor profile",
-            error: contributorError,
-          }),
-        );
+      return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(
+        sendAPIResponse({
+          status: false,
+          message: "Failed to initialize contributor profile",
+          error: contributorError,
+        }),
+      );
     }
 
     const { data, error } = await createContributionInDB({
@@ -142,40 +150,35 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       category,
       proofUrl: proofUrl.trim(),
       title: title.trim(),
-      description: typeof description === "string" ? description.trim() : undefined,
+      description:
+        typeof description === "string" ? description.trim() : undefined,
     });
 
     if (error) {
-      return res
-        .status(apiStatusCodes.INTERNAL_SERVER_ERROR)
-        .json(
-          sendAPIResponse({
-            status: false,
-            message: "Submission failed",
-            error,
-          }),
-        );
-    }
-
-    return res
-      .status(apiStatusCodes.RESOURCE_CREATED)
-      .json(
+      return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(
         sendAPIResponse({
-          status: true,
-          message: "Contribution submitted successfully",
-          data,
+          status: false,
+          message: "Submission failed",
+          error,
         }),
       );
-  }
+    }
 
-  return res
-    .status(apiStatusCodes.METHOD_NOT_ALLOWED)
-    .json(
+    return res.status(apiStatusCodes.RESOURCE_CREATED).json(
       sendAPIResponse({
-        status: false,
-        message: `Method ${req.method} Not Allowed`,
+        status: true,
+        message: "Contribution submitted successfully",
+        data,
       }),
     );
+  }
+
+  return res.status(apiStatusCodes.METHOD_NOT_ALLOWED).json(
+    sendAPIResponse({
+      status: false,
+      message: `Method ${req.method} Not Allowed`,
+    }),
+  );
 };
 
 export default withApiHandler(handler);

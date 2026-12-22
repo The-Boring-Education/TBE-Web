@@ -12,9 +12,14 @@ const mapQuoteData = (data: Record<string, unknown>): CheckoutQuote => {
     finalAmount: data.finalAmount as number,
     couponCode: data.couponCode as string | undefined,
     couponDescription: data.couponDescription as string | undefined,
+    discountType: data.discountType === 'FLAT' ? 'FLAT' : 'PERCENT',
+    discountAmount: data.discountAmount as number | undefined,
+    discountPercentage: (data.discountPercentage ??
+      data.couponDiscountPercentage) as number | undefined,
     couponDiscountPercentage: data.couponDiscountPercentage as
       number | undefined,
     couponMinimumAmount: data.couponMinimumAmount as number | undefined,
+    gatewayFee: data.gatewayFee as number | undefined,
   };
 };
 

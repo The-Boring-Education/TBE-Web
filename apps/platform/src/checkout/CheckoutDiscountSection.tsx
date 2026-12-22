@@ -1,7 +1,12 @@
 import { Text } from '@tbe/components';
+import { couponDiscountLabel } from '@tbe/constants';
 
 import { shouldShowCheckoutApplyButton } from './checkoutCouponApplyVisibility';
-import { formatInr, formatShortDate } from './formatters';
+import {
+  formatInr,
+  formatShortDate,
+  quotePriceAfterCoupon,
+} from './formatters';
 import type { CheckoutQuote, PricingBannerRow } from './types';
 
 type CheckoutDiscountSectionProps = {
@@ -131,6 +136,7 @@ export const CheckoutDiscountSection = ({
           </span>
           {(() => {
             const pct =
+              quote.discountPercentage ??
               quote.couponDiscountPercentage ??
               activeBannerMatch?.discountPercentage;
             const minVal =
@@ -139,7 +145,11 @@ export const CheckoutDiscountSection = ({
               0;
             const blurb = [
               quote.couponDescription || activeBannerMatch?.description,
-              pct != null ? `${pct}% off` : null,
+              quote.discountType === 'FLAT'
+                ? couponDiscountLabel(quote, 'offer')
+                : pct != null
+                  ? `${pct}% off`
+                  : null,
               minVal > 0 ? `min ${formatInr(minVal)}` : null,
             ].filter(Boolean);
             return blurb.length > 0 ? (
@@ -153,7 +163,7 @@ export const CheckoutDiscountSection = ({
       ) : null}
       {quote?.couponCode &&
         !couponApplyError &&
-        quote.baseAmount === quote.finalAmount && (
+        quote.baseAmount === quotePriceAfterCoupon(quote) && (
           <p
             className={`mt-0.5 text-[9px] ${isDark ? 'text-amber-500/90' : 'text-amber-700/90'}`}
           >
@@ -184,7 +194,7 @@ export const CheckoutDiscountSection = ({
                   <p
                     className={`text-[10px] font-medium leading-tight ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}
                   >
-                    {b.description?.trim() || `${b.discountPercentage}% off`}
+                    {b.description?.trim() || couponDiscountLabel(b, 'offer')}
                   </p>
                   <p
                     className={`text-[9px] leading-none ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}
@@ -192,7 +202,7 @@ export const CheckoutDiscountSection = ({
                   >
                     <span className='font-mono'>{b.code}</span>
                     {' · '}
-                    {b.discountPercentage}% off
+                    {couponDiscountLabel(b, 'offer')}
                   </p>
                 </div>
                 <button
