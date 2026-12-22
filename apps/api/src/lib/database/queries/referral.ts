@@ -1,16 +1,24 @@
 import type {
+  MyReferralEntry,
+  MyReferralsSummary,
   ReferralValidationFailureReason,
   ValidateReferralResponse,
 } from "@tbe/types";
-import { normalizeReferralCode, normalizeReferralEmail } from "@tbe/utils";
+import {
+  maskRefereeName,
+  normalizeReferralCode,
+  normalizeReferralEmail,
+} from "@tbe/utils";
 import mongoose, { isValidObjectId } from "mongoose";
 
-import type { ReferralModel } from "@/lib/interfaces";
+import { POINTS_RULES } from "@/lib/constants";
+import type { ReferralModel, TBEAppType } from "@/lib/interfaces";
 import { logger } from "@/lib/utils/logger";
 import { generateReferralCode } from "@/lib/utils/referralCode";
 
 import Referral from "../models/Referral";
 import User from "../models/User";
+import { recordPointEvent } from "./pointLedger";
 import { getSiteSettingValueFromDB } from "./siteSetting";
 
 type ReferralQueryResult<T> = { data?: T; error?: string };
@@ -366,5 +374,156 @@ export const createJoinedReferralInDB = async ({
       error: errorMessage(error),
     });
     return { error: "Failed to record referral attribution" };
+  }
+};
+
+/**
+ * Atomically promotes a referred learner's JOINED row to SUCCESSFUL on their
+ * first qualifying Learning Action and credits the referrer with REFER Lifetime
+ * Points (leaving PeriodScore untouched).
+ */
+export const promoteReferralOnLearningAction = async ({
+  refereeId,
+  app = "PLATFORM",
+  now = new Date(),
+}: {
+  refereeId: string;
+  app?: TBEAppType;
+  now?: Date;
+}): Promise<ReferralModel | null> => {
+  if (!isValidObjectId(refereeId)) return null;
+
+  const enabled = await isReferralSystemEnabledInDB();
+  if (enabled.error !== undefined || !enabled.data) return null;
+
+  const refereeObjectId = new mongoose.Types.ObjectId(refereeId);
+  const rewardPoints = POINTS_RULES.REFER;
+
+  const claimed = await Referral.findOneAndUpdate(
+    { refereeId: { $eq: refereeObjectId }, status: { $eq: "JOINED" } },
+    {
+      $set: {
+        status: "SUCCESSFUL",
+        successfulAt: now,
+        rewardPoints,
+        rewardedAt: now,
+      },
+    },
+    { new: true },
+  ).lean();
+
+  if (!claimed) return null;
+
+  try {
+    await recordPointEvent({
+      userId: String(claimed.referrerId),
+      actionType: "REFER",
+      itemId: String(claimed.refereeId),
+      app,
+      now,
+    });
+    return claimed;
+  } catch (error) {
+    // Revert the atomic claim if crediting REFER points fails so retry remains possible.
+    await Referral.updateOne(
+      { _id: claimed._id, status: { $eq: "SUCCESSFUL" } },
+      {
+        $set: { status: "JOINED", rewardPoints: 0 },
+        $unset: { successfulAt: "", rewardedAt: "" },
+      },
+    ).catch((revertError) => {
+      logger.error("DB: failed to revert Referral promotion after error", {
+        referralId: String(claimed._id),
+        error: errorMessage(revertError),
+      });
+    });
+    throw error;
+  }
+};
+
+interface PopulatedReferee {
+  _id?: unknown;
+  name?: string | null;
+  image?: string | null;
+}
+
+const extractPopulatedReferee = (refereeId: unknown): PopulatedReferee => {
+  if (
+    typeof refereeId === "object" &&
+    refereeId !== null &&
+    !(refereeId instanceof mongoose.Types.ObjectId)
+  ) {
+    return refereeId as PopulatedReferee;
+  }
+  return {};
+};
+
+/**
+ * Loads the signed-in referrer's summary metrics and masked referee list
+ * without selecting or exposing any referee PII (email, phone, internal id).
+ */
+export const getMyReferralsForUserFromDB = async (
+  referrerId: string,
+): Promise<
+  ReferralQueryResult<{
+    summary: MyReferralsSummary;
+    referrals: MyReferralEntry[];
+  }>
+> => {
+  if (!isValidObjectId(referrerId)) return { error: "Invalid userId" };
+
+  try {
+    const referrerObjectId = new mongoose.Types.ObjectId(referrerId);
+    const docs = await Referral.find({ referrerId: { $eq: referrerObjectId } })
+      .sort({ joinedAt: -1 })
+      .populate("refereeId", "name image")
+      .lean();
+
+    let totalSuccessful = 0;
+    let pointsEarned = 0;
+
+    const referrals: MyReferralEntry[] = docs.map((doc) => {
+      if (doc.status === "SUCCESSFUL") {
+        totalSuccessful += 1;
+      }
+      pointsEarned += doc.rewardPoints ?? 0;
+
+      const referee = extractPopulatedReferee(doc.refereeId);
+      const joinedAt =
+        doc.joinedAt instanceof Date
+          ? doc.joinedAt.toISOString()
+          : new Date(doc.joinedAt).toISOString();
+      const successfulAt = doc.successfulAt
+        ? doc.successfulAt instanceof Date
+          ? doc.successfulAt.toISOString()
+          : new Date(doc.successfulAt).toISOString()
+        : undefined;
+
+      return {
+        id: String(doc._id),
+        refereeName: maskRefereeName(referee.name),
+        ...(referee.image ? { refereeImage: referee.image } : {}),
+        status: doc.status,
+        joinedAt,
+        ...(successfulAt ? { successfulAt } : {}),
+      };
+    });
+
+    return {
+      data: {
+        summary: {
+          totalJoined: docs.length,
+          totalSuccessful,
+          pointsEarned,
+        },
+        referrals,
+      },
+    };
+  } catch (error) {
+    logger.error("DB: getMyReferralsForUserFromDB failed", {
+      referrerId,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to load referrals" };
   }
 };
