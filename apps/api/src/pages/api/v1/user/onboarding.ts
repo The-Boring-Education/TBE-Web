@@ -1,10 +1,15 @@
+import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 import { apiStatusCodes } from "@/lib/constants";
 import {
+  createJoinedReferralInDB,
+  ensureUserReferralCode,
   getUserByUserNameFromDB,
+  isReferralSystemEnabledInDB,
   onboardPrepYatraUserTODB,
   onboardUserToDB,
+  resolveReferralAttachmentForUser,
 } from "@/lib/database";
 import { User } from "@/lib/database/models";
 import type { AddPrepYatraOnboardingPayloadProps } from "@/lib/interfaces";
@@ -117,7 +122,9 @@ const handleUserOnboarding = async (
       );
     }
 
-    const existingUser = await User.findById(userId);
+    const existingUser = await User.findById(
+      new mongoose.Types.ObjectId(userId),
+    );
     const alreadyOnboarded = existingUser?.isOnboarded;
 
     const userName =
@@ -127,6 +134,11 @@ const handleUserOnboarding = async (
     const purpose = req.body?.purpose || existingUser?.purpose || ["web_dev"];
     const contactNo = req.body?.contactNo || existingUser?.contactNo || "+91";
     const from = req.body?.from;
+    const rawReferralCode = req.body?.referralCode;
+    const hasReferralCode =
+      typeof rawReferralCode === "string"
+        ? rawReferralCode.trim() !== ""
+        : rawReferralCode !== undefined && rawReferralCode !== null;
 
     if (!userId || !userName || !occupation || !purpose) {
       return res.status(apiStatusCodes.BAD_REQUEST).json(
@@ -136,6 +148,43 @@ const handleUserOnboarding = async (
           message: "Please provide all required fields",
         }),
       );
+    }
+
+    let resolvedReferral:
+      { attached: true; referrerId: string; referralCode: string } | undefined;
+
+    if (hasReferralCode) {
+      const callerEmail = (req as { user?: { email?: string } }).user?.email;
+      const resolution = await resolveReferralAttachmentForUser({
+        code: rawReferralCode,
+        userId,
+        email: callerEmail || existingUser?.email,
+        alreadyOnboarded,
+      });
+
+      if (resolution.error !== undefined || !resolution.data) {
+        return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(
+          sendAPIResponse({
+            status: false,
+            error: resolution.error || "Failed to validate referral code",
+            message: "Error while validating referral code",
+          }),
+        );
+      }
+
+      if ("rejection" in resolution.data) {
+        return res.status(apiStatusCodes.BAD_REQUEST).json(
+          sendAPIResponse({
+            status: false,
+            error: resolution.data.rejection.reason,
+            message: resolution.data.rejection.message,
+          }),
+        );
+      }
+
+      if (resolution.data.attached) {
+        resolvedReferral = resolution.data;
+      }
     }
 
     const { data, error: updateUserError } = await onboardUserToDB(
@@ -156,6 +205,27 @@ const handleUserOnboarding = async (
           message: "Error while onboarding user",
         }),
       );
+    }
+
+    if (resolvedReferral) {
+      const joinedResult = await createJoinedReferralInDB({
+        referrerId: resolvedReferral.referrerId,
+        refereeId: userId,
+        referralCode: resolvedReferral.referralCode,
+      });
+      if (joinedResult.error) {
+        logger.error("Onboarding: failed to create Joined referral", {
+          userId,
+          error: joinedResult.error,
+        });
+      }
+    }
+
+    if (!alreadyOnboarded) {
+      const referralEnabled = await isReferralSystemEnabledInDB();
+      if (referralEnabled.data) {
+        await ensureUserReferralCode(userId);
+      }
     }
 
     if (data && !alreadyOnboarded) {

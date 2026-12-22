@@ -1,3 +1,5 @@
+import { useReferralValidation } from "@tbe/hooks/useReferralValidation";
+import { useSiteSettings } from "@tbe/hooks/useSiteSettings";
 import type { BaseUser, OnboardingFieldConfig } from "@tbe/types";
 import { checkUsernameAvailable } from "@tbe/utils/onboarding";
 import React, { useEffect, useState } from "react";
@@ -22,6 +24,7 @@ interface OnboardingFormProps {
     _available: boolean,
     _checking: boolean,
   ) => void;
+  onReferralValidationChange?: (_valid: boolean, _checking: boolean) => void;
 }
 
 const OnboardingForm: React.FC<OnboardingFormProps> = ({
@@ -33,9 +36,30 @@ const OnboardingForm: React.FC<OnboardingFormProps> = ({
   apiBaseUrl,
   user,
   onUsernameAvailabilityChange,
+  onReferralValidationChange,
 }) => {
   const [usernameAvailable, setUsernameAvailable] = useState(true);
   const [usernameChecking, setUsernameChecking] = useState(false);
+  const { settings } = useSiteSettings(apiBaseUrl);
+  const referralCodeValue =
+    typeof form.referralCode === "string" ? form.referralCode : "";
+  const referralValidation = useReferralValidation({
+    code: referralCodeValue,
+    enabled: settings.referralSystem,
+    token,
+    apiBaseUrl,
+  });
+
+  useEffect(() => {
+    onReferralValidationChange?.(
+      referralValidation.isValidForSubmit,
+      referralValidation.checking,
+    );
+  }, [
+    referralValidation.isValidForSubmit,
+    referralValidation.checking,
+    onReferralValidationChange,
+  ]);
 
   const currentFields: OnboardingFieldConfig[] = config.fields.filter(
     (f: OnboardingFieldConfig) => f.step === step,
@@ -312,6 +336,48 @@ const OnboardingForm: React.FC<OnboardingFormProps> = ({
   return (
     <div className="space-y-5">
       {currentFields.map((field) => renderField(field))}
+      {step === 1 && settings.referralSystem && (
+        <div className="space-y-2">
+          <label
+            htmlFor="referralCode"
+            className="block text-xs sm:text-sm font-bold text-[#10162F]"
+          >
+            Referral Code{" "}
+            <span className="text-slate-400 text-xs font-normal">
+              (optional)
+            </span>
+          </label>
+          <input
+            id="referralCode"
+            type="text"
+            name="referralCode"
+            value={referralCodeValue}
+            onChange={(e) => {
+              const upper = e.target.value.toUpperCase();
+              setForm((prev: Record<string, unknown>) => ({
+                ...prev,
+                referralCode: upper,
+              }));
+            }}
+            placeholder="e.g. TBE-7K2M"
+            autoComplete="off"
+            className="w-full px-4 py-3 sm:py-3.5 bg-white border border-slate-200 hover:border-slate-800 focus:border-[#10162F] focus:ring-1 focus:ring-[#10162F] focus:outline-none rounded-xl text-xs sm:text-sm font-medium transition-all shadow-xs text-[#10162F] placeholder:text-slate-400 uppercase"
+          />
+          {referralValidation.message && (
+            <p
+              className={`text-xs font-semibold ${
+                referralValidation.checking
+                  ? "text-blue-600"
+                  : referralValidation.isValidForSubmit
+                    ? "text-emerald-600"
+                    : "text-[#FF4D4D]"
+              }`}
+            >
+              {referralValidation.message}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 };

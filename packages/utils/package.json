@@ -17,6 +17,8 @@
     "./content-id": "./src/content-id.ts",
     "./courseBundle": "./src/courseBundle.ts",
     "./stepContent": "./src/stepContent.ts",
+    "./profileUrl": "./src/profileUrl.ts",
+    "./referral": "./src/referral.ts",
     "./onboarding": "./src/onboarding.ts",
     "./array": "./src/array.ts",
     "./challenges": "./src/challenges.ts",

@@ -5,6 +5,7 @@ import type {
   CourseStepFields,
   FeaturedCoupon,
   ProjectSubmission,
+  ReferralStatus,
   SiteSettingActor,
   SiteSettingKey,
   SuccessStoryStatus,
@@ -1642,6 +1643,21 @@ export interface SiteSettingModel {
   key: SiteSettingKey;
   value: boolean;
   updatedBy: SiteSettingActor;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Referral Ledger — tracks Joined -> Successful progression per referred learner
+export interface ReferralModel {
+  referrerId: Types.ObjectId;
+  refereeId: Types.ObjectId;
+  referralCode: string;
+  status: ReferralStatus;
+  app: string;
+  joinedAt: Date;
+  successfulAt?: Date;
+  rewardPoints: number;
+  rewardedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }

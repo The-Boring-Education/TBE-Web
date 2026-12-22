@@ -125,6 +125,7 @@ export interface UseOnboardingReturn extends OnboardingState {
   setForm: Dispatch<SetStateAction<Record<string, unknown>>>;
   setUsernameAvailability: (available: boolean) => void;
   setUsernameChecking: (checking: boolean) => void;
+  setReferralValidation: (valid: boolean, checking: boolean) => void;
 }
 
 export interface UseOnboardingProps {
@@ -133,6 +134,8 @@ export interface UseOnboardingProps {
   redirect: string;
   token?: string;
   from?: string;
+  /** Initial referral code captured from `?ref=` or stored attribution. */
+  initialReferralCode?: string;
   /** When set (e.g. Vite `import.meta.env.VITE_API_BASE_URL`), API calls use this base instead of the Next.js proxy */
   apiBaseUrl?: string;
 }
