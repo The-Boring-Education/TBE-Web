@@ -50,6 +50,7 @@ const DATABASE_MODELS = {
   CONTRIBUTION: "Contribution",
   SITE_SETTING: "SiteSetting",
   SUCCESS_STORY: "SuccessStory",
+  REFERRAL: "Referral",
 };
 
 export {

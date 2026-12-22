@@ -120,6 +120,7 @@ export const sendRequest = async ({
 export interface FetchPublicApiOptions {
   params?: Record<string, string | number | undefined>;
   signal?: AbortSignal;
+  baseUrl?: string;
 }
 
 /**
@@ -130,9 +131,9 @@ export interface FetchPublicApiOptions {
  */
 export const fetchPublicApi = async <T>(
   path: string,
-  { params, signal }: FetchPublicApiOptions = {},
+  { params, signal, baseUrl }: FetchPublicApiOptions = {},
 ): Promise<T> => {
-  const base = (envConfig.API_URL || "").replace(/\/+$/, "");
+  const base = (baseUrl ?? envConfig.API_URL ?? "").replace(/\/+$/, "");
   const query = new URLSearchParams();
   Object.entries(params ?? {}).forEach(([key, value]) => {
     if (value !== undefined && value !== "") query.set(key, String(value));
