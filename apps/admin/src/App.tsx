@@ -29,6 +29,7 @@ import PricingPage from "./pages/PricingPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import PurchasesPage from "./pages/PurchasesPage";
 import QuizzesPage from "./pages/QuizzesPage";
+import ReferralsPage from "./pages/ReferralsPage";
 import SiteSettingsPage from "./pages/SiteSettingsPage";
 import SuccessStoriesPage from "./pages/SuccessStoriesPage";
 import UserInterestsPage from "./pages/UserInterestsPage";
@@ -322,6 +323,15 @@ const App = () => {
                 element={
                   <MainLayout>
                     <SiteSettingsPage />
+                  </MainLayout>
+                }
+              />
+
+              <Route
+                path="/referrals"
+                element={
+                  <MainLayout>
+                    <ReferralsPage />
                   </MainLayout>
                 }
               />

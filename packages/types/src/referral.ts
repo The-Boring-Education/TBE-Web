@@ -45,3 +45,59 @@ export interface ValidateReferralResponse {
   /** Only the first word of the referrer's name, and only when valid. */
   referrerFirstName?: string;
 }
+
+export type AdminReferralStatusFilter = "ALL" | ReferralStatus;
+
+export type AdminReferralFlagReason =
+  "HIGH_UNCONVERTED_COUNT" | "BURST_SAME_DOMAIN" | "RAPID_JOIN_BURST";
+
+export interface AdminReferralUserInfo {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface AdminReferralFlag {
+  referrerId: string;
+  referrerName: string;
+  referrerEmail: string;
+  referralCode: string;
+  reason: AdminReferralFlagReason;
+  joinedCount: number;
+  successfulCount: number;
+  detail: string;
+}
+
+export interface AdminReferralEntry {
+  id: string;
+  referralCode: string;
+  status: ReferralStatus;
+  rewardPoints: number;
+  joinedAt: string;
+  successfulAt?: string;
+  referrer: AdminReferralUserInfo;
+  referee: AdminReferralUserInfo;
+}
+
+export interface AdminReferralsTotals {
+  totalJoined: number;
+  totalSuccessful: number;
+  conversionRate: number;
+  totalPointsAwarded: number;
+}
+
+export interface AdminReferralsPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+/** GET /api/v1/admin/referrals */
+export interface AdminReferralsOverviewResponse {
+  enabled: boolean;
+  totals: AdminReferralsTotals;
+  flags: AdminReferralFlag[];
+  referrals: AdminReferralEntry[];
+  pagination: AdminReferralsPagination;
+}
