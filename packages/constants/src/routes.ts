@@ -5,6 +5,7 @@ const routes = {
   login: "/login",
   onboarding: "/onboarding",
   learn: "/learn",
+  referrals: "/referrals",
   // Topmate Sessions
   topmateSessions: "/topmate-sessions",
   // Shiksha
@@ -252,6 +253,8 @@ const routes = {
     hallOfFameCodeContributors: "/hall-of-fame/code-contributors",
     siteSettings: "/site-settings",
     siteSearch: "/search",
+    referralsMe: "/referrals/me",
+    referralsValidate: "/referrals/validate",
   },
 };
 

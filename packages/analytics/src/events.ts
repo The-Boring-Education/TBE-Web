@@ -98,6 +98,8 @@ export const ANALYTICS_EVENTS = {
 
   // Referrals
   REFERRAL_CODE_APPLY: "referral_code_apply",
+  REFERRAL_LINK_COPY: "referral_link_copy",
+  REFERRAL_SHARE_CLICK: "referral_share_click",
 } as const;
 
 export type AnalyticsEventKey = keyof typeof ANALYTICS_EVENTS;
@@ -285,6 +287,8 @@ export interface AnalyticsEventParamsMap {
   purchase: EcommerceParams & { transaction_id: string };
 
   referral_code_apply: { via: "link" | "manual" };
+  referral_link_copy: { target: "link" | "code" };
+  referral_share_click: { channel: "whatsapp" | "linkedin" | "x" };
 }
 
 export type AnalyticsEventParams<E extends AnalyticsEventName> =
