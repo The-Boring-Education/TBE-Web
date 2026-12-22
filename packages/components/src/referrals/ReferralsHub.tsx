@@ -190,14 +190,14 @@ export const ReferralsHub: React.FC<ReferralsHubProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
           {/* Code box */}
-          <div className="md:col-span-5 rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <div className="md:col-span-5 rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 whitespace-nowrap">
                 Your Referral Code
               </p>
               <p
                 data-testid="referral-code-value"
-                className="text-lg font-bold font-mono text-slate-900 tracking-wider truncate"
+                className="text-base sm:text-lg font-bold font-mono text-slate-900 tracking-wide whitespace-nowrap"
               >
                 {data.referralCode ?? "—"}
               </p>

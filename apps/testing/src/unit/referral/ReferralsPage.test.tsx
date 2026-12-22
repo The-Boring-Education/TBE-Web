@@ -72,9 +72,10 @@ describe("ReferralsHub (S4 unit)", () => {
   it("renders referral code, share link, share channels, summary counts, and masked referee rows", () => {
     const { container } = render(<ReferralsHub data={sampleEnabledData} />);
 
-    expect(screen.getByTestId("referral-code-value")).toHaveTextContent(
-      "TBE-7K2M",
-    );
+    const codeEl = screen.getByTestId("referral-code-value");
+    expect(codeEl).toHaveTextContent("TBE-7K2M");
+    expect(codeEl).not.toHaveClass("truncate");
+    expect(codeEl).toHaveClass("whitespace-nowrap");
     expect(screen.getByTestId("referral-share-url")).toHaveTextContent(
       "https://theboringeducation.com/?ref=TBE-7K2M",
     );
