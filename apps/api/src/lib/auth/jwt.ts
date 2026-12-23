@@ -115,6 +115,27 @@ export const verifyToken = <T = Record<string, unknown>>(token: string): T => {
 };
 
 /**
+ * Verifies an OAuth state's signature even after it has expired, so the
+ * callback can still send the learner back to the app they started from.
+ */
+export const verifyOAuthStateAllowExpired = (
+  token: string,
+): OAuthStatePayload | null => {
+  try {
+    const payload = jwt.verify(token, getSecret(), {
+      algorithms: ["HS256"],
+      ignoreExpiration: true,
+    });
+    if (typeof payload === "string" || payload.type !== "oauth_state") {
+      return null;
+    }
+    return payload as unknown as OAuthStatePayload;
+  } catch {
+    return null;
+  }
+};
+
+/**
  * UNSAFE: Decodes JWT payload without signature verification.
  * Never use for authentication or authorization decisions.
  */
