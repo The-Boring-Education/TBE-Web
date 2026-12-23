@@ -51,6 +51,7 @@ export { getPlatformOrigin, toPlatformUrl } from "./platformUrl";
 export * from "./prepYatra";
 export * from "./productCatalog";
 export * from "./productConfigs";
+export * from "./referral";
 export * from "./routes";
 export * from "./seo";
 export * from "./shiksha";

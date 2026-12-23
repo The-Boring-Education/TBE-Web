@@ -70,6 +70,7 @@ export interface UserModel {
   purpose?: PlatformUsageType[];
   contactNo?: string;
   isOnboarded?: boolean;
+  referralCode?: string;
   linkedInUrl?: string;
   githubUrl?: string;
   leetCodeUrl?: string;
