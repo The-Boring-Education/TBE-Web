@@ -59,7 +59,7 @@ Create `.env.local` in the app directory:
 NEXTAUTH_SECRET=your-secret-key
 
 # API Configuration
-NEXT_PUBLIC_API_URL=http://localhost:3004
+NEXT_PUBLIC_API_URL=http://localhost:3004/api/v1
 NEXT_PUBLIC_BASE_URL=http://localhost:3001
 
 # External Services

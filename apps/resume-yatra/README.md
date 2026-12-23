@@ -45,8 +45,8 @@ pnpm dev:resume-yatra
 
 ```bash
 # API Configuration
-NEXT_PUBLIC_API_URL=http://localhost:3004
-NEXT_PUBLIC_BASE_URL=http://localhost:3007
+NEXT_PUBLIC_API_URL=http://localhost:3004/api/v1
+NEXT_PUBLIC_BASE_URL=http://localhost:3006
 
 # AI Services (for content suggestions)
 OPENAI_API_KEY=your-openai-key

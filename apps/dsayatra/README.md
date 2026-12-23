@@ -44,8 +44,8 @@ pnpm dev:dsayatra
 
 ```bash
 # API Configuration
-NEXT_PUBLIC_API_URL=http://localhost:3004
-NEXT_PUBLIC_BASE_URL=http://localhost:3006
+NEXT_PUBLIC_API_URL=http://localhost:3004/api/v1
+NEXT_PUBLIC_BASE_URL=http://localhost:3005
 
 # Code Execution Service
 NEXT_PUBLIC_CODE_RUNNER_URL=your-code-execution-service

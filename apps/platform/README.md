@@ -71,7 +71,7 @@ YOUTUBE_API_KEY=your-youtube-key
 # App URLs (for cross-app navigation)
 NEXT_PUBLIC_PREP_YATRA_URL=http://localhost:3001
 NEXT_PUBLIC_QUIZ_URL=http://localhost:3002
-NEXT_PUBLIC_API_URL=http://localhost:3004
+NEXT_PUBLIC_API_URL=http://localhost:3004/api/v1
 
 # Analytics & Monitoring
 NEXT_PUBLIC_ANALYTICS_ID=your-ga-id

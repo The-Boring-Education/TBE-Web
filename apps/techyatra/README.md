@@ -42,8 +42,8 @@ pnpm dev:techyatra
 
 ```bash
 # API Configuration
-NEXT_PUBLIC_API_URL=http://localhost:3004
-NEXT_PUBLIC_BASE_URL=http://localhost:3005
+NEXT_PUBLIC_API_URL=http://localhost:3004/api/v1
+NEXT_PUBLIC_BASE_URL=http://localhost:3003
 
 # Cross-app Integration
 NEXT_PUBLIC_PLATFORM_URL=http://localhost:3000
