@@ -1,4 +1,9 @@
 import type {
+  AdminReferralEntry,
+  AdminReferralFlag,
+  AdminReferralsOverviewResponse,
+  AdminReferralStatusFilter,
+  AdminReferralUserInfo,
   MyReferralEntry,
   MyReferralsSummary,
   ReferralValidationFailureReason,
@@ -525,5 +530,330 @@ export const getMyReferralsForUserFromDB = async (
       error: errorMessage(error),
     });
     return { error: "Failed to load referrals" };
+  }
+};
+
+const MAX_ADMIN_REFERRAL_FLAGS = 20;
+const ONE_HOUR_MS = 60 * 60 * 1000;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const COMMON_EMAIL_DOMAINS = new Set([
+  "gmail.com",
+  "googlemail.com",
+  "yahoo.com",
+  "yahoo.in",
+  "outlook.com",
+  "hotmail.com",
+  "live.com",
+  "icloud.com",
+  "proton.me",
+  "protonmail.com",
+]);
+
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+interface PopulatedAdminUser {
+  _id?: unknown;
+  name?: string | null;
+  email?: string | null;
+}
+
+const toAdminUserInfo = (value: unknown): AdminReferralUserInfo => {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    !(value instanceof mongoose.Types.ObjectId)
+  ) {
+    const user = value as PopulatedAdminUser;
+    return {
+      id: user._id ? String(user._id) : "",
+      name: user.name ?? "",
+      email: user.email ?? "",
+    };
+  }
+  return {
+    id: value ? String(value) : "",
+    name: "",
+    email: "",
+  };
+};
+
+const extractEmailDomain = (email: string): string | null => {
+  const atIndex = email.lastIndexOf("@");
+  if (atIndex === -1) return null;
+  const domain = email
+    .slice(atIndex + 1)
+    .trim()
+    .toLowerCase();
+  return domain || null;
+};
+
+const maxEventsInWindow = (
+  timestampsMs: number[],
+  windowMs: number,
+): number => {
+  if (timestampsMs.length === 0) return 0;
+  const sorted = [...timestampsMs].sort((a, b) => a - b);
+  let left = 0;
+  let best = 0;
+  for (let right = 0; right < sorted.length; right += 1) {
+    while (sorted[right]! - sorted[left]! > windowMs) {
+      left += 1;
+    }
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+};
+
+interface OverviewReferralLeanDoc {
+  _id: unknown;
+  referralCode: string;
+  status: "JOINED" | "SUCCESSFUL";
+  rewardPoints?: number;
+  joinedAt: Date | string;
+  successfulAt?: Date | string;
+  referrerId: unknown;
+  refereeId: unknown;
+}
+
+const computeAdminReferralFlags = (
+  docs: OverviewReferralLeanDoc[],
+): AdminReferralFlag[] => {
+  interface ReferrerBucket {
+    referrer: AdminReferralUserInfo;
+    referralCode: string;
+    joinedCount: number;
+    successfulCount: number;
+    joinedTimestamps: number[];
+    domainTimestamps: Map<string, number[]>;
+  }
+
+  const byReferrer = new Map<string, ReferrerBucket>();
+
+  for (const doc of docs) {
+    const referrer = toAdminUserInfo(doc.referrerId);
+    const referee = toAdminUserInfo(doc.refereeId);
+    if (!referrer.id) continue;
+
+    let bucket = byReferrer.get(referrer.id);
+    if (!bucket) {
+      bucket = {
+        referrer,
+        referralCode: doc.referralCode,
+        joinedCount: 0,
+        successfulCount: 0,
+        joinedTimestamps: [],
+        domainTimestamps: new Map(),
+      };
+      byReferrer.set(referrer.id, bucket);
+    }
+
+    bucket.joinedCount += 1;
+    if (doc.status === "SUCCESSFUL") {
+      bucket.successfulCount += 1;
+    }
+
+    const joinedMs =
+      doc.joinedAt instanceof Date
+        ? doc.joinedAt.getTime()
+        : new Date(doc.joinedAt).getTime();
+    if (!Number.isNaN(joinedMs)) {
+      bucket.joinedTimestamps.push(joinedMs);
+      const domain = extractEmailDomain(referee.email);
+      if (domain && !COMMON_EMAIL_DOMAINS.has(domain)) {
+        const list = bucket.domainTimestamps.get(domain) ?? [];
+        list.push(joinedMs);
+        bucket.domainTimestamps.set(domain, list);
+      }
+    }
+  }
+
+  const flags: AdminReferralFlag[] = [];
+
+  for (const bucket of byReferrer.values()) {
+    const base = {
+      referrerId: bucket.referrer.id,
+      referrerName: bucket.referrer.name,
+      referrerEmail: bucket.referrer.email,
+      referralCode: bucket.referralCode,
+      joinedCount: bucket.joinedCount,
+      successfulCount: bucket.successfulCount,
+    };
+
+    if (bucket.joinedCount >= 5 && bucket.successfulCount === 0) {
+      flags.push({
+        ...base,
+        reason: "HIGH_UNCONVERTED_COUNT",
+        detail: `${bucket.joinedCount} joined referrals with 0 conversions`,
+      });
+    }
+
+    const rapidPeak = maxEventsInWindow(bucket.joinedTimestamps, ONE_HOUR_MS);
+    if (rapidPeak >= 5) {
+      flags.push({
+        ...base,
+        reason: "RAPID_JOIN_BURST",
+        detail: `${rapidPeak} referrals joined within 1 hour`,
+      });
+    }
+
+    for (const [domain, domainTimes] of bucket.domainTimestamps.entries()) {
+      const domainPeak = maxEventsInWindow(domainTimes, ONE_DAY_MS);
+      if (domainPeak >= 3) {
+        flags.push({
+          ...base,
+          reason: "BURST_SAME_DOMAIN",
+          detail: `${domainPeak} referees from @${domain} within 24 hours`,
+        });
+        break;
+      }
+    }
+
+    if (flags.length >= MAX_ADMIN_REFERRAL_FLAGS) break;
+  }
+
+  return flags.slice(0, MAX_ADMIN_REFERRAL_FLAGS);
+};
+
+/**
+ * Loads the read-only Admin Referral Overview: totals, anomaly flags (<= 20),
+ * and filtered, paginated Referral rows with referrer & referee identity.
+ */
+export const getAdminReferralsOverviewFromDB = async ({
+  page,
+  limit,
+  status = "ALL",
+  search,
+}: {
+  page: number;
+  limit: number;
+  status?: AdminReferralStatusFilter;
+  search?: string;
+}): Promise<ReferralQueryResult<AdminReferralsOverviewResponse>> => {
+  try {
+    const [enabledResult, allDocs] = await Promise.all([
+      isReferralSystemEnabledInDB(),
+      Referral.find({})
+        .select({
+          referralCode: 1,
+          status: 1,
+          rewardPoints: 1,
+          joinedAt: 1,
+          referrerId: 1,
+          refereeId: 1,
+        })
+        .populate("referrerId", "name email")
+        .populate("refereeId", "name email")
+        .lean(),
+    ]);
+
+    if (enabledResult.error !== undefined) {
+      return { error: enabledResult.error };
+    }
+
+    const overviewDocs = allDocs as unknown as OverviewReferralLeanDoc[];
+    const totalJoined = overviewDocs.length;
+    let totalSuccessful = 0;
+    let totalPointsAwarded = 0;
+    for (const doc of overviewDocs) {
+      if (doc.status === "SUCCESSFUL") totalSuccessful += 1;
+      totalPointsAwarded += doc.rewardPoints ?? 0;
+    }
+    const conversionRate =
+      totalJoined > 0
+        ? Math.round((totalSuccessful / totalJoined) * 1000) / 10
+        : 0;
+
+    const flags = computeAdminReferralFlags(overviewDocs);
+
+    const filter: Record<string, unknown> = {};
+    if (status === "JOINED" || status === "SUCCESSFUL") {
+      filter.status = { $eq: status };
+    }
+
+    const trimmedSearch = typeof search === "string" ? search.trim() : "";
+    if (trimmedSearch) {
+      const escaped = escapeRegex(trimmedSearch);
+      const matchingUsers = await User.find({
+        $or: [
+          { email: { $regex: escaped, $options: "i" } },
+          { name: { $regex: escaped, $options: "i" } },
+        ],
+      })
+        .select("_id")
+        .limit(500)
+        .lean();
+      const matchingUserIds = matchingUsers.map((u) => u._id);
+
+      filter.$or = [
+        { referralCode: { $regex: escaped, $options: "i" } },
+        { referrerId: { $in: matchingUserIds } },
+        { refereeId: { $in: matchingUserIds } },
+      ];
+    }
+
+    const [pagedDocs, filteredTotal] = await Promise.all([
+      Referral.find(filter)
+        .sort({ joinedAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .populate("referrerId", "name email")
+        .populate("refereeId", "name email")
+        .lean(),
+      Referral.countDocuments(filter),
+    ]);
+
+    const referrals: AdminReferralEntry[] = (
+      pagedDocs as unknown as OverviewReferralLeanDoc[]
+    ).map((doc) => {
+      const joinedAt =
+        doc.joinedAt instanceof Date
+          ? doc.joinedAt.toISOString()
+          : new Date(doc.joinedAt).toISOString();
+      const successfulAt = doc.successfulAt
+        ? doc.successfulAt instanceof Date
+          ? doc.successfulAt.toISOString()
+          : new Date(doc.successfulAt).toISOString()
+        : undefined;
+
+      return {
+        id: String(doc._id),
+        referralCode: doc.referralCode,
+        status: doc.status,
+        rewardPoints: doc.rewardPoints ?? 0,
+        joinedAt,
+        ...(successfulAt ? { successfulAt } : {}),
+        referrer: toAdminUserInfo(doc.referrerId),
+        referee: toAdminUserInfo(doc.refereeId),
+      };
+    });
+
+    return {
+      data: {
+        enabled: Boolean(enabledResult.data),
+        totals: {
+          totalJoined,
+          totalSuccessful,
+          conversionRate,
+          totalPointsAwarded,
+        },
+        flags,
+        referrals,
+        pagination: {
+          page,
+          limit,
+          total: filteredTotal,
+          totalPages: Math.max(1, Math.ceil(filteredTotal / limit)),
+        },
+      },
+    };
+  } catch (error) {
+    logger.error("DB: getAdminReferralsOverviewFromDB failed", {
+      page,
+      limit,
+      status,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to load admin referrals overview" };
   }
 };
