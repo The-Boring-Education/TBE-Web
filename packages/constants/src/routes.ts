@@ -246,6 +246,7 @@ const routes = {
     leaderboardPublic: "/leaderboard/public",
     leaderboardChampions: "/leaderboard/champions",
     leaderboardPreferences: "/user/leaderboard-preferences",
+    emailPreferences: "/user/email-preferences",
     adminLeaderboard: "/admin/leaderboard",
     adminLeaderboardExclusion: "/admin/leaderboard/exclusion",
     closeLeaderboardPeriod: "/leaderboard/close-period",
