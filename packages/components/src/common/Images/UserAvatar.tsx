@@ -2,6 +2,7 @@ import { Popover, Transition } from "@headlessui/react";
 import { useAuth } from "@tbe/auth";
 import { Image, Link } from "@tbe/components";
 import { routes, toPlatformUrl } from "@tbe/constants";
+import { Gift } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import {
   LuChevronDown,
@@ -10,6 +11,8 @@ import {
   LuLogOut,
   LuUser,
 } from "react-icons/lu";
+
+import { useSiteSearch } from "../../siteSearch";
 
 export interface UserAvatarProps {
   dashboardRoute?: string;
@@ -25,6 +28,7 @@ const UserAvatar = ({
   variant,
 }: UserAvatarProps = {}) => {
   const { user, isAuthenticated, isLoading, signOut } = useAuth();
+  const isReferralEnabled = useSiteSearch()?.referralSystemEnabled ?? false;
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -238,6 +242,60 @@ const UserAvatar = ({
                       }`}
                     />
                   </Link>
+
+                  {isPlatform && isReferralEnabled && (
+                    <>
+                      <div
+                        className={`h-px w-full my-0.5 ${
+                          isDark ? "bg-neutral-800/70" : "bg-slate-100"
+                        }`}
+                      />
+                      <Link
+                        href={routes.referrals}
+                        onClick={() => close()}
+                        className={`group flex items-center justify-between w-full px-2.5 py-2 rounded-lg transition ${
+                          isDark
+                            ? "hover:bg-neutral-900 text-white"
+                            : "hover:bg-slate-50 text-slate-900"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Gift
+                            className={`w-4 h-4 shrink-0 transition-colors ${
+                              isDark
+                                ? "text-amber-400 group-hover:text-amber-300"
+                                : "text-[#FF5757] group-hover:text-[#e04343]"
+                            }`}
+                          />
+                          <div className="flex flex-col text-left min-w-0">
+                            <span
+                              className={`text-xs font-semibold tracking-tight ${
+                                isDark
+                                  ? "text-neutral-200 group-hover:text-white"
+                                  : "text-slate-800 group-hover:text-slate-900"
+                              }`}
+                            >
+                              Referrals
+                            </span>
+                            <span
+                              className={`text-[10px] font-normal leading-tight truncate ${
+                                isDark ? "text-neutral-500" : "text-slate-400"
+                              }`}
+                            >
+                              Refer &amp; earn points
+                            </span>
+                          </div>
+                        </div>
+                        <LuChevronRight
+                          className={`w-3 h-3 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+                            isDark
+                              ? "text-neutral-600 group-hover:text-neutral-400"
+                              : "text-slate-300 group-hover:text-slate-500"
+                          }`}
+                        />
+                      </Link>
+                    </>
+                  )}
 
                   {/* Divider */}
                   <div

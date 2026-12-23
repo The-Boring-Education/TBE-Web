@@ -6,6 +6,7 @@ import type { AccessTokenPayload } from "@/lib/auth/jwt";
 import { apiStatusCodes } from "@/lib/constants";
 import {
   ensureUserReferralCode,
+  getMyReferralsForUserFromDB,
   getUserReferralCodeFromDB,
   isReferralSystemEnabledInDB,
 } from "@/lib/database";
@@ -34,9 +35,9 @@ const respondWithError = (res: NextApiResponse, error: string) => {
 /**
  * GET /api/v1/referrals/me
  *
- * The signed-in learner's Referral Code and invite link. A code is only created
- * while the referralSystem Site Setting is on. Counts and the referee list stay
- * empty until the Referral collection lands (S2/S3).
+ * The signed-in learner's Referral Code, invite link, summary counters, and
+ * privacy-masked referee list. A code is only created while the referralSystem
+ * Site Setting is on.
  */
 const handleGetMyReferrals = async (
   req: NextApiRequest,
@@ -55,18 +56,24 @@ const handleGetMyReferrals = async (
   const enabled = await isReferralSystemEnabledInDB();
   if (enabled.error !== undefined) return respondWithError(res, enabled.error);
 
-  const code = enabled.data
-    ? await ensureUserReferralCode(userId)
-    : await getUserReferralCodeFromDB(userId);
+  const [code, details] = await Promise.all([
+    enabled.data
+      ? ensureUserReferralCode(userId)
+      : getUserReferralCodeFromDB(userId),
+    getMyReferralsForUserFromDB(userId),
+  ]);
   if (code.error !== undefined) return respondWithError(res, code.error);
+  if (details.error !== undefined || !details.data) {
+    return respondWithError(res, details.error ?? "Failed to load referrals");
+  }
 
   const referralCode = code.data ?? null;
   const data: MyReferralsResponse = {
     enabled: Boolean(enabled.data),
     referralCode,
     shareUrl: referralCode ? buildReferralShareUrl(referralCode) : null,
-    summary: { totalJoined: 0, totalSuccessful: 0, pointsEarned: 0 },
-    referrals: [],
+    summary: details.data.summary,
+    referrals: details.data.referrals,
   };
 
   return res

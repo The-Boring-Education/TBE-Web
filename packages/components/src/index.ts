@@ -125,8 +125,8 @@ export { default as UserAvatar } from "./common/Images/UserAvatar";
 export { default as ChapterLink } from "./common/Learning/ChapterLink";
 export {
   CourseOffer,
-  useCurrentOffer,
   default as CoursePriceTag,
+  useCurrentOffer,
 } from "./common/Learning/CoursePriceTag";
 export { default as LearningChapterList } from "./common/Learning/LearningChapterList";
 export { default as LearningQuestionList } from "./common/Learning/LearningQuestionList";
@@ -389,6 +389,8 @@ export { default as PageHeader } from "./layout/PageHeader";
 export { default as QuestionDetails } from "./layout/QuestionDetails";
 export { default as QuestionSidebar } from "./layout/QuestionSidebar";
 export * from "./profile";
+export type { ReferralsHubProps } from "./referrals/ReferralsHub";
+export { default as ReferralsHub } from "./referrals/ReferralsHub";
 export { StepContent, StepContentUnavailable } from "./stepContent";
 export * from "./techyatra";
 export * from "./ui";

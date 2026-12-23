@@ -8,7 +8,12 @@ import { envConfig, routes } from '@tbe/constants';
 import { GamificationProvider } from '@tbe/gamification';
 import { useTracking, useUser } from '@tbe/hooks';
 import { TBEQueryProvider } from '@tbe/query';
-import { getRedirectUrl } from '@tbe/utils';
+import {
+  getRedirectUrl,
+  getStoredReferralCode,
+  normalizeReferralCode,
+  saveReferralAttribution,
+} from '@tbe/utils';
 import type { AppProps } from 'next/app';
 import { useRouter } from 'next/router';
 import { Fragment, useEffect, useState } from 'react';
@@ -44,6 +49,17 @@ const AppContent = ({
   useEffect(() => {
     setIsClient(true);
   }, []);
+
+  // Capture ?ref=<code> attribution for 30 days across OAuth & onboarding
+  useEffect(() => {
+    if (!isClient || !router.isReady) return;
+    const rawRef = Array.isArray(router.query.ref)
+      ? router.query.ref[0]
+      : router.query.ref;
+    if (normalizeReferralCode(rawRef)) {
+      saveReferralAttribution(rawRef);
+    }
+  }, [isClient, router.isReady, router.query.ref]);
 
   useTracking('platform');
 
@@ -207,6 +223,10 @@ const AppContent = ({
             if (accessToken) {
               params.append('token', accessToken);
             }
+          }
+          const storedRef = getStoredReferralCode();
+          if (storedRef) {
+            params.append('ref', storedRef);
           }
           window.location.href = `${onboardingBaseUrl}/?${params.toString()}`;
           return;

@@ -2,6 +2,10 @@ import { isValidOnboardingProduct } from "@tbe/config";
 import { getSafeOnboardingRedirect } from "@tbe/hooks/safeOnboardingRedirect";
 import useOnboarding from "@tbe/hooks/useOnboarding";
 import { isUserGloballyOnboarded } from "@tbe/utils/onboarding";
+import {
+  getStoredReferralCode,
+  normalizeReferralCode,
+} from "@tbe/utils/referral";
 import React from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -98,6 +102,10 @@ const Onboarding: React.FC = () => {
   const from = searchParams.get("from") || "";
   const redirect = getSafeOnboardingRedirect(searchParams.get("redirect"));
   const token = searchParams.get("token") || "";
+  const initialReferralCode =
+    normalizeReferralCode(searchParams.get("ref")) ||
+    getStoredReferralCode() ||
+    "";
 
   const {
     user,
@@ -115,12 +123,14 @@ const Onboarding: React.FC = () => {
     isFieldValid,
     setUsernameAvailability,
     setUsernameChecking,
+    setReferralValidation,
   } = useOnboarding({
     userId,
     productId,
     redirect,
     token,
     from,
+    initialReferralCode,
     apiBaseUrl,
   });
 
@@ -194,6 +204,9 @@ const Onboarding: React.FC = () => {
         onUsernameAvailabilityChange={(available, checking) => {
           setUsernameAvailability(available);
           setUsernameChecking(checking);
+        }}
+        onReferralValidationChange={(valid, checking) => {
+          setReferralValidation(valid, checking);
         }}
       />
     </OnboardingLayout>

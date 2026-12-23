@@ -50,6 +50,10 @@ export { default as usePatternQuiz } from "./usePatternQuiz";
 export { usePyGamification } from "./usePyGamification";
 export { default as useQuestionStarred } from "./useQuestionStarred";
 export { default as useQuizData } from "./useQuizData";
+export {
+  useReferralValidation,
+  type UseReferralValidationResult,
+} from "./useReferralValidation";
 export { default as useResumeEvaluation } from "./useResumeEvaluation";
 export { default as useScrollDirection } from "./useScrollDirection";
 export { default as useScrollPosition } from "./useScrollPosition";
