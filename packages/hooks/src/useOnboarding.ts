@@ -13,6 +13,8 @@ import {
 } from "@tbe/utils/referral";
 import { useEffect, useState } from "react";
 
+import { getSafeOnboardingRedirect } from "./safeOnboardingRedirect";
+
 export default function useOnboarding({
   userId,
   productId,
@@ -169,7 +171,7 @@ export default function useOnboarding({
         setSubmitting(false);
 
         if (redirect) {
-          window.location.href = redirect;
+          window.location.href = getSafeOnboardingRedirect(redirect);
         }
       } else {
         setSubmitting(false);

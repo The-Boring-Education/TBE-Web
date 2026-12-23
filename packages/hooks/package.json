@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./useOnboarding": "./src/useOnboarding.ts",
     "./useProductOnboardingGate": "./src/useProductOnboardingGate.ts",
+    "./safeOnboardingRedirect": "./src/safeOnboardingRedirect.ts",
     "./useReferralValidation": "./src/useReferralValidation.ts",
     "./useSiteSettings": "./src/useSiteSettings.ts"
   },
