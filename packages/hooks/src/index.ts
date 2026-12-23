@@ -16,6 +16,7 @@ export { default as useFeedback } from "./useFeedback";
 export { default as useGamification } from "./useGamification";
 // useGamifiedAction → @tbe/gamification
 // GamificationProvider → @tbe/gamification
+export { getSafeOnboardingRedirect } from "./safeOnboardingRedirect";
 export * from "./use-mobile";
 export * from "./use-toast";
 export { default as useChallenges } from "./useChallenges";

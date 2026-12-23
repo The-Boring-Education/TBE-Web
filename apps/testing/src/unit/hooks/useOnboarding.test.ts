@@ -340,6 +340,53 @@ describe("useOnboarding", () => {
     );
   });
 
+  it("handleFinish sends an untrusted redirect to / instead", async () => {
+    const originalLocation = window.location;
+    const fakeLocation = { href: "" };
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: fakeLocation,
+    });
+    mockSendRequest.mockResolvedValueOnce({ success: true, data: mockUser });
+    mockSendRequest.mockResolvedValueOnce({ success: true });
+
+    try {
+      const { result } = renderHookWithQuery(() =>
+        useOnboarding({
+          userId: "user-1",
+          productId: "test-product",
+          redirect: "https://evil.example/phish",
+        }),
+      );
+
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
+
+      await act(async () => {
+        result.current.setForm({
+          username: "testuser",
+          role: "student",
+          skills: ["js"],
+          bio: "",
+        });
+      });
+
+      await act(async () => {
+        result.current.handleFinish();
+      });
+
+      await waitFor(() => expect(fakeLocation.href).toBe("/"), {
+        timeout: 5000,
+      });
+    } finally {
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
+  });
+
   it("handleFinish sets error on API failure", async () => {
     mockSendRequest.mockResolvedValueOnce({ success: true, data: mockUser });
     mockSendRequest.mockRejectedValueOnce(new Error("Server error"));
