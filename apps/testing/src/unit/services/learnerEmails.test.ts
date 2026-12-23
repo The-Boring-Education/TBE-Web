@@ -198,7 +198,7 @@ describe("Daily Nudge template", () => {
     );
     expect(html).toContain("Continue: Arrays &lt;script&gt;x&lt;/script&gt;");
     expect(html).toContain("4 of the last 7 days");
-    expect(html).toContain("7 of 12 chapters");
+    expect(html).toContain("7 of 12 steps");
   });
 
   it("counts questions for sheets and ends with the footer", () => {
