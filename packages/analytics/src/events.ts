@@ -95,6 +95,9 @@ export const ANALYTICS_EVENTS = {
   ADD_PAYMENT_INFO: "add_payment_info",
   CHECKOUT_PAYMENT_FAILED: "checkout_payment_failed",
   PURCHASE: "purchase",
+
+  // Referrals
+  REFERRAL_CODE_APPLY: "referral_code_apply",
 } as const;
 
 export type AnalyticsEventKey = keyof typeof ANALYTICS_EVENTS;
@@ -280,6 +283,8 @@ export interface AnalyticsEventParamsMap {
     error_message?: string;
   };
   purchase: EcommerceParams & { transaction_id: string };
+
+  referral_code_apply: { via: "link" | "manual" };
 }
 
 export type AnalyticsEventParams<E extends AnalyticsEventName> =

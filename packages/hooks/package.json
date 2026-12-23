@@ -9,7 +9,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./useOnboarding": "./src/useOnboarding.ts",
-    "./useProductOnboardingGate": "./src/useProductOnboardingGate.ts"
+    "./useProductOnboardingGate": "./src/useProductOnboardingGate.ts",
+    "./useReferralValidation": "./src/useReferralValidation.ts",
+    "./useSiteSettings": "./src/useSiteSettings.ts"
   },
   "scripts": {
     "lint": "eslint ."
