@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import type {
-  LandingPageProps,
   ExtendedCourseChapterModel,
+  LandingPageProps,
 } from "@tbe/interface";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
@@ -141,7 +141,7 @@ describe("Shiksha finish and resume", () => {
     };
     render(<CoursePage {...props} />);
     expect(screen.getByText(/2\/2 completed/)).toBeInTheDocument();
-    expect(screen.getByText("Projects Built 1 of 2")).toBeInTheDocument();
+    expect(screen.getByText("Projects built: 1 of 2")).toBeInTheDocument();
     expect(screen.getByText("Your certificate")).toHaveAttribute(
       "href",
       "/shiksha/web/learn?finish=1",
@@ -161,7 +161,7 @@ describe("Shiksha finish and resume", () => {
       "href",
       "/certificate/cert-1",
     );
-    expect(screen.getByText("Projects Built 1 of 2")).toBeInTheDocument();
+    expect(screen.getByText("Projects built: 1 of 2")).toBeInTheDocument();
     expect(screen.getByText("GitHub repo")).toHaveAttribute(
       "href",
       submission.repoUrl,

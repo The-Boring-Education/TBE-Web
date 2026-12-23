@@ -373,8 +373,8 @@ export function LandingHero({
       style={{ background: "var(--course-wash)" }}
     >
       <div className="min-w-0 space-y-5">
-        <p className="text-sm font-bold uppercase tracking-widest text-[color:var(--course-accent)]">
-          Shiksha · Course
+        <p className="text-sm font-semibold text-[color:var(--course-accent)]">
+          Shiksha course
         </p>
         <h1 className="text-3xl font-bold leading-tight sm:text-5xl">
           {title}

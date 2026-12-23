@@ -206,7 +206,7 @@ describe("Course completion", () => {
     render(<CourseLearnRoute {...(props as unknown as CoursePageProps)} />);
     fireEvent.click(screen.getByText("Mark As Completed"));
     expect(
-      await screen.findByText("Projects Built 0 of 1"),
+      await screen.findByText("Projects built: 0 of 1"),
     ).toBeInTheDocument();
     expect(await screen.findByText("View certificate")).toHaveAttribute(
       "href",
@@ -272,7 +272,7 @@ describe("Course completion", () => {
     });
     fireEvent.click(screen.getByText("Submit project"));
     expect(
-      await screen.findByText("Projects Built 1 of 1"),
+      await screen.findByText("Projects built: 1 of 1"),
     ).toBeInTheDocument();
     expect(await screen.findByText("View certificate")).toHaveAttribute(
       "href",
