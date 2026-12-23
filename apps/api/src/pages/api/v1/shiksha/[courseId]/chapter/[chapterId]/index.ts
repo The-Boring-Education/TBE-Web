@@ -8,6 +8,12 @@ import {
 } from "@/lib/database";
 import type { UpdateChapterInCourseRequestProps } from "@/lib/interfaces";
 import { sendAPIResponse } from "@/lib/utils";
+import {
+  describeStepContentError,
+  projectFieldsError,
+  stepContentError,
+  stepDurationError,
+} from "@/lib/validation/shiksha";
 import { withApiHandler } from "@/middleware/requestLogger";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
@@ -41,8 +47,19 @@ const handleUpdateChapter = async (
 ) => {
   const updatedData = req.body as UpdateChapterInCourseRequestProps;
 
+  const durationError = stepDurationError(updatedData?.durationMinutes);
+  if (durationError) {
+    return res
+      .status(apiStatusCodes.BAD_REQUEST)
+      .json(sendAPIResponse({ status: false, message: durationError }));
+  }
+
   try {
-    const { error: courseNotFoundError } = await getACourseFromDBById(courseId);
+    // Admin-only route: steps of DRAFT and ARCHIVED courses must be editable too.
+    const { data: course, error: courseNotFoundError } =
+      await getACourseFromDBById(courseId, undefined, {
+        includeAllStatuses: true,
+      });
 
     if (courseNotFoundError) {
       return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(
@@ -52,6 +69,54 @@ const handleUpdateChapter = async (
           error: courseNotFoundError,
         }),
       );
+    }
+
+    const stored = course?.chapters?.find(
+      (step: { _id: unknown; key: string }) =>
+        String(step._id) === chapterId || step.key === chapterId,
+    );
+    if (
+      updatedData.type !== undefined &&
+      updatedData.type !== (stored?.type ?? "CHAPTER")
+    ) {
+      updatedData.isOptional ??= updatedData.type === "MINI_PROJECT";
+    }
+    const projectError = projectFieldsError(
+      updatedData.type === "CHAPTER"
+        ? updatedData
+        : {
+            type: stored?.type,
+            requirements: stored?.requirements,
+            content: stored?.content,
+            starterRepoUrl: stored?.starterRepoUrl,
+            solutionUrl: stored?.solutionUrl,
+            ...updatedData,
+          },
+    );
+    if (projectError) {
+      return res
+        .status(apiStatusCodes.BAD_REQUEST)
+        .json(sendAPIResponse({ status: false, message: projectError }));
+    }
+    // Check the step as it will be after the write: a format-only or
+    // content-only change still has to compile.
+    if (
+      updatedData?.content !== undefined ||
+      updatedData?.contentFormat !== undefined
+    ) {
+      const contentError = stepContentError(
+        updatedData.content ?? stored?.content,
+        updatedData.contentFormat ?? stored?.contentFormat ?? "MARKDOWN",
+      );
+      if (contentError) {
+        return res.status(apiStatusCodes.BAD_REQUEST).json(
+          sendAPIResponse({
+            status: false,
+            message: describeStepContentError(contentError),
+            error: contentError,
+          }),
+        );
+      }
     }
 
     const { data, error } = await updateCourseChapterInDB(
@@ -89,7 +154,11 @@ const handleDeleteChapter = async (
   chapterId: string,
 ) => {
   try {
-    const { error: courseNotFoundError } = await getACourseFromDBById(courseId);
+    const { error: courseNotFoundError } = await getACourseFromDBById(
+      courseId,
+      undefined,
+      { includeAllStatuses: true },
+    );
 
     if (courseNotFoundError) {
       return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(

@@ -1,0 +1,28 @@
+name: Validate Shiksha course bundles
+on:
+  pull_request:
+    paths:
+      - "content/shiksha/**"
+      - "packages/utils/src/courseBundle.ts"
+      - "packages/utils/src/stepContent.ts"
+      - "packages/constants/src/**"
+      - "packages/types/src/courseBundle.ts"
+      - "apps/api/scripts/validate-course-bundles.ts"
+      - ".github/workflows/validate-course-bundles.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - run: pnpm validate:course-bundles

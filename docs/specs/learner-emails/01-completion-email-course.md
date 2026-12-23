@@ -8,7 +8,7 @@
 
 ## What to build
 
-The thinnest end-to-end Learner Email. When a learner ticks the last chapter of a course, the chapter-toggle request sends them a Completion Email before it responds. It only sends when the **Completion Emails** Site Setting is on, the learner hasn't turned that Email Preference off, and the recipient guard allows their address. The email congratulates the learner and links to their certificate and to more courses. Its footer says why they're getting it and has one-click unsubscribe links that need no login.
+The thinnest end-to-end Learner Email. When a learner finishes the last required **Course Step** of a course, by ticking a Chapter or submitting a required Mini Project, that request sends them a Completion Email before it responds. It only sends when the **Completion Emails** Site Setting is on, the learner hasn't turned that Email Preference off, and the recipient guard allows their address. The email congratulates the learner and links to their certificate and to more courses. Its footer says why they're getting it and has one-click unsubscribe links that need no login.
 
 This slice lays the foundation every later slice reuses:
 
@@ -25,11 +25,15 @@ This slice lays the foundation every later slice reuses:
 
 ### How course completion is detected
 
-The chapter-toggle route (`PATCH /api/v1/user/shiksha/course`) already recomputes whether the learner's course is complete after each toggle. Enrollment seeds every chapter, so that flag is reliable. After the chapter update and the points award succeed, the route sends a Completion Email only when the request **marked the chapter complete** and the learner's course **is now complete**. It awaits the send, and its response is unchanged.
+A learner finishes a Course Step in one of two ways: ticking a Chapter (`PATCH /api/v1/user/shiksha/course`) or submitting a Mini Project (`PUT /api/v1/user/shiksha/course/submission`). Both go through the same course-progress service (`lib/services/shiksha/courseProgress.ts`), which saves the step with `updateUserCourseChapterInDB`. That query recomputes the learner's course completion from the course's current steps. A course is complete when every **required** Course Step is done. Chapters are required unless an admin marks them optional, and Mini Projects are optional unless an admin marks them required.
+
+Hook the Completion Email into that shared service so both routes get it. After the step is saved and any points are awarded, send a Completion Email only when the request **finished a step** (ticked a Chapter complete, or saved a Mini Project submission) **and moved the course from not complete to complete**. The query already has the course's completion before and after the save, so this needs no extra reads. Await the send. Neither route's response changes.
+
+A learner without **Full Access** to a Paid Course can't finish it, because its Locked Steps are required and can't be completed.
 
 The notifier loads the course's name and slug for the context, `{ item: { type: "COURSE", id, name, slug } }`. If the course can't be found, it logs and sends nothing.
 
-Detection deliberately works the same way as the gamification bonus: it looks at the state after the toggle, and the once-ever delivery key makes repeats harmless. There is no backfill.
+Requiring the not-complete-to-complete change means that editing a submission, or submitting an optional Mini Project, on an already-finished course never sends an email, even for courses finished before launch. Un-ticking and re-ticking a step does move the course back through complete, so the once-ever delivery key is what keeps that harmless. There is no backfill.
 
 ### Tests to write
 
@@ -57,22 +61,32 @@ Unit tests:
 9. Signed links: a round trip for each unsubscribe scope. Tampering with the userId, scope or signature fails, a token for one scope fails for another, and a missing secret fails.
 10. Course template: `<script>` in the learner or course name is escaped. The email has the certificate link (`/shiksha/<slug>/learn`), the explore-courses link, and all three footer links.
 
+Integration, through the course-progress service (real course and enrollment in in-memory MongoDB, email client faked):
+
+11. Finishing a course sends one email when the last required step is:
+    - a Chapter tick;
+    - a required Mini Project submission.
+12. An optional step left unfinished doesn't hold the email back. Ticking the last required Chapter sends it.
+13. On an already-complete course, nothing is sent and the email client isn't called when the learner:
+    - submits an optional Mini Project;
+    - edits a Mini Project submission.
+
 ## Acceptance criteria
 
 - [ ] The **Completion Emails** Site Setting exists, defaults to off, appears with its label and description on the Admin Site Settings page, and can be changed through the existing admin write path.
-- [ ] With the switch on and the learner allowed, ticking the last chapter of a course sends exactly one Completion Email. It names the learner and the course, and has a "Get your certificate" link to that course's learn page and a link to explore more courses.
-- [ ] Un-ticking and re-ticking that chapter, double clicks and concurrent requests never send a second Completion Email for that course. Finishing a different course sends one for that course.
-- [ ] Ticking a chapter that doesn't finish the course sends nothing and adds no database reads to the request.
+- [ ] With the switch on and the learner allowed, finishing the last required Course Step of a course sends exactly one Completion Email, whether that step is a Chapter tick or a required Mini Project submission. Optional steps don't count. The email names the learner and the course, and has a "Get your certificate" link to that course's learn page and a link to explore more courses.
+- [ ] Un-ticking and re-ticking that step, double clicks and concurrent requests never send a second Completion Email for that course. Finishing a different course sends one for that course.
+- [ ] Finishing a step that doesn't finish the course sends nothing and adds no database reads to the request. The same applies to submitting an optional Mini Project or editing a submission on an already-complete course.
 - [ ] If the switch is off, the preference is off, or the guard doesn't allow the address, nothing is sent and no ledger row is written. Switching on later never backfills.
 - [ ] `LEARNER_EMAIL_RECIPIENTS` behaves as in [§6](./00-contracts.md#6-recipient-guard), and the variable is documented with the API's other env vars.
-- [ ] If the email service rejects, errors or times out, the chapter toggle still succeeds with its normal response. The ledger records `FAILED` with the matching reason.
+- [ ] If the email service rejects, errors or times out, the chapter toggle or submission still succeeds with its normal response. The ledger records `FAILED` with the matching reason.
 - [ ] "Unsubscribe from Completion Emails" turns that preference off without a login. The confirmation page names it and links to the profile.
 - [ ] "Unsubscribe from all" also turns off Daily Nudges, Community Invites and leaderboard emails.
 - [ ] Tampered or wrong-scope tokens change nothing and get the 400 "Link not valid" page. Unsubscribe works on GET and POST, and other methods get 405.
 - [ ] Learner and course names are HTML-escaped in the email.
 - [ ] The admin preview returns `{ to, subject, html }` for any learner and course without claiming or sending. Without admin auth it returns 401/403.
 - [ ] Unsubscribe links in existing leaderboard emails still work.
-- [ ] Tests 1–10 above pass in the existing unit and integration suites.
+- [ ] Tests 1–13 above pass in the existing unit and integration suites.
 
 ## Blocked by
 

@@ -4,6 +4,7 @@ import { apiStatusCodes } from "@/lib/constants";
 import { getPaymentByOrderIdFromDB } from "@/lib/database";
 import type { PaymentModel } from "@/lib/interfaces";
 import { refreshOrder } from "@/lib/services/payment";
+import { selectPaymentGateway } from "@/lib/services/payment/selectGateway";
 import { sendAPIResponse } from "@/lib/utils";
 import { firstQueryValue } from "@/lib/validation/queryParams";
 import { withApiHandler } from "@/middleware/requestLogger";
@@ -14,6 +15,7 @@ import { getAuthenticatedUserId } from "@/middleware/userAuth";
  * the buyer to. Only the buyer can read their order.
  */
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
+  selectPaymentGateway();
   if (req.method !== "GET") {
     return res.status(apiStatusCodes.METHOD_NOT_ALLOWED).json(
       sendAPIResponse({
@@ -54,6 +56,8 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         paymentStatus: current.status,
         productType: current.productType,
         productId: current.productId,
+        ...(current.productType === "SHIKSHA" &&
+          current.couponCode && { couponCode: current.couponCode }),
         amount: current.amount,
       },
     }),

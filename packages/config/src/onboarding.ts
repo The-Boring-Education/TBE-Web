@@ -189,6 +189,9 @@ export const unifiedTransformPayload = (form: any, userId: string, from?: string
     githubUrl: form.githubUrl || '',
     leetCodeUrl: form.leetCodeUrl || '',
     isOnboarded: true,
+    ...(typeof form.referralCode === 'string' && form.referralCode.trim()
+      ? { referralCode: form.referralCode.trim() }
+      : {}),
     ...(from ? { from } : {}),
 
     // Prep Yatra placement & interview prep details

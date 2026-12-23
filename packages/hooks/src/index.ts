@@ -16,6 +16,7 @@ export { default as useFeedback } from "./useFeedback";
 export { default as useGamification } from "./useGamification";
 // useGamifiedAction → @tbe/gamification
 // GamificationProvider → @tbe/gamification
+export { getSafeOnboardingRedirect } from "./safeOnboardingRedirect";
 export * from "./use-mobile";
 export * from "./use-toast";
 export { default as useChallenges } from "./useChallenges";
@@ -51,6 +52,10 @@ export { default as usePatternQuiz } from "./usePatternQuiz";
 export { usePyGamification } from "./usePyGamification";
 export { default as useQuestionStarred } from "./useQuestionStarred";
 export { default as useQuizData } from "./useQuizData";
+export {
+  useReferralValidation,
+  type UseReferralValidationResult,
+} from "./useReferralValidation";
 export { default as useResumeEvaluation } from "./useResumeEvaluation";
 export { default as useScrollDirection } from "./useScrollDirection";
 export { default as useScrollPosition } from "./useScrollPosition";

@@ -1,86 +1,77 @@
+import { couponDiscountFields } from "@tbe/constants";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 import { apiStatusCodes } from "@/lib/constants";
-import { validateCouponForProductFromDB } from "@/lib/database";
-import type { APIResponseType } from "@/lib/interfaces";
-import { logger } from "@/lib/utils/logger";
+import { isValidProductType } from "@/lib/constants/products";
+import { resolveAuthoritativeOrderAmount } from "@/lib/services/payment/resolveOrderAmount";
+import { sendAPIResponse } from "@/lib/utils/functions";
 import { rateLimit } from "@/lib/utils/rateLimit";
+import { captureAPIError } from "@/lib/utils/sentry";
 import { withApiHandler } from "@/middleware/requestLogger";
 
-interface ValidateCouponRequest {
-  code: string;
-  productId: string;
-  productType: string;
-  userId?: string;
-}
-
-const validateCoupon = async (
+const handlePostValidate = async (
   req: NextApiRequest,
-  res: NextApiResponse<APIResponseType>,
+  res: NextApiResponse,
 ) => {
-  if (req.method !== "POST") {
-    return res.status(apiStatusCodes.METHOD_NOT_ALLOWED).json({
-      status: false,
-      message: "Method not allowed",
-      data: null,
-    });
-  }
-
-  // Rate limit: 10 requests per minute per IP
-  const allowed = rateLimit(req, res, { maxRequests: 10, windowMs: 60_000 });
-  if (!allowed) return;
-
-  try {
-    const { code, productId, productType, userId }: ValidateCouponRequest =
-      req.body;
-
-    if (!code || !productId || !productType) {
-      return res.status(apiStatusCodes.BAD_REQUEST).json({
-        status: false,
-        message: "Code, productId, and productType are required",
-        data: null,
-      });
-    }
-
-    // Validate coupon using database query
-    const { data: coupon, error } = await validateCouponForProductFromDB(
-      code,
-      productId,
-      productType,
-      userId,
+  if (!rateLimit(req, res, { maxRequests: 10, windowMs: 60_000 })) return;
+  const { code, productId, productType, userId } = req.body ?? {};
+  const fail = (message: string) => {
+    captureAPIError(
+      new Error(message),
+      "/coupon/validate",
+      "POST",
+      apiStatusCodes.BAD_REQUEST,
     );
-
-    if (error || !coupon) {
-      return res.status(apiStatusCodes.BAD_REQUEST).json({
-        status: false,
-        message: error || "Invalid coupon code",
-        data: null,
-      });
-    }
-
-    // Return only safe, non-sensitive fields
-    return res.status(apiStatusCodes.OKAY).json({
+    return res
+      .status(apiStatusCodes.BAD_REQUEST)
+      .json(sendAPIResponse({ status: false, message }));
+  };
+  if (typeof code !== "string" || !code.trim() || !productId || !productType) {
+    return fail("Code, productId, and productType are required");
+  }
+  if (!isValidProductType(productType)) return fail("Invalid product type");
+  const result = await resolveAuthoritativeOrderAmount({
+    productType,
+    productId,
+    userId,
+    couponCode: code.trim(),
+  });
+  if (!result.ok) return fail(result.error);
+  const quote = result.data;
+  return res.status(apiStatusCodes.OKAY).json(
+    sendAPIResponse({
       status: true,
       message: "Coupon validated successfully",
       data: {
-        code: coupon.code,
-        discountPercentage: coupon.discountPercentage,
-        description: coupon.description,
-        minimumAmount: coupon.minimumAmount,
-        expiryDate: coupon.expiryDate.toISOString(),
-        isValid: coupon.isValid,
+        code: quote.couponCode,
+        ...couponDiscountFields(quote),
+        finalAmount: quote.finalAmount,
+        description: quote.couponDescription,
+        minimumAmount: quote.couponMinimumAmount,
+        expiryDate: quote.couponExpiryDate,
+        isValid: true,
       },
-    });
-  } catch (error) {
-    logger.error("Error validating coupon", {
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json({
-      status: false,
-      message: "Internal server error",
-      data: null,
-    });
+    }),
+  );
+};
+
+const handler = (req: NextApiRequest, res: NextApiResponse) => {
+  switch (req.method) {
+    case "POST":
+      return handlePostValidate(req, res);
+    default:
+      captureAPIError(
+        new Error("Method not allowed"),
+        "/coupon/validate",
+        req.method ?? "",
+        apiStatusCodes.METHOD_NOT_ALLOWED,
+      );
+      return res
+        .status(apiStatusCodes.METHOD_NOT_ALLOWED)
+        .json(
+          sendAPIResponse({ status: false, message: "Method not allowed" }),
+        );
   }
 };
 
-export default withApiHandler(validateCoupon);
+export default withApiHandler(handler);

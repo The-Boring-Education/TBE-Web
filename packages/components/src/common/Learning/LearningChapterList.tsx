@@ -1,4 +1,5 @@
 import type { LearningChapterListProps } from "@tbe/interface";
+import { Hammer } from "lucide-react";
 
 import ChapterLink from "./ChapterLink";
 import LearningSidebarList from "./LearningSidebarList";
@@ -11,6 +12,8 @@ const LearningChapterList = ({
   onChapterSelect,
   includeIndex = true,
   className = "",
+  lockedChapterIds = [],
+  previewChapterIds = [],
 }: LearningChapterListProps) => {
   return (
     <LearningSidebarList
@@ -27,6 +30,12 @@ const LearningChapterList = ({
 
         return (
           <div className="flex items-center w-full">
+            {item.type === "MINI_PROJECT" && (
+              <Hammer
+                aria-label="Mini Project"
+                className="mr-2 h-4 w-4 shrink-0 text-primary"
+              />
+            )}
             <ChapterLink
               chapterId={chapterId}
               content={item.content}
@@ -36,6 +45,8 @@ const LearningChapterList = ({
               isCompleted={item.isCompleted}
               name={title}
               isLocked={isLocked}
+              isStepLocked={lockedChapterIds.includes(chapterId)}
+              isFreePreview={previewChapterIds.includes(chapterId)}
             />
           </div>
         );

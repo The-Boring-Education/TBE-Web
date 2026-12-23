@@ -49,6 +49,24 @@ export const getSiteSettingRecordsFromDB = async (): Promise<
   }
 };
 
+/** One Site Setting's effective value, read fresh so an admin toggle applies without a redeploy. */
+export const getSiteSettingValueFromDB = async (
+  key: SiteSettingKey,
+): Promise<SiteSettingQueryResult<boolean>> => {
+  try {
+    const doc = await SiteSetting.findOne({ key: { $eq: key } })
+      .select({ value: 1 })
+      .lean();
+    return { data: doc ? doc.value : SITE_SETTING_DEFAULTS[key] };
+  } catch (error) {
+    logger.error("DB: getSiteSettingValueFromDB failed", {
+      key,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return { error: "Failed to load site setting" };
+  }
+};
+
 export const updateSiteSettingInDB = async ({
   key,
   value,

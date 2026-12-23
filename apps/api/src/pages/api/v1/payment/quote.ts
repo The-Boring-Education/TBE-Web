@@ -7,6 +7,7 @@ import {
   ownsOneTimeProduct,
   resolveAuthoritativeOrderAmount,
 } from "@/lib/services/payment";
+import { selectPaymentGateway } from "@/lib/services/payment/selectGateway";
 import { sendAPIResponse } from "@/lib/utils";
 import { withApiHandler } from "@/middleware/requestLogger";
 import { getOptionalUserId } from "@/middleware/userAuth";
@@ -39,6 +40,7 @@ const parseQuoteInput = (
 };
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
+  selectPaymentGateway();
   try {
     if (req.method !== "GET" && req.method !== "POST") {
       return res.status(apiStatusCodes.METHOD_NOT_ALLOWED).json(

@@ -5,7 +5,6 @@ import {
   createSubscriptionForOrderInDB,
   enrollInACourse,
   enrollInASheet,
-  getEnrolledCourseFromDB,
   getEnrolledSheetFromDB,
   getLatestSubscriptionExpiryFromDB,
   getSubscriptionPlanTermsFromDB,
@@ -47,13 +46,7 @@ const enrollCourse = async (
 ): Promise<FulfillmentResult> => {
   const userId = payment.user.toString();
   const courseId = payment.productId;
-  const { data: enrolled } = await getEnrolledCourseFromDB({
-    userId,
-    courseId,
-  });
-  if (enrolled) return { ok: true };
-
-  // enrollInACourse awards the enrollment points itself.
+  // Atomic insert-only enrollment keeps preview progress and awards points once.
   const { error } = await enrollInACourse({ userId, courseId });
   return error ? { ok: false, error: String(error) } : { ok: true };
 };

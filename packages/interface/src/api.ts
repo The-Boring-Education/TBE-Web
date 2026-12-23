@@ -1,4 +1,5 @@
 import type { InterestEventType } from "@tbe/constants";
+import type { FeaturedCoupon } from "@tbe/types";
 
 import type {
   CertificateType,
@@ -179,12 +180,16 @@ export interface AddChapterToCourseRequestProps {
   name: string;
   content: string;
   isOptional?: boolean;
+  isFreePreview?: boolean;
+  contentFormat?: "MARKDOWN" | "MDX";
 }
 
 export interface UpdateChapterInCourseRequestProps {
   name?: string;
   content?: string;
   isOptional?: boolean;
+  isFreePreview?: boolean;
+  contentFormat?: "MARKDOWN" | "MDX";
 }
 
 export interface EnrollCourseInDBRequestProps {
@@ -268,7 +273,12 @@ export interface SheetEnrollmentRequestProps {
 }
 
 export interface ExtendedCourseChapterModel extends CourseChapterModel {
+  submission?: import("@tbe/types").ProjectSubmission<string>;
   isCompleted: boolean; // Add `isCompleted` flag
+  /** MDX steps the viewer can open arrive compiled; a failure is reported, never thrown. */
+  compiled?: StepCompileResult;
+  /** Older chapters may carry `title` instead of `name`. */
+  title?: string;
 }
 
 export interface ExtendedInterviewSheetQuestionModel extends InterviewSheetQuestionModel {
@@ -276,19 +286,60 @@ export interface ExtendedInterviewSheetQuestionModel extends InterviewSheetQuest
   isStarred?: boolean;
 }
 
+export type StepContentFormat = "MARKDOWN" | "MDX";
+
+/** A compiled MDX step: a JSON (hast) tree rendered with a fixed component set. Nothing in it executes. */
+export interface StepContentTree {
+  type: "root";
+  children: unknown[];
+}
+
+export type CompiledStep =
+  | { format: "MARKDOWN"; markdown: string }
+  | { format: "MDX"; tree: StepContentTree };
+
+export interface StepCompileError {
+  message: string;
+  line?: number;
+  column?: number;
+}
+
+export type StepCompileResult =
+  { ok: true; compiled: CompiledStep } | { ok: false; error: StepCompileError };
+
+export type StepAccess = "OPEN" | "LOCKED";
+
+export type FullAccessReason =
+  "FREE_COURSE" | "PURCHASE" | "ENROLLED_WHILE_FREE";
+
+/** What a course read tells the viewer about their own access. */
+export interface PublicCourseAccess {
+  isEnrolled: boolean;
+  isPaid: boolean;
+  hasFullAccess: boolean;
+  fullAccessReason: FullAccessReason | null;
+  /** Steps whose content was withheld from this viewer. */
+  lockedStepIds: string[];
+}
+
 export interface BaseShikshaCourseResponseProps extends Partial<CourseModel> {
   title?: string;
   isEnrolled?: boolean;
+  isPaid?: boolean;
+  /** Crossed-out original price in whole rupees (set by Admin from C2). */
+  compareAtPrice?: number;
+  featuredCoupon?: FeaturedCoupon | null;
+  access?: PublicCourseAccess;
   chapters?: ExtendedCourseChapterModel[];
   isPremium?: boolean;
   isCompleted?: boolean;
   certificateId?: string;
   _id: string;
   status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
-  progress?: {
-    completed: number;
-    total: number;
-    percentage: number;
+  progress?: Partial<import("@tbe/types").CourseProgress> & {
+    completed?: number;
+    total?: number;
+    percentage?: number;
   };
 }
 

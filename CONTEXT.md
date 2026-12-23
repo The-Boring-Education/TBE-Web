@@ -202,6 +202,68 @@ An Analytics Event sent by the API through the GA4 Measurement Protocol rather t
 An admin-controlled, per-environment switch that changes what every learner sees or receives within minutes and without a release (e.g. Site Search on/off, Pricing Surface on/off, Daily Nudges on/off). A Site Setting nobody has set keeps today's behaviour.
 _Avoid_: Feature flag (TBE does not target individual learners or run experiments with it), env var, config
 
+### Shiksha Courses
+
+**Course**:
+A Shiksha learning path made of ordered **Course Steps**, with its own **Course Landing Page**. Learners enroll to track progress and earn a certificate.
+_Avoid_: Program, class
+
+**Free Course**:
+A Course with no price (or a price of 0). Any logged-in learner can enroll and read every Course Step.
+_Avoid_: Non-premium course
+
+**Paid Course**:
+A Course with a price above 0, in whole rupees. It is a One-Time Product: a learner gets the full Course by making a Purchase, which makes them its Owner. A coupon only changes what one buyer pays; it never makes a Paid Course free for everyone. Raising, lowering or adding a price never takes access away from learners who already enrolled or bought.
+_Avoid_: Premium course, SKU
+
+**Course Landing Page**:
+The public page that sells a Course: one shared template whose sections (hero, why learn this, who it's for, what you'll build, curriculum, outcomes, testimonials, FAQ, final call to action) are filled in by admins and hidden when empty. Each Course picks one **Course Theme**.
+_Avoid_: Course detail page, sales page
+
+**Course Theme**:
+One of a small set of designer-made colour palettes a Course Landing Page can use. Admins choose a theme; they never pick raw colours.
+_Avoid_: Branding, skin
+
+**Course Step**:
+One entry in a Course's ordered list: either a **Chapter** or a **Mini Project**. Each step is a Learning Item. A step can be optional; the certificate needs every required step.
+_Avoid_: Lesson, module, unit
+
+**Chapter**:
+A Course Step the learner reads or watches (text and video). Done when the learner marks it complete.
+_Avoid_: Lesson
+
+**Mini Project**:
+A Course Step where the learner builds something from a brief and a requirements checklist, placed by admins wherever it fits (typically every 2–3 Chapters). Optional unless an admin marks it required. Done when the learner makes a **Project Submission**; there is no review.
+_Avoid_: Assignment, Project (that is the separate Projects product), exercise
+
+**Project Submission**:
+A learner's link to what they built for a Mini Project: a GitHub repo, plus an optional live link. The learner can change it later; changing it never earns more points.
+_Avoid_: Assignment upload
+
+**Projects Built**:
+How many of a Course's Mini Projects a learner has submitted, out of the total, shown when they finish the Course.
+_Avoid_: Project score
+
+**Free Preview**:
+A Course Step of a Paid Course that any enrolled learner can open without buying. Admins choose which steps are Free Preview; the first Chapter is by default. Anyone logged in can enroll in a Paid Course to read its Free Preview steps.
+_Avoid_: Sample, trial
+
+**Full Access**:
+A learner's right to open every Course Step of a Course. Every enrolled learner has it for a Free Course. For a Paid Course, a learner has it when they are its Owner or when they enrolled while the Course was free.
+_Avoid_: Premium access, unlocked
+
+**Locked Step**:
+A Course Step of a Paid Course that is not Free Preview, seen by a learner without Full Access. Its title shows everywhere, but its content never leaves the server; opening it offers the Purchase instead.
+_Avoid_: Premium chapter, paywalled chapter
+
+**Coupon**:
+A code that lowers what one buyer pays for the products it applies to, by a percentage or a flat rupee amount, never below ₹0. A Coupon that names no products applies to every product.
+_Avoid_: Discount code, promo
+
+**Featured Coupon**:
+The one Coupon a Paid Course advertises on its Course Landing Page and applies automatically when the learner clicks Buy.
+_Avoid_: Launch price (the Course's price itself never changes for a Featured Coupon)
+
 ### Learner Emails
 
 **Learner Email**:
@@ -221,7 +283,7 @@ The 19:00 IST Scheduled Email that points a learner at their **Next Step**. It g
 _Avoid_: Daily digest, daily recap, reminder, reactivation
 
 **Next Step**:
-The one Learning Item a Learner Email sends a learner to: the first unfinished chapter or question, in content order, of the course or sheet they most recently made progress on.
+The one Learning Item a Learner Email sends a learner to: the first unfinished required **Course Step** or question, in content order, of the course or sheet they most recently made progress on. Optional steps are never a Next Step, and a course whose next step is a **Locked Step** for the learner is passed over, so a Learner Email never sends a learner to a paywall.
 _Avoid_: Recommendation (that's choosing new content), resume point
 
 **Community Invite**:
@@ -247,6 +309,9 @@ _Avoid_: Subscription (that's a paid plan), opt-in, notification settings
 - DSA Yatra and On-Campus never unlock each other. On-Campus Product Access also unlocks premium interview sheets.
 - A learner has many **Success Stories**; only those approved in **Story Review** are on the **Hall of Fame**.
 - **Site Search** returns **Search Entries**; a Search Entry for a chapter or question points at exactly one piece of content that contains it.
+- A **Course** has one ordered list of **Course Steps**; each is a **Chapter** or a **Mini Project**. A learner has at most one **Project Submission** per Mini Project; their **Projects Built** counts them.
+- A **Paid Course** has zero or more **Free Preview** steps; every other step is a **Locked Step** for a learner without **Full Access**.
+- A Paid Course can have many **Coupons** that apply to it and at most one **Featured Coupon**, which is one of them.
 - Every **Learner Email** is either a **Triggered Email** or a **Scheduled Email**, and a learner has exactly one **Email Preference** per kind. Each kind except leaderboard emails is also switched on or off for everyone by its own **Site Setting**.
 - A learner gets at most one **Completion Email** per course or interview sheet, at most 4 **Community Invites** in total, and at most one **Scheduled Email** per IST day.
 
@@ -272,4 +337,7 @@ _Avoid_: Subscription (that's a paid plan), opt-in, notification settings
 - "Subscription" was used for every paid app (DSA Yatra, On-Campus, Prep Yatra). Resolved: only Prep Yatra is a **Subscription Product**; DSA Yatra and On-Campus are **One-Time Products** whose access lives in **Access Records**.
 - "Remove pricing" was used both for hiding the pricing pages and for taking the old time-limited Plans off sale. Resolved: taking a Plan off sale is **Retiring** it; "remove pricing" only ever means hiding the Pricing Surface, and selling continues.
 - "Lifetime" appears in **Lifetime Points** (gamification) and **Lifetime Access** (payments). The two are unrelated; always say which one you mean.
+- "SKU" was used for a course's price — resolved: a **Paid Course** is a One-Time Product priced on the Course itself; there is no separate SKU or Plan for a course.
+- "Free" was used both for a course with no price and for a learner who paid ₹0 with a coupon — resolved: only a **Free Course** is free for everyone; a 100%-off **Coupon** is still a Purchase.
+- "MDX content" was used for all chapter content — resolved: existing Chapters stay Markdown; new Course Steps are written in MDX. Both render in the same learn page.
 - "Engagement emails" was used for all three new emails, but **Engagement Action** already names a Point Event class. Resolved: the umbrella term is **Learner Email**, and "engagement" stays reserved for Point Events.

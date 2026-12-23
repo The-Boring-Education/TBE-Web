@@ -1,12 +1,18 @@
 import {
   applyDSAFreemiumGating,
   getDSAFreemiumBucket,
+  isPaidCourse,
   PRODUCT_CATALOG,
 } from "@tbe/constants";
 
 import type { ProductType } from "@/lib/constants/database";
-import { checkPaymentStatusFromDB } from "@/lib/database";
+import {
+  checkPaymentStatusFromDB,
+  getACourseFromDBById,
+  getCourseAccessFactsFromDB,
+} from "@/lib/database";
 import { stripLockedAnswerFields } from "@/lib/database/queries/dsaSheet";
+import { decideCourseAccess } from "@/lib/services/shiksha/courseAccess";
 
 /** Share of a premium sheet that stays readable without paying (the OnCampus preview). */
 export const PREMIUM_SHEET_FREE_PREVIEW_RATIO = 0.3;
@@ -18,6 +24,25 @@ export const ownsOneTimeProduct = async (
   productId: string,
 ): Promise<boolean> => {
   if (PRODUCT_CATALOG[productType].accessType !== "ONE_TIME") return false;
+  if (productType === "SHIKSHA") {
+    const { data: course } = await getACourseFromDBById(productId);
+    if (!course || !isPaidCourse(course)) return false;
+    const { data, error } = await getCourseAccessFactsFromDB({
+      userId,
+      courseId: productId,
+      checkPurchase: true,
+    });
+    if (!data) throw new Error(error ?? "Course access unavailable");
+    return decideCourseAccess(
+      course,
+      { userId, isAdmin: false },
+      {
+        isOwner: data.isOwner,
+        isEnrolled: Boolean(data.userCourse),
+        enrolledWhileFree: data.userCourse?.enrolledWhileFree !== false,
+      },
+    ).hasFullAccess;
+  }
   const owned = await checkPaymentStatusFromDB(userId, productId, productType);
   return owned.data?.purchased === true;
 };

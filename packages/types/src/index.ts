@@ -99,6 +99,9 @@ export * from "./hallOfFame";
 // Site Settings (admin-controlled, per-environment switches)
 export * from "./siteSettings";
 
+// Referrals (Referral Code, /referrals API contracts)
+export * from "./referral";
+
 // Site Search (Search Entry contract shared by API and apps)
 export * from "./siteSearch";
 // ================================

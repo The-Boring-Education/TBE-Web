@@ -4,6 +4,7 @@ import type { SiteSettingKey, SiteSettings } from "@tbe/types";
 export const SITE_SETTING_DEFAULTS: Readonly<SiteSettings> = {
   siteSearch: false,
   pricingSurface: true,
+  referralSystem: false,
   completionEmails: false,
 };
 
@@ -23,6 +24,11 @@ export const SITE_SETTING_DETAILS: Readonly<
     label: "Pricing Surface",
     description:
       "Shows the Pricing nav links, the /pricing pages and the “View plans” buttons. When off, learners still buy through checkout.",
+  },
+  referralSystem: {
+    label: "Referral System",
+    description:
+      "Enables the /referrals learner page, /learn Invite Friends prompts, and onboarding referral code attribution.",
   },
   completionEmails: {
     label: "Completion Emails",

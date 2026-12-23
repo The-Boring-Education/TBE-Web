@@ -77,6 +77,9 @@ export const PRODUCT_CATALOG: Record<ProductType, ProductCatalogEntry> = {
   },
 };
 
+/** Payment gateway fee added on top of a course price, matching Cashfree's rate: a percent of the price plus GST on that fee. */
+export const COURSE_GATEWAY_FEE = { percent: 2, gstPercent: 18 } as const;
+
 export const isCatalogProductType = (value: unknown): value is ProductType =>
   typeof value === "string" &&
   Object.prototype.hasOwnProperty.call(PRODUCT_CATALOG, value);

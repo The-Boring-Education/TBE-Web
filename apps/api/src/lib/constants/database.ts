@@ -50,6 +50,7 @@ const DATABASE_MODELS = {
   CONTRIBUTION: "Contribution",
   SITE_SETTING: "SiteSetting",
   SUCCESS_STORY: "SuccessStory",
+  REFERRAL: "Referral",
   LEARNER_EMAIL_DELIVERY: "LearnerEmailDelivery",
 };
 
@@ -145,7 +146,7 @@ export type InterestEventType = (typeof INTEREST_EVENT_TYPES)[number];
 
 const modelSelectParams = {
   coursePreview:
-    "_id name slug coverImageURL description liveOn isPremium roadmap price discountPercentage status difficultyLevel chapters._id chapters.name chapters.key chapters.isOptional",
+    "_id name slug coverImageURL description liveOn isPremium roadmap price discountPercentage status difficultyLevel chapters._id chapters.name chapters.key chapters.isOptional chapters.type",
   projectPreview: "_id name slug coverImageURL description isActive",
 };
 

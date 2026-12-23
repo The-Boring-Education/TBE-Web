@@ -1,3 +1,5 @@
+import { couponDiscountError, couponDiscountFields } from "@tbe/constants";
+import type { CouponDiscount } from "@tbe/types";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 import { apiStatusCodes } from "@/lib/constants";
@@ -8,12 +10,12 @@ import {
 } from "@/lib/database";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
-import { withVerifiedAdminAuth } from "@/middleware/admin";
-import { withApiHandler } from "@/middleware/requestLogger";
+import { captureAPIError } from "@/lib/utils/sentry";
+import { firstQueryValue } from "@/lib/validation/queryParams";
+import { withAdminHandler } from "@/middleware/withAdminHandler";
 
-interface UpdateCouponRequest {
+interface UpdateCouponRequest extends CouponDiscount {
   code?: string;
-  discountPercentage?: number;
   description?: string;
   isActive?: boolean;
   expiryDate?: string;
@@ -24,8 +26,8 @@ interface UpdateCouponRequest {
 }
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  const { method, query } = req;
-  const { couponId } = query;
+  const { method } = req;
+  const couponId = firstQueryValue(req.query.couponId);
 
   if (!couponId || typeof couponId !== "string") {
     return res.status(apiStatusCodes.BAD_REQUEST).json(
@@ -97,27 +99,47 @@ const handleUpdateCoupon = async (
   couponId: string,
 ) => {
   try {
-    const updateData: UpdateCouponRequest = req.body;
-
-    // Validate discount percentage if provided
-    if (updateData.discountPercentage != null) {
-      if (
-        updateData.discountPercentage < 1 ||
-        updateData.discountPercentage > 100
-      ) {
+    const updateData: UpdateCouponRequest = req.body ?? {};
+    const changesDiscount =
+      "discountType" in updateData ||
+      "discountAmount" in updateData ||
+      "discountPercentage" in updateData;
+    if (changesDiscount) {
+      const validationError = couponDiscountError(updateData);
+      if (validationError) {
+        captureAPIError(
+          new Error(validationError),
+          "/admin/coupon/[couponId]",
+          "PUT",
+          apiStatusCodes.BAD_REQUEST,
+        );
         return res.status(apiStatusCodes.BAD_REQUEST).json(
           sendAPIResponse({
             status: false,
-            message: "Discount percentage must be between 1 and 100",
+            message: validationError,
           }),
         );
       }
     }
 
     // Convert expiryDate to Date object if provided
-    const { expiryDate, code, description, ...otherUpdateData } = updateData;
+    const {
+      expiryDate,
+      code,
+      description,
+      isActive,
+      maxUsage,
+      minimumAmount,
+      applicableProducts,
+      showOnPricingBanner,
+    } = updateData;
     const processedUpdateData = {
-      ...otherUpdateData,
+      ...(changesDiscount && couponDiscountFields(updateData)),
+      isActive,
+      maxUsage,
+      minimumAmount,
+      applicableProducts,
+      showOnPricingBanner,
       ...(expiryDate && { expiryDate: new Date(expiryDate) }),
       ...(code && { code: code.trim() }),
       ...(description && { description: description.trim() }),
@@ -191,4 +213,4 @@ const handleDeleteCoupon = async (couponId: string, res: NextApiResponse) => {
   }
 };
 
-export default withApiHandler(withVerifiedAdminAuth(handler));
+export default withAdminHandler(handler);

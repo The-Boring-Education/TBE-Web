@@ -3,6 +3,9 @@ name: 🔌 Reusable Integration Tests
 on:
   workflow_call:
   workflow_dispatch:
+  pull_request:
+    branches: ["feat/shiksha-paid-courses/**"]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -10,6 +13,7 @@ permissions:
 jobs:
   integration-tests:
     name: Run Integration Tests
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
 
     steps:
@@ -55,3 +59,6 @@ jobs:
           NEXTAUTH_SECRET: "test-secret-at-least-32-chars-long-123"
           ADMIN_SECRET: "admin-secret-test"
         run: pnpm --filter @tbe/testing test:api
+
+      - name: Exercise the paid course journey
+        run: pnpm --filter @tbe/testing exec vitest run paid-course-journey.integration.test.ts

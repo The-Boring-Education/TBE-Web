@@ -1,15 +1,16 @@
+import { couponDiscountError, couponDiscountFields } from "@tbe/constants";
+import type { CouponDiscount } from "@tbe/types";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 import { apiStatusCodes } from "@/lib/constants";
 import { createCouponFromDB, getAllCouponsFromDB } from "@/lib/database";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
-import { withVerifiedAdminAuth } from "@/middleware/admin";
-import { withApiHandler } from "@/middleware/requestLogger";
+import { captureAPIError } from "@/lib/utils/sentry";
+import { withAdminHandler } from "@/middleware/withAdminHandler";
 
-interface CreateCouponRequest {
+interface CreateCouponRequest extends CouponDiscount {
   code: string;
-  discountPercentage: number;
   description: string;
   isActive?: boolean;
   expiryDate: string;
@@ -81,7 +82,6 @@ const handleCreateCoupon = async (
   try {
     const {
       code,
-      discountPercentage,
       description,
       isActive = true,
       expiryDate,
@@ -89,24 +89,24 @@ const handleCreateCoupon = async (
       minimumAmount = 0,
       applicableProducts = [],
       showOnPricingBanner = false,
-    }: CreateCouponRequest = req.body;
+    }: CreateCouponRequest = req.body ?? {};
 
     // Basic validation
-    if (!code || !description || discountPercentage == null || !expiryDate) {
-      return res.status(apiStatusCodes.BAD_REQUEST).json(
-        sendAPIResponse({
-          status: apiStatusCodes.BAD_REQUEST,
-          message:
-            "Code, description, discountPercentage, and expiryDate are required",
-        }),
+    const validationError =
+      !code || !description || !expiryDate
+        ? "Code, description and expiryDate are required"
+        : couponDiscountError(req.body);
+    if (validationError) {
+      captureAPIError(
+        new Error(validationError),
+        "/admin/coupon",
+        "POST",
+        apiStatusCodes.BAD_REQUEST,
       );
-    }
-
-    if (discountPercentage < 1 || discountPercentage > 100) {
       return res.status(apiStatusCodes.BAD_REQUEST).json(
         sendAPIResponse({
           status: apiStatusCodes.BAD_REQUEST,
-          message: "Discount percentage must be between 1 and 100",
+          message: validationError,
         }),
       );
     }
@@ -129,7 +129,7 @@ const handleCreateCoupon = async (
 
     const couponData = {
       code: code.trim().toUpperCase(),
-      discountPercentage,
+      ...couponDiscountFields(req.body),
       description: description.trim(),
       isActive,
       expiryDate: expiryDateObj,
@@ -171,4 +171,4 @@ const handleCreateCoupon = async (
   }
 };
 
-export default withApiHandler(withVerifiedAdminAuth(handler));
+export default withAdminHandler(handler);

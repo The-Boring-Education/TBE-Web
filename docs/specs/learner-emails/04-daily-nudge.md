@@ -8,7 +8,7 @@
 
 ## What to build
 
-Every day at 19:00 IST, a GitHub Actions workflow drives the new Scheduled Run endpoint through the Daily Nudge audience in resumable batches. Each eligible learner gets one Daily Nudge pointing at their **Next Step**, with progress ("7 of 12 chapters") and "you learned on N of the last 7 days".
+Every day at 19:00 IST, a GitHub Actions workflow drives the new Scheduled Run endpoint through the Daily Nudge audience in resumable batches. Each eligible learner gets one Daily Nudge pointing at their **Next Step**, with progress ("7 of 12 steps") and "you learned on N of the last 7 days".
 
 This is the first Scheduled Email, so this slice also adds the shared scheduled machinery that S5 and S6 reuse:
 
@@ -32,11 +32,12 @@ This is the first Scheduled Email, so this slice also adds the shared scheduled 
 ### Next Step, for one learner
 
 - **Candidates:**
-  - the learner's course enrollments with at least one finished chapter, for courses that are **PUBLISHED**;
+  - the learner's course enrollments with at least one finished Course Step, for courses that are **PUBLISHED**;
   - the learner's interview-sheet progress with at least one finished question.
-- **Step:** walk the item's chapters or questions **in the item's current content order**. The first one the learner hasn't finished is that candidate's step. If there isn't one, the item is finished, so drop it, even if a stored "completed" flag disagrees.
-- **Most recent progress:** pick the candidate with the latest update time among the learner's finished chapters or questions in that item. If those per-step times are missing (legacy records), use the enrollment record's update time.
-- **Result:** build the deep link ([§10](./00-contracts.md#10-urls-and-time-keys)) and `done` / `total` from the item's current content.
+- **Step:** walk the course's **required** Course Steps, or the sheet's questions, **in the item's current content order**. The first one the learner hasn't finished is that candidate's step. A Mini Project counts as finished once it has a Project Submission, and optional steps are never a Next Step. If there isn't an unfinished step, the item is finished, so drop it, even if a stored "completed" flag disagrees. Use the same progress rules as the course-progress service (`getCourseProgress` / `stepDone`).
+- **Locked Steps:** if a course's step is a **Locked Step** for the learner (a Paid Course they don't have Full Access to), drop that candidate. A nudge never sends a learner to a paywall. Use the same access rules as the learn page.
+- **Most recent progress:** pick the candidate with the latest update time among the learner's finished Course Steps or questions in that item. If those per-step times are missing (legacy records), use the enrollment record's update time.
+- **Result:** build the deep link ([§10](./00-contracts.md#10-urls-and-time-keys)) and `done` / `total` from the item's current content: required Course Steps for a course, questions for a sheet.
 
 ### Template
 
@@ -44,7 +45,7 @@ This is the first Scheduled Email, so this slice also adds the shared scheduled 
 - **Body:**
   - "You learned on N of the last 7 days". Don't quote the product's separate visit streak.
   - the item name;
-  - "x of y chapters" or "x of y questions" done.
+  - "x of y steps" or "x of y questions" done.
 - **Main button:** "Continue: {stepTitle}", linking to the Next Step.
 - **Footer:** as in [§9](./00-contracts.md#9-templates).
 
@@ -67,11 +68,13 @@ Integration (in-memory MongoDB, email client faked, clock injected):
    - scores of 0 or below don't count.
 2. `daysLearned` counts distinct days in the window.
 3. **Next Step:**
-   - it's the first unfinished chapter in the **course's** order, not the enrollment's array order;
+   - it's the first unfinished required Course Step in the **course's** order, not the enrollment's array order;
+   - optional steps are skipped. A required Mini Project with a Project Submission counts as finished, and one without a submission is the Next Step;
+   - a Paid Course whose Next Step is a Locked Step for the learner is skipped. With Full Access, the same course is a candidate;
    - between a course and a sheet, the one with the most recent progress wins;
    - finished items, unstarted enrollments and unpublished courses are skipped;
    - with no candidate, the learner counts as `NO_NEXT_STEP`.
-4. **Links:** the chapter link is `/shiksha/<slug>/learn?chapterId=<id>`. The question link is `/interview-prep/<slug>?question=<slug>`, built with the shared helper.
+4. **Links:** the course step link is `/shiksha/<slug>/learn?chapterId=<stepId>`, for Chapters and Mini Projects alike. The question link is `/interview-prep/<slug>?question=<slug>`, built with the shared helper.
 5. **Daily limit:**
    - a second `DAILY_NUDGE` on the same IST day returns `ALREADY_SENT`;
    - a pre-existing Scheduled Email row on that day for another kind gives `DAILY_LIMIT`.
@@ -94,7 +97,7 @@ Unit:
 - [ ] A **Daily Nudges** Site Setting exists and defaults to off.
 - [ ] `POST /api/v1/learner-emails/run` with `job: "DAILY_NUDGE"` follows [§11](./00-contracts.md#scheduled-run-s4-s5-adds-community_invite-s6-adds-retry_failed): admin JWT or `x-admin-secret` only, the response shape, and the 400/401/403/405 cases. Jobs that haven't shipped yet get 400.
 - [ ] The audience is exactly the learners with a Daily Period Score above 0 on one of the previous 7 IST days, none above 0 today, and a Next Step. It excludes learners who learned today, last learned 8 or more days ago, haven't started anything, or have finished everything.
-- [ ] The Next Step and its link match the rules above, including content order, most recent progress, and skipping unpublished courses.
+- [ ] The Next Step and its link match the rules above, including content order, required steps only, skipping Locked Steps, most recent progress, and skipping unpublished courses.
 - [ ] A learner gets at most one Daily Nudge per IST day, even across re-runs and overlapping runs, and none on a day they already got another Scheduled Email.
 - [ ] Calls respect the time budget, the cursor, `maxSends` and the default per-run cap of 1000. Resuming never duplicates.
 - [ ] Dry runs write and send nothing and work while the switch is off. Real runs with the switch off do nothing.
