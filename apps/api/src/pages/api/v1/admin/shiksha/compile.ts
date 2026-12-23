@@ -37,12 +37,14 @@ const handlePostCompile = (req: NextApiRequest, res: NextApiResponse) => {
       );
   }
 
-  return res.status(apiStatusCodes.OKAY).json(
-    sendAPIResponse({
-      status: true,
-      data: compileStepContent(content, format),
-    }),
-  );
+  return res
+    .status(apiStatusCodes.OKAY)
+    .json(
+      sendAPIResponse({
+        status: true,
+        data: compileStepContent(content, format),
+      }),
+    );
 };
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
