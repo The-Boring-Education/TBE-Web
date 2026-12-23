@@ -6,6 +6,7 @@ export const SITE_SETTING_DEFAULTS: Readonly<SiteSettings> = {
   pricingSurface: true,
   referralSystem: false,
   completionEmails: false,
+  dailyNudges: false,
 };
 
 export const SITE_SETTING_KEYS = Object.keys(
@@ -34,6 +35,11 @@ export const SITE_SETTING_DETAILS: Readonly<
     label: "Completion Emails",
     description:
       "Emails learners the moment they finish a course or interview sheet.",
+  },
+  dailyNudges: {
+    label: "Daily Nudges",
+    description:
+      "Sends the 19:00 IST nudge to recently active learners who haven't learned yet today.",
   },
 };
 

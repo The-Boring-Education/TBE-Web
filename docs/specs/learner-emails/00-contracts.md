@@ -333,7 +333,7 @@ Content-Type: application/json
 
 - **Errors:** 400 for an unknown or not-yet-shipped job, a non-boolean `dryRun` or a `maxSends` that isn't a positive integer. 401/403 without admin auth. 405 for other methods.
 - **Order and cursor:** learners are processed in ascending id order, and `cursor` is the last one processed. For `RETRY_FAILED`, it's the last ledger row id. `done` is `true` once nothing is left.
-- **Pacing:** each call stops starting new learners after a time budget of about 40 s, well inside the API's 60 s limit. It works in pages of 50 with at most 5 sends in flight.
+- **Pacing:** each call stops starting new learners after a time budget of about 40 s, well inside the API's 60 s limit. It works in pages of 50 with at most 5 sends in flight, and always finishes at least one batch so every call makes progress.
 - **Cap:** `maxSends` defaults to the job's per-run cap of 1000. Only `SENT` counts toward it (`DRY_RUN` in dry runs). Hitting the cap returns `done: false` with a cursor.
 - **Switched off:** when the job's Site Setting is off and it's not a dry run, the call returns `{ switchedOff: true, done: true }` immediately, without reading the audience.
 - Run summaries are logged with the API logger.

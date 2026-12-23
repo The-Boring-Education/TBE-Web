@@ -10,5 +10,11 @@ export {
   signLearnerEmailToken,
   verifyLearnerEmailToken,
 } from "./links";
+export { pickNextSteps, resolveNextSteps } from "./nextStep";
 export { isLearnerEmailRecipientAllowed } from "./recipientGuard";
-export { renderLearnerEmail, sendLearnerEmail } from "./sender";
+export { dailyNudgeWindow, runLearnerEmailJob } from "./run";
+export {
+  readSiteSettings,
+  renderLearnerEmail,
+  sendLearnerEmail,
+} from "./sender";

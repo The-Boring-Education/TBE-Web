@@ -1,6 +1,7 @@
 import type {
   LearnerEmailDeliveryStatus,
   LearnerEmailFailureReason,
+  LearnerEmailJob,
   LearnerEmailKind,
   LearnerEmailPreferenceKey,
   LearnerEmailTokenScope,
@@ -51,3 +52,20 @@ export const LEARNER_EMAIL_PREFERENCE_LABELS: Record<
 
 export const LEARNER_EMAIL_DEFAULT_PLATFORM_URL =
   "https://www.theboringeducation.com";
+
+/** Scheduled Run jobs that have shipped. */
+export const LEARNER_EMAIL_JOBS: LearnerEmailJob[] = ["DAILY_NUDGE"];
+
+/** Scheduled Run pacing (00-contracts §11). */
+export const LEARNER_EMAIL_RUN = {
+  PAGE_SIZE: 50,
+  CONCURRENCY: 5,
+  TIME_BUDGET_MS: 40_000,
+  DEFAULT_MAX_SENDS: 1000,
+} as const;
+
+/** Ledger rows of recurring kinds expire after this many days. */
+export const LEARNER_EMAIL_RETENTION_DAYS = 180;
+
+/** The Daily Nudge looks back this many IST days for learning. */
+export const DAILY_NUDGE_WINDOW_DAYS = 7;

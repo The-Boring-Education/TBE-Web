@@ -98,3 +98,36 @@ export const sheetCompletionEmailTemplate = (
     html: getBaseTemplate(content),
   };
 };
+
+export const dailyNudgeEmailTemplate = (
+  learner: { name: string },
+  { daysLearned, nextStep }: LearnerEmailContext["DAILY_NUDGE"],
+  links: LearnerEmailLinks,
+) => {
+  const firstName = learnerFirstName(learner.name);
+  const item = escapeHtml(nextStep.itemName);
+  const unit = nextStep.itemType === "COURSE" ? "chapters" : "questions";
+  const content = `
+    <div class="greeting">Hi ${escapeHtml(firstName)},</div>
+    <div class="main-text">
+      You learned on <strong>${daysLearned} of the last 7 days</strong>. Keep it going today.
+      <br><br>
+      Your next step in <strong>${item}</strong> is waiting:
+      <strong>${escapeHtml(nextStep.stepTitle)}</strong>.
+      <br>
+      You've done ${nextStep.done} of ${nextStep.total} ${unit} so far.
+    </div>
+    <div style="text-align: center;">
+      <a href="${escapeHtml(nextStep.url)}" class="cta-button">Continue: ${escapeHtml(nextStep.stepTitle)}</a>
+    </div>
+    ${learnerEmailFooter(
+      "you've been learning on TBE this week",
+      LEARNER_EMAIL_PREFERENCE_LABELS.dailyNudges,
+      links,
+    )}
+  `;
+  return {
+    subject: `${firstName}, your next step in ${nextStep.itemName} is waiting`,
+    html: getBaseTemplate(content),
+  };
+};
