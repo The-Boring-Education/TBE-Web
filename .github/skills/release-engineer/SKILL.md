@@ -33,10 +33,11 @@ notifications. Do not access production. Stop only this run's services and sessi
   `pnpm test:unit`, `pnpm test:api` and `pnpm test:e2e` with local test settings.
   Check applicable CI including full-stack tests and course bundle validation.
   Record commands, outcomes and blockers. Never count an unavailable suite as green.
-- Review all apps and shared packages, not just the diff. Check existing security
-  reports, regressions, unnecessary generated code, duplicate logic, dead paths,
-  misleading tests, accessibility, layout, error states and confusing interactions.
-  Require an observable benefit before proposing a refactor.
+- Review the release with [staff-review](../staff-review/SKILL.md): security first,
+  then reliability, then refactoring that pays, over all apps and shared packages
+  the release touches, not just the diff. Also check existing security reports,
+  accessibility, layout, error states and confusing interactions. Report its
+  findings with their severity; require an observable benefit before a refactor.
 - Expand this baseline from actual routes, roles, specs, jobs and tests. Reconcile
   the prior report by stable flow ID; include new, changed and untested paths.
   - Guest and learner: onboarding, sign-in, platform discovery, Shiksha enrollment,
@@ -69,6 +70,10 @@ notifications. Do not access production. Stop only this run's services and sessi
 - Summarize the complete diff, fixes, tests, commit and waivers in the template.
   Note operator steps from [release migrations](../../../docs/release-migrations.md).
   Local dry runs only; never apply migrations to dev or production.
+- List **Deployment tasks**: which Vercel projects redeploy, env vars the release
+  newly reads that production lacks (names only, never values), `vercel.json` and
+  cron changes, migration steps, and any production or development build that is
+  not green. Verify the host's list when one is supplied and add what it missed.
 - Follow the [QA report format](../tbe-qa/REFERENCE.md) for `report.md` and
   `pr-gallery.md`. Inspect every artifact for private data. Only publish synthetic
   evidence to the public `qa-evidence` branch with explicit destination consent.
