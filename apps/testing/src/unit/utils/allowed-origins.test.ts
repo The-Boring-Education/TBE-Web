@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   isAllowedTbeHostname,
@@ -6,6 +6,14 @@ import {
 } from "../../../../api/src/lib/utils/allowed-origins";
 
 describe("allowed TBE origins", () => {
+  beforeEach(() => {
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "tbe-api-dev.vercel.app");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   describe("local and production hosts", () => {
     it("allows localhost and loopback", () => {
       expect(isAllowedTbeHostname("localhost")).toBe(true);
@@ -88,6 +96,35 @@ describe("allowed TBE origins", () => {
 
     it("returns false for invalid URLs", () => {
       expect(isAllowedTbeUrl("not-a-url")).toBe(false);
+    });
+  });
+
+  describe.each([
+    ["the production API", "api.theboringeducation.com"],
+    ["an API without a Vercel production URL", undefined],
+  ])("on %s", (_label, ownUrl) => {
+    beforeEach(() => {
+      vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", ownUrl);
+    });
+
+    it("rejects TBE Vercel preview hosts", () => {
+      expect(
+        isAllowedTbeHostname("dsayatra-git-development-tbe.vercel.app"),
+      ).toBe(false);
+      expect(
+        isAllowedTbeHostname("platform-git-feat-leaderboard-tbe.vercel.app"),
+      ).toBe(false);
+      expect(
+        isAllowedTbeUrl("https://dsayatra-x-tbe.vercel.app/callback"),
+      ).toBe(false);
+    });
+
+    it("still allows localhost and TBE production domains", () => {
+      expect(isAllowedTbeHostname("localhost")).toBe(true);
+      expect(isAllowedTbeHostname("theboringeducation.com")).toBe(true);
+      expect(isAllowedTbeHostname("dsayatra.theboringeducation.com")).toBe(
+        true,
+      );
     });
   });
 });

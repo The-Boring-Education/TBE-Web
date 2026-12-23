@@ -143,11 +143,50 @@ export async function mockShikshaExploreAPI(page: Page) {
   });
 }
 
-/**
- * Mock the `_next/data` endpoint that Next.js fetches during SPA navigation
- * to a `getServerSideProps` page. This lets us control the course page props
- * without needing the actual API server.
- */
+const mockLanding = async (page: Page, props: Record<string, unknown>) => {
+  const course = props.course as typeof enrolledCourse.pageProps.course;
+  const access = {
+    isPaid: false,
+    isEnrolled: false,
+    hasFullAccess: false,
+    lockedStepIds: baseChapters.map((chapter) => chapter._id),
+  };
+  await page.route("**/api/proxy/shiksha/course-1", (route) =>
+    route.fulfill({
+      json: {
+        status: true,
+        data: {
+          ...course,
+          access: course.isEnrolled
+            ? {
+                ...access,
+                isEnrolled: true,
+                hasFullAccess: true,
+                lockedStepIds: [],
+              }
+            : access,
+        },
+      },
+    }),
+  );
+  await page.route(`**/_next/data/*/shiksha/${COURSE_SLUG}.json*`, (route) =>
+    route.fulfill({
+      json: {
+        __N_SSG: true,
+        pageProps: {
+          seoMeta: baseSeoMeta,
+          slug: COURSE_SLUG,
+          course: {
+            ...baseCourse,
+            access,
+            chapters: baseChapters.map(({ _id, name }) => ({ _id, name })),
+          },
+        },
+      },
+    }),
+  );
+};
+
 export async function mockCoursePageSSR(
   page: Page,
   courseData: {
@@ -170,7 +209,7 @@ export async function mockCoursePageSSR(
       return (
         path.includes("/_next/data/") &&
         path.includes("/shiksha/") &&
-        path.endsWith(".json")
+        path.endsWith("/learn.json")
       );
     },
     (route) =>
@@ -185,6 +224,7 @@ export async function mockCoursePageSSR(
         ),
       }),
   );
+  await mockLanding(page, courseData.pageProps);
 }
 
 /**
@@ -213,7 +253,7 @@ export async function mockCourseLearnSSR(
       return (
         path.includes("/_next/data/") &&
         path.includes("/shiksha/") &&
-        path.endsWith(".json")
+        path.endsWith("/learn.json")
       );
     },
     (route) => {
@@ -264,6 +304,7 @@ export async function mockCourseLearnSSR(
       });
     },
   );
+  await mockLanding(page, courseData.pageProps);
 }
 
 /**

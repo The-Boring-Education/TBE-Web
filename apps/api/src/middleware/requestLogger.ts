@@ -236,5 +236,8 @@ const withApiHandler = (
   };
 };
 
+export const withAdminHandler = (handler: NextApiHandler) =>
+  withApiHandler(handler, { admin: {} });
+
 export { withApiHandler };
 export type { AdminGuardOptions, ApiHandlerOptions };

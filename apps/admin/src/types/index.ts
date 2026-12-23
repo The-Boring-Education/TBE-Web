@@ -1,3 +1,7 @@
+import type { CouponDiscount } from "@tbe/types";
+import type { CourseStepFields } from "@tbe/types";
+import type { CourseLandingFields } from "@tbe/types";
+
 // Enhanced Quiz System Types
 
 export interface ApiResponse<T> {
@@ -392,10 +396,9 @@ export interface RoadmapSuggestion {
 }
 
 // Coupon Management Types
-export interface Coupon {
+export interface Coupon extends CouponDiscount {
   _id: string;
   code: string;
-  discountPercentage: number;
   description: string;
   isActive: boolean;
   expiryDate: string;
@@ -407,9 +410,8 @@ export interface Coupon {
   updatedAt?: string;
 }
 
-export interface CouponFormData {
+export interface CouponFormData extends CouponDiscount {
   code: string;
-  discountPercentage: number;
   description: string;
   isActive: boolean;
   expiryDate: string;
@@ -565,17 +567,32 @@ export interface AdminUserUpdateData {
   isActive?: boolean;
 }
 
-export interface CourseChapter {
+export type StepContentFormat = "MARKDOWN" | "MDX";
+
+/** What the API's step compile returns (see docs/specs/shiksha-paid-courses/00-contracts.md §7). */
+export type StepCompileResult =
+  | {
+      ok: true;
+      compiled:
+        | { format: "MARKDOWN"; markdown: string }
+        | { format: "MDX"; tree: { type: "root"; children: unknown[] } };
+    }
+  | { ok: false; error: { message: string; line?: number; column?: number } };
+
+export interface CourseChapter extends CourseStepFields {
   _id?: string;
   key: string;
   name: string;
   content: string;
   isOptional?: boolean;
+  isFreePreview?: boolean;
+  durationMinutes?: number;
+  contentFormat?: StepContentFormat;
   createdAt?: string;
   updatedAt?: string;
 }
 
-export interface Course {
+export interface Course extends CourseLandingFields {
   _id: string;
   contentId?: string;
   name: string;
@@ -586,8 +603,14 @@ export interface Course {
   coverImageURL: string;
   liveOn: string;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  /** Derived from `price` by the API. */
   isPremium?: boolean;
-  price?: number;
+  isPaid?: boolean;
+  /** Whole rupees. Missing or 0 means a Free Course. */
+  price?: number | null;
+  /** Crossed-out original price, whole rupees. */
+  compareAtPrice?: number | null;
+  featuredCouponId?: string | null;
   roadmap: RoadmapType;
   difficultyLevel: "Beginner" | "Intermediate" | "Advanced";
   features?: string[];
@@ -596,7 +619,7 @@ export interface Course {
   updatedAt?: string;
 }
 
-export interface CourseFormData {
+export interface CourseFormData extends CourseLandingFields {
   name: string;
   slug: string;
   description: string;
@@ -604,16 +627,24 @@ export interface CourseFormData {
   coverImageURL: string;
   liveOn: string;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
-  isPremium?: boolean;
-  price?: number;
+  /** Whole rupees; 0 for a Free Course. */
+  price?: number | null;
+  /** Crossed-out original price, whole rupees; null clears it. */
+  compareAtPrice?: number | null;
+  featuredCouponId?: string | null;
   roadmap: RoadmapType;
   difficultyLevel: "Beginner" | "Intermediate" | "Advanced";
   features?: string[];
 }
 
-export interface ChapterFormData {
+export interface ChapterFormData extends CourseStepFields {
   key: string;
   name: string;
   content: string;
   isOptional?: boolean;
+  /** Leave unset on a new chapter to let the API decide (a course's first chapter is a Free Preview). */
+  isFreePreview?: boolean;
+  /** Whole minutes; null clears it. */
+  durationMinutes?: number | null;
+  contentFormat?: StepContentFormat;
 }

@@ -15,8 +15,8 @@ export interface APIResponse<T = any> {
 
 export type APIMethodTypes = "GET" | "POST" | "PATCH" | "PUT";
 
-export type DatabaseQueryResponseType = {
-  data?: any;
+export type DatabaseQueryResponseType<T = APIResponse["data"]> = {
+  data?: T;
   error?: any;
   details?: any;
 };
@@ -97,6 +97,7 @@ export type UserPointsActionType =
   | "ENROLL_SHEET"
   | "ENROLL_PROJECT"
   | "COMPLETE_COURSE_CHAPTER"
+  | "COMPLETE_COURSE_MINI_PROJECT"
   | "COMPLETE_PROJECT_CHAPTER"
   | "COMPLETE_QUESTION"
   | "COMPLETE_COURSE_CERTIFICATE"

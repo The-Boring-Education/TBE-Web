@@ -14,14 +14,22 @@ import {
   sendAPIResponse,
 } from "@/lib/utils";
 import { withApiHandler } from "@/middleware/requestLogger";
+import { getAuthenticatedUserId, verifyOwnership } from "@/middleware/userAuth";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const { query } = req;
   const { userId } = query as { userId: string };
 
   switch (req.method) {
-    case "POST":
+    case "POST": {
+      // Without a userId this only adds to the shared catalogue; with one, it
+      // writes to that user's list, so only that user may do it.
+      if (userId) {
+        const authUserId = getAuthenticatedUserId(req, res);
+        if (!authUserId || !verifyOwnership(authUserId, userId, res)) return;
+      }
       return handleAddBulkPlaylist(req, res, userId);
+    }
     default:
       return res.status(apiStatusCodes.BAD_REQUEST).json(
         sendAPIResponse({

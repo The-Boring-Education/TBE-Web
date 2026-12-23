@@ -1,3 +1,4 @@
+import { COURSE_THEMES } from "@tbe/constants";
 import {
   applyContentIdOnCreate,
   CHAPTER_KEY_MAX_LENGTH,
@@ -8,6 +9,7 @@ import { type Model, model, models, Schema } from "mongoose";
 import {
   COURSE_STATUS,
   COURSE_STATUS_DEFAULT,
+  COURSE_STEP_TYPES,
   DATABASE_MODELS,
   DIFFICULTY_LEVEL,
   ROADMAPS,
@@ -38,8 +40,29 @@ const chapterSchema = new Schema<CourseChapterModel>(
       type: String,
       required: [true, "Chapter content is required"],
     },
+    type: { type: String, enum: COURSE_STEP_TYPES, default: "CHAPTER" },
+    requirements: { type: [String], default: undefined },
+    starterRepoUrl: String,
+    solutionUrl: String,
     isOptional: {
       type: Boolean,
+      default(this: CourseChapterModel) {
+        return this.type === "MINI_PROJECT";
+      },
+    },
+    isFreePreview: {
+      type: Boolean,
+      default: false,
+    },
+    durationMinutes: {
+      type: Number,
+      min: [1, "Duration must be at least 1 minute"],
+    },
+    // Chapters written before MDX have no value and are MARKDOWN.
+    contentFormat: {
+      type: String,
+      enum: ["MARKDOWN", "MDX"],
+      default: "MARKDOWN",
     },
   },
   { timestamps: true, _id: true },
@@ -47,6 +70,18 @@ const chapterSchema = new Schema<CourseChapterModel>(
 
 const CourseSchema = new Schema<CourseModel>(
   {
+    theme: {
+      type: String,
+      enum: Object.keys(COURSE_THEMES),
+      default: "aurora",
+    },
+    landing: { type: Schema.Types.Mixed },
+    contentVersion: {
+      type: Number,
+      min: 0,
+      default: 0,
+      validate: Number.isSafeInteger,
+    },
     contentId: {
       type: String,
       unique: true,
@@ -84,8 +119,19 @@ const CourseSchema = new Schema<CourseModel>(
       type: Boolean,
       default: false,
     },
+    // Whole rupees. Missing or 0 means a Free Course.
     price: {
       type: Number,
+    },
+    // Crossed-out original price, whole rupees.
+    compareAtPrice: {
+      type: Number,
+      min: [0, "Crossed-out price cannot be negative"],
+    },
+    featuredCouponId: {
+      type: Schema.Types.ObjectId,
+      ref: DATABASE_MODELS.COUPON,
+      default: null,
     },
     chapters: [chapterSchema],
     roadmap: { type: String, enum: ROADMAPS, required: true },
@@ -132,5 +178,6 @@ CourseSchema.path("chapters").validate((chapters: CourseChapterModel[]) => {
 }, "Chapter keys must be unique within a course");
 
 const Course: Model<CourseModel> =
-  models?.Course || model<CourseModel>(DATABASE_MODELS.COURSE, CourseSchema);
+  models[DATABASE_MODELS.COURSE] ||
+  model<CourseModel>(DATABASE_MODELS.COURSE, CourseSchema);
 export default Course;

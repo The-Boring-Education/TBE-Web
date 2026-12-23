@@ -360,14 +360,41 @@ export const recordPointEvent = async (
     throw new Error(`Unknown point action: ${String(input.actionType)}`);
   }
 
+  let result!: PointEventResult;
   for (let attempt = 1; ; attempt++) {
     try {
-      return await runAtomically((session) =>
+      result = await runAtomically((session) =>
         recordOnce(userId, input, points, now, session),
       );
+      break;
     } catch (error) {
       // A concurrent first write to the same unique row: retry and read the winner's state.
       if (!isDuplicateKeyError(error) || attempt >= MAX_ATTEMPTS) throw error;
     }
   }
+
+  // First qualifying non-reversal Learning Action promotes JOINED -> SUCCESSFUL
+  // referral attribution. Guarding on !ENGAGEMENT prevents recursion on REFER.
+  if (
+    !input.isReversal &&
+    classifyPointAction(input.actionType) !== "ENGAGEMENT" &&
+    Boolean(input.itemId)
+  ) {
+    try {
+      const { promoteReferralOnLearningAction } = await import("./referral");
+      await promoteReferralOnLearningAction({
+        refereeId: input.userId,
+        app: input.app ?? "PLATFORM",
+        now,
+      });
+    } catch (error) {
+      logger.error("PointLedger: referral promotion failed", {
+        refereeId: input.userId,
+        actionType: input.actionType,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  return result;
 };

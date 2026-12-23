@@ -35,13 +35,22 @@
       "import": "./src/analytics.ts",
       "require": "./src/analytics.ts"
     },
-    "./styles/common.css": "./src/styles/common.css"
+    "./styles/common.css": "./src/styles/common.css",
+    "./course-landing": {
+      "types": "./src/course-landing/index.tsx",
+      "default": "./src/course-landing/index.tsx"
+    },
+    "./step-content": {
+      "types": "./src/stepContent/index.ts",
+      "default": "./src/stepContent/index.ts"
+    }
   },
   "scripts": {
     "build": "echo 'No build step needed for components package'",
     "lint": "eslint ."
   },
   "dependencies": {
+    "@codesandbox/sandpack-react": "^2.20.0",
     "@headlessui/react": "^2.2.0",
     "@heroicons/react": "^2.0.17",
     "@radix-ui/react-context-menu": "^2.1.5",
@@ -80,12 +89,14 @@
     "cmdk": "^1.0.0",
     "dompurify": "^3.4.12",
     "framer-motion": "^12.4.2",
+    "hast-util-to-jsx-runtime": "^2.3.6",
     "input-otp": "^1.2.4",
     "jsdom": "^25.0.1",
     "katex": "^0.16.38",
     "lucide-react": "^0.462.0",
     "markdown-it": "^14.1.0",
     "markdown-it-texmath": "^1.0.0",
+    "mermaid": "^11.17.2",
     "next-themes": "^0.3.0",
     "react-datepicker": "^6.6.0",
     "react-hook-form": "^7.48.2",
@@ -105,6 +116,7 @@
   "devDependencies": {
     "@tbe/eslint-config": "workspace:*",
     "@types/dompurify": "^3.2.0",
+    "@types/hast": "^3.0.5",
     "@types/katex": "^0.16.8",
     "@types/markdown-it": "^14.1.2",
     "@types/react": "^18.3.24",

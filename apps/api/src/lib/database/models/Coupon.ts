@@ -1,3 +1,4 @@
+import { COUPON_DISCOUNT_TYPES } from "@tbe/constants";
 import { type Model, model, models, Schema } from "mongoose";
 
 import { DATABASE_MODELS } from "@/lib/constants";
@@ -13,9 +14,25 @@ const CouponSchema = new Schema<CouponModel>(
       trim: true,
       maxlength: [20, "Coupon code cannot exceed 20 characters"],
     },
+    discountType: {
+      type: String,
+      enum: COUPON_DISCOUNT_TYPES,
+      default: "PERCENT",
+      required: true,
+    },
+    discountAmount: {
+      type: Number,
+      required() {
+        return this.get("discountType") === "FLAT";
+      },
+      min: 1,
+      validate: Number.isSafeInteger,
+    },
     discountPercentage: {
       type: Number,
-      required: [true, "Discount percentage is required"],
+      required() {
+        return this.get("discountType") !== "FLAT";
+      },
       min: [1, "Discount must be at least 1%"],
       max: [100, "Discount cannot exceed 100%"],
     },
@@ -104,6 +121,7 @@ CouponSchema.virtual("isValid").get(function () {
 CouponSchema.index({ isActive: 1, expiryDate: 1 });
 
 const Coupon: Model<CouponModel> =
-  models?.Coupon || model<CouponModel>(DATABASE_MODELS.COUPON, CouponSchema);
+  models[DATABASE_MODELS.COUPON] ||
+  model<CouponModel>(DATABASE_MODELS.COUPON, CouponSchema);
 
 export default Coupon;

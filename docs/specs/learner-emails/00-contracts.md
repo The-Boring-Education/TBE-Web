@@ -229,11 +229,11 @@ interface NextStep {
   itemType: "COURSE" | "INTERVIEW_SHEET";
   itemId: string;
   itemName: string;
-  stepId: string; // chapter or question id
+  stepId: string; // Course Step id (Chapter or Mini Project) or question id
   stepTitle: string;
   url: string; // deep link (§10)
-  done: number; // finished chapters or questions in the item
-  total: number; // chapters or questions in the item's current content
+  done: number; // finished required Course Steps, or finished questions, in the item
+  total: number; // required Course Steps, or questions, in the item's current content
 }
 ```
 
@@ -260,7 +260,7 @@ The final copy is reviewed in S7.
 | Destination                     | Path                                                                                                                |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Course learn page (certificate) | `/shiksha/<courseSlug>/learn`                                                                                       |
-| Course chapter (Next Step)      | `/shiksha/<courseSlug>/learn?chapterId=<chapterId>`                                                                 |
+| Course step (Next Step)         | `/shiksha/<courseSlug>/learn?chapterId=<stepId>`; the learn page takes any Course Step's id, Mini Projects included |
 | Explore courses                 | `/shiksha/explore`                                                                                                  |
 | Interview sheet                 | `/interview-prep/<sheetSlug>`                                                                                       |
 | Interview question (Next Step)  | `/interview-prep/<sheetSlug>?question=<slug>`, using the shared interview-question URL helper that Site Search uses |

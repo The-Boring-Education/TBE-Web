@@ -10,6 +10,30 @@ const getSecret = (): string => {
   return secret;
 };
 
+export const signCoursePreview = (courseId: string) =>
+  jwt.sign({ type: "course_preview", courseId }, getSecret(), {
+    algorithm: "HS256",
+    expiresIn: "15m",
+    audience: "shiksha-preview",
+  });
+
+export function verifyCoursePreview(token: string, courseId: string): boolean {
+  try {
+    const payload = jwt.verify(token, getSecret(), {
+      algorithms: ["HS256"],
+      audience: "shiksha-preview",
+      maxAge: "15m",
+    });
+    return (
+      typeof payload !== "string" &&
+      payload.type === "course_preview" &&
+      payload.courseId === courseId
+    );
+  } catch {
+    return false;
+  }
+}
+
 export interface AccessTokenPayload {
   sub: string;
   email: string;

@@ -70,6 +70,7 @@ interface EnhancedSEOProps {
    * JSON-LD Schema configuration
    */
   schema?: {
+    jsonLd?: object[];
     /** Schema type to render */
     type?: SchemaType;
     /** Course data for Course schema */
@@ -288,14 +289,16 @@ const SEO = ({
   const canonicalUrl = `${baseDomain}${path}`;
 
   // Build OG URL (can include query params for tracking)
-  const ogUrl = `${baseDomain}${asPath === "/" ? "" : asPath}`;
+  const ogUrl = seoMeta.robots?.includes("noindex")
+    ? canonicalUrl
+    : `${baseDomain}${asPath === "/" ? "" : asPath}`;
 
   const ogImage = resolveOgImage(seoMeta.image, baseDomain);
   const isDefaultOgImage = ogImage === DEFAULT_OG_IMAGE.url;
   const ogImageAlt = isDefaultOgImage ? DEFAULT_OG_IMAGE.alt : seoMeta.title;
 
   // Build JSON-LD schemas
-  const jsonLdSchemas: object[] = [];
+  const jsonLdSchemas: object[] = [...(schema?.jsonLd ?? [])];
 
   // Add Organization schema by default (unless disabled)
   if (!schema?.disableOrganization) {
@@ -430,7 +433,7 @@ const SEO = ({
           key={`json-ld-${index}`}
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(schema),
+            __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
           }}
         />
       ))}

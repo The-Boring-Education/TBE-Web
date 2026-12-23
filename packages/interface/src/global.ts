@@ -93,6 +93,7 @@ const UserPointsActionType = [
   "ENROLL_SHEET",
   "ENROLL_PROJECT",
   "COMPLETE_COURSE_CHAPTER",
+  "COMPLETE_COURSE_MINI_PROJECT",
   "COMPLETE_PROJECT_CHAPTER",
   "COMPLETE_QUESTION",
   "COMPLETE_COURSE_CERTIFICATE",
@@ -146,10 +147,7 @@ export type UserRoleType =
   | "DEVREL_LEAD";
 
 export type PlatformUsageType =
-  | "LEARNING_TECH"
-  | "BUILDING_PROJECTS"
-  | "INTERVIEW_PREP"
-  | "JOB_SEARCH";
+  "LEARNING_TECH" | "BUILDING_PROJECTS" | "INTERVIEW_PREP" | "JOB_SEARCH";
 
 export type WorkDomainType =
   | "MERN Full-stack"

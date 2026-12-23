@@ -32,3 +32,4 @@ export {
 } from "./orders";
 export { readPaymentAnalyticsIds, trackPurchase } from "./purchaseAnalytics";
 export { resolveAuthoritativeOrderAmount } from "./resolveOrderAmount";
+export { selectPaymentGateway } from "./selectGateway";

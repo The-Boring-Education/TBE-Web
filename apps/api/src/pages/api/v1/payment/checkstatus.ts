@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 
 import { apiStatusCodes } from "@/lib/constants";
 import { checkPaymentStatusFromDB } from "@/lib/database";
+import { selectPaymentGateway } from "@/lib/services/payment/selectGateway";
 import { getPaymentStatusUserMessage, sendAPIResponse } from "@/lib/utils";
 import { firstQueryValue } from "@/lib/validation/queryParams";
 import { withApiHandler } from "@/middleware/requestLogger";
@@ -9,6 +10,7 @@ import { getAuthenticatedUserId } from "@/middleware/userAuth";
 
 /** Whether the signed-in user has paid access to a product. */
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
+  selectPaymentGateway();
   if (req.method !== "GET") {
     return res.status(apiStatusCodes.METHOD_NOT_ALLOWED).json(
       sendAPIResponse({

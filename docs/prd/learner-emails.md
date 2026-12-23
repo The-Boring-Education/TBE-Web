@@ -24,25 +24,25 @@ Admins get three new **Site Settings** (Completion Emails, Daily Nudges, Communi
 
 ### Celebrating completions
 
-1. As a learner who just ticked the last chapter of a course, I want a congratulatory email within moments, so that finishing feels recognised.
+1. As a learner who just finished the last required step of a course (a chapter, or a required mini project), I want a congratulatory email within moments, so that finishing feels recognised.
 2. As a learner who just ticked the last question of an interview sheet, I want a congratulatory email, so that finishing every question of a sheet feels like the achievement it is.
 3. As a learner who finished a course, I want the email to take me to my certificate, so that I can collect and share proof of my work.
 4. As a learner who finished a course or sheet, I want the email to suggest where to go next, so that I keep my momentum.
-5. As a learner who un-ticks and re-ticks the last chapter or question, I want no second email, so that TBE never feels spammy.
+5. As a learner who un-ticks and re-ticks the last chapter or question, or edits a mini project submission, I want no second email, so that TBE never feels spammy.
 6. As a learner who finished courses before this launched, I want no flood of late congratulations, so that the emails always feel timely.
-7. As a learner, I want ticking a chapter or question to work even if the email fails, so that email problems never get in the way of learning.
+7. As a learner, I want ticking a chapter or question, or submitting a mini project, to work even if the email fails, so that email problems never get in the way of learning.
 8. As a learner who finishes several courses, I want one email per course or sheet, so that each achievement is recognised on its own.
 9. As a learner, I want my name and the course or sheet name to appear correctly in the email, so that it feels personal and professional.
 
 ### Daily Nudge
 
-10. As a learner who learned recently but hasn't learned yet today, I want an evening email pointing at my exact next chapter or question, so that getting started again takes one click.
+10. As a learner who learned recently but hasn't learned yet today, I want an evening email pointing at my exact next course step or question, so that getting started again takes one click.
 11. As a learner who has already learned today, I want no nudge, so that TBE doesn't nag me about something I've already done.
 12. As a learner, I want the nudge to say how many of the last 7 days I learned, so that I'm encouraged to keep the habit.
 13. As a learner who hasn't learned for more than 7 days, I want daily emails to stop by themselves, so that I'm not pestered every day.
 14. As a learner with several courses or sheets in progress, I want the nudge to point at the one I most recently worked on, so that it continues my current focus.
 15. As a learner who has enrolled but never started anything, or has finished everything, I want no nudge, so that every email I get has something I can act on.
-16. As a learner, I want the link in the nudge to open exactly the chapter or question I should do next, so that I don't have to hunt for my place.
+16. As a learner, I want the link in the nudge to open exactly the course step or question I should do next, so that I don't have to hunt for my place.
 17. As a learner, I want at most one Daily Nudge per day even if the job runs again, so that I never get duplicates.
 18. As a learner, I want the nudge to arrive around 7 PM IST, so that I still have time to learn that day.
 
@@ -152,19 +152,19 @@ interface LearnerEmailDefinition<Context> {
 
 ### Completion triggers
 
-- **Course:** the chapter-toggle route already recomputes the learner's course completion after each toggle. Enrollment seeds every chapter, so "all chapters complete" is reliable. When a toggle marks a chapter complete and leaves the course complete, the route awaits a Completion Email for that course.
+- **Course:** a learner finishes a Course Step by ticking a Chapter or submitting a Mini Project. Both routes go through one course-progress service, which recomputes the learner's course completion from the course's current steps. A course is complete when every **required** Course Step is done. When a request finishes a step and moves the course from not complete to complete, the service awaits a Completion Email for that course. Submitting an optional Mini Project, or editing a submission, on an already-complete course sends nothing.
 - **Interview sheet:** both question-toggle routes already detect a finished sheet for the sheet-completion points. When a toggle marks a question complete, every question in the learner's progress is complete, and that progress covers every question in the sheet, the route awaits a Completion Email for that sheet.
-- Detection deliberately mirrors the gamification bonus logic: the state after the toggle plus the once-ever delivery key. Repeat clicks are harmless.
+- Detection mirrors the gamification bonus logic: the state after the request plus the once-ever delivery key. Repeat clicks are harmless.
 - The send is inline and awaited, not fire-and-forget ([ADR 0004](../adr/0004-learner-emails-delivery-ledger.md)). The common path, where nothing has just been finished, adds no database work. A finishing click adds roughly one email round trip.
 - No backfill. Finishes from before launch, or from while Completion Emails were switched off, never get an email later.
-- Content: course emails have a "Get your certificate" button to the course's learn page, which generates the certificate automatically once every chapter is done, plus a link to explore more courses. Sheet emails link back to the sheet and to explore more sheets.
+- Content: course emails have a "Get your certificate" button to the course's learn page, which generates the certificate automatically once every required Course Step is done, plus a link to explore more courses. Sheet emails link back to the sheet and to explore more sheets.
 
 ### Daily Nudge audience and Next Step
 
 - "Did a Learning Action on day D" means the learner has a **Daily Period Score above 0 for D**. That read is index-backed and consistent with the leaderboard's definition of learning.
 - The audience on IST day D is: learners with a Daily Period Score above 0 on any of D-7 … D-1, minus learners with one above 0 on D. It's then narrowed to learners who have a Next Step. Learners are processed in ascending id order so a run can resume from a cursor.
-- **Next Step:** among the learner's courses and interview sheets that are started (at least one chapter or question done) but not finished, take the one with the most recent progress. Its Next Step is the first unfinished chapter or question in content order. Links reuse the existing app deep links: a course chapter opens the course learn page at that chapter, and an interview question opens the sheet with its question slug, built by the same helper the sheet page and Site Search use.
-- The email shows the course or sheet name, the Next Step's title, progress such as "7 of 12 chapters", and "you learned on N of the last 7 days". All of it comes from the same reads, with no extra streak query. The product's visit streak is a separate measure and is deliberately not quoted.
+- **Next Step:** among the learner's courses and interview sheets that are started (at least one Course Step or question done) but not finished, take the one with the most recent progress. Its Next Step is the first unfinished required Course Step or question in content order. Optional steps are never a Next Step. A Paid Course whose Next Step is a Locked Step for the learner is skipped, so a nudge never sends a learner to a paywall. Links reuse the existing app deep links: a Course Step opens the course learn page at that step, and an interview question opens the sheet with its question slug, built by the same helper the sheet page and Site Search use.
+- The email shows the course or sheet name, the Next Step's title, progress such as "7 of 12 steps", and "you learned on N of the last 7 days". All of it comes from the same reads, with no extra streak query. The product's visit streak is a separate measure and is deliberately not quoted.
 
 ### Community Invite audience and Community Joined
 

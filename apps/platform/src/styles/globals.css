@@ -135,6 +135,20 @@
     @apply absolute top-[62%] left-1/2 transform -translate-x-1/2 font-bold text-[0.6rem] sm:text-[1.5rem] md:text-[2rem];
   }
 
+  /* The text sizes above follow the viewport; a smaller preview scales them with its own width. */
+  .certificate-preview {
+    container-type: inline-size;
+  }
+
+  .certificate-preview .certificate-userName,
+  .certificate-preview .certificate-coursename {
+    font-size: 3.125cqw;
+  }
+
+  .certificate-preview .certificate-date {
+    font-size: 2.5cqw;
+  }
+
   .checkbox,
   .radio {
     @apply flex items-center gap-2 px-3 py-2 border label rounded-full transition-all duration-150 cursor-pointer shadow-md;

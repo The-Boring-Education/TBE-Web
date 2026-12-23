@@ -4,6 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockAwardPoints = vi.fn();
 const mockUpdateUserCourseChapterInDB = vi.fn();
+const mockLoadCourseForViewer = vi.fn();
+
+const courseWithAccess = (lockedStepIds: string[] = []) => ({
+  data: {
+    _id: "course-1",
+    chapters: [{ _id: "chapter-1" }, { _id: "chapter-2" }],
+    access: { lockedStepIds },
+  },
+});
+
 const mockNotifyCourseCompleted = vi.fn();
 
 vi.mock("../../../../api/src/lib/services/learnerEmails", () => ({
@@ -25,9 +35,19 @@ vi.mock("../../../../api/src/lib/constants", () => ({
   apiStatusCodes: {
     OKAY: 200,
     BAD_REQUEST: 400,
+    FORBIDDEN: 403,
+    NOT_FOUND: 404,
     INTERNAL_SERVER_ERROR: 500,
     METHOD_NOT_ALLOWED: 405,
   },
+}));
+
+vi.mock("../../../../api/src/lib/services/shiksha/courseAccess", () => ({
+  loadCourseForViewer: (...args: unknown[]) => mockLoadCourseForViewer(...args),
+}));
+
+vi.mock("../../../../api/src/middleware/userAuth", () => ({
+  getOptionalUserId: () => "user-1",
 }));
 
 vi.mock("../../../../api/src/middleware/requestLogger", () => ({
@@ -60,6 +80,67 @@ describe("User Shiksha Course API Route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAwardPoints.mockResolvedValue(undefined);
+    mockLoadCourseForViewer.mockResolvedValue(courseWithAccess());
+  });
+
+  it("refuses a Locked Step with 403 and saves nothing", async () => {
+    mockLoadCourseForViewer.mockResolvedValue(courseWithAccess(["chapter-1"]));
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "PATCH",
+      body: {
+        userId: "user-1",
+        courseId: "course-1",
+        chapterId: "chapter-1",
+        isCompleted: true,
+      },
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(403);
+    expect(mockUpdateUserCourseChapterInDB).not.toHaveBeenCalled();
+    expect(mockAwardPoints).not.toHaveBeenCalled();
+  });
+
+  it("decides access for the learner, never as an admin", async () => {
+    mockUpdateUserCourseChapterInDB.mockResolvedValue({ data: {} });
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "PATCH",
+      body: {
+        userId: "user-1",
+        courseId: "course-1",
+        chapterId: "chapter-1",
+        isCompleted: true,
+      },
+    });
+
+    await handler(req, res);
+
+    expect(mockLoadCourseForViewer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        courseId: "course-1",
+        viewer: { userId: "user-1", isAdmin: false },
+      }),
+    );
+  });
+
+  it("returns 404 for a chapter that isn't in the course", async () => {
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "PATCH",
+      body: {
+        userId: "user-1",
+        courseId: "course-1",
+        chapterId: "not-a-chapter",
+        isCompleted: true,
+      },
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(404);
+    expect(mockUpdateUserCourseChapterInDB).not.toHaveBeenCalled();
   });
 
   it("rejects non-PATCH with 400", async () => {

@@ -1,12 +1,40 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { routes } from "@tbe/constants";
+import type { CourseLearner } from "@tbe/types";
 
 import api from "@/lib/axios";
 import type {
   ChapterFormData,
   Course,
   CourseFormData,
+  StepCompileResult,
+  StepContentFormat,
   UserCourse,
 } from "@/types";
+
+const learnersPath = (courseId: string) =>
+  `/admin/shiksha/${encodeURIComponent(courseId)}/learners`;
+
+export const useCourseLearners = (courseId: string) =>
+  useQuery({
+    queryKey: ["course", courseId, "learners"],
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () =>
+      (await api.get<{ data: CourseLearner[] }>(learnersPath(courseId))).data
+        .data,
+  });
+
+export const exportCourseLearners = async (courseId: string) => {
+  const { data } = await api.get<Blob>(learnersPath(courseId), {
+    params: { format: "csv" },
+    responseType: "blob",
+  });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(data);
+  link.download = `learners-${courseId}.csv`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+};
 
 interface UserCoursesResponse {
   data: UserCourse[];
@@ -79,6 +107,14 @@ export const useCourse = (courseId?: string) => {
     enabled: Boolean(courseId),
   });
 };
+
+export async function requestCoursePreview(courseId: string) {
+  const { data } = await api.post<{ data: { token: string } }>(
+    routes.api.coursePreviewToken(courseId),
+  );
+  if (!data.data?.token) throw new Error("Preview unavailable");
+  return data.data.token;
+}
 
 export const useCreateCourse = () => {
   const queryClient = useQueryClient();
@@ -229,4 +265,16 @@ export const useDeleteChapter = () => {
       });
     },
   });
+};
+
+/** Compiles a step exactly as learners will receive it, for Admin's live preview. */
+export const compileStepPreview = async (
+  content: string,
+  format: StepContentFormat,
+): Promise<StepCompileResult> => {
+  const response = await api.post("/admin/shiksha/compile", {
+    content,
+    format,
+  });
+  return response.data?.data as StepCompileResult;
 };

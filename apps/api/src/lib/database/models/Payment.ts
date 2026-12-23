@@ -29,6 +29,11 @@ const PaymentSchema: Schema<PaymentModel> = new Schema(
       required: true,
       min: [0, "Amount cannot be negative"],
     },
+    /** Payment gateway charges (incl. GST) included in `amount`. Course orders only. */
+    gatewayFee: {
+      type: Number,
+      min: [0, "Gateway fee cannot be negative"],
+    },
     orderId: {
       type: String,
       required: true,
