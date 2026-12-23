@@ -1,4 +1,5 @@
 import { isValidOnboardingProduct } from "@tbe/config";
+import { getSafeOnboardingRedirect } from "@tbe/hooks/safeOnboardingRedirect";
 import useOnboarding from "@tbe/hooks/useOnboarding";
 import { isUserGloballyOnboarded } from "@tbe/utils/onboarding";
 import React from "react";
@@ -95,7 +96,7 @@ const Onboarding: React.FC = () => {
   const userId = searchParams.get("userId") || "";
   const productId = searchParams.get("productId") || "webapp";
   const from = searchParams.get("from") || "";
-  const redirect = searchParams.get("redirect") || "/";
+  const redirect = getSafeOnboardingRedirect(searchParams.get("redirect"));
   const token = searchParams.get("token") || "";
 
   const {
