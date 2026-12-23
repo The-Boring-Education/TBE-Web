@@ -24,6 +24,7 @@ import courses from "@api/pages/api/v1/shiksha/index";
 import complete from "@api/pages/api/v1/user/shiksha/course";
 import submit from "@api/pages/api/v1/user/shiksha/course/submission";
 import enroll from "@api/pages/api/v1/user/shiksha/enroll";
+import { calculateGatewayFee } from "@tbe/utils";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createMocks, type RequestMethod } from "node-mocks-http";
 import {
@@ -266,12 +267,14 @@ describe("Paid course journey", () => {
     expect(preview.chapters[1]).not.toHaveProperty("content");
     await finish(two, 403);
     const { orderId } = await order("LAUNCH");
+    // Course orders charge the gateway fee on top of the ₹99 offer price.
+    const charged = 99 + calculateGatewayFee(99);
     expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({ amount: 99 }),
+      expect.objectContaining({ amount: charged }),
     );
     await deliver(orderId);
     expect(await check(orderId)).toMatchObject({
-      amount: 99,
+      amount: charged,
       paymentStatus: "SUCCESS",
     });
     const purchased = await read(learner);
