@@ -199,7 +199,7 @@ An Analytics Event sent by the API through the GA4 Measurement Protocol rather t
 ### Site control
 
 **Site Setting**:
-An admin-controlled, per-environment switch that changes what every learner sees within minutes and without a release (e.g. Site Search on/off, Pricing Surface on/off). A Site Setting nobody has set keeps today's behaviour.
+An admin-controlled, per-environment switch that changes what every learner sees or receives within minutes and without a release (e.g. Site Search on/off, Pricing Surface on/off, Daily Nudges on/off). A Site Setting nobody has set keeps today's behaviour.
 _Avoid_: Feature flag (TBE does not target individual learners or run experiments with it), env var, config
 
 ### Shiksha Courses
@@ -264,6 +264,40 @@ _Avoid_: Discount code, promo
 The one Coupon a Paid Course advertises on its Course Landing Page and applies automatically when the learner clicks Buy.
 _Avoid_: Launch price (the Course's price itself never changes for a Featured Coupon)
 
+### Learner Emails
+
+**Learner Email**:
+An email TBE sends on its own initiative to motivate a learner: celebrating progress, nudging them to keep learning, or inviting them into the community. Account emails (welcome, enrollment confirmation, payments) are not Learner Emails.
+_Avoid_: Engagement email (Engagement already names a Point Event class), marketing email, newsletter
+
+**Triggered Email** / **Scheduled Email**:
+A Triggered Email is caused by the learner's own achievement (Completion Emails, and leaderboard emails at **Period Close**). A Scheduled Email goes out on TBE's clock (Daily Nudge, Community Invite). A learner gets at most one Scheduled Email per IST day, and that limit never holds back a Triggered Email.
+_Avoid_: Cron email, campaign, transactional email
+
+**Completion Email**:
+The Triggered Email celebrating a learner finishing a course or interview sheet, sent moments after it happens. A learner gets at most one per course or sheet, ever, and there's no backfill: finishes from before launch, or from while Completion Emails were switched off, never get one later.
+_Avoid_: Certificate email (the certificate is claimed separately), milestone email
+
+**Daily Nudge**:
+The 19:00 IST Scheduled Email that points a learner at their **Next Step**. It goes only to learners who did a Learning Action in the previous 7 days, have a started-but-unfinished course or interview sheet, and haven't done a Learning Action yet today. It's a streak-saver for active learners, not a way to win back dormant ones.
+_Avoid_: Daily digest, daily recap, reminder, reactivation
+
+**Next Step**:
+The one Learning Item a Learner Email sends a learner to: the first unfinished required **Course Step** or question, in content order, of the course or sheet they most recently made progress on. Optional steps are never a Next Step, and a course whose next step is a **Locked Step** for the learner is passed over, so a Learner Email never sends a learner to a paywall.
+_Avoid_: Recommendation (that's choosing new content), resume point
+
+**Community Invite**:
+The Sunday 11:00 IST Scheduled Email inviting a learner who signed up or did a Learning Action in the last 90 days into the TBE WhatsApp community. It stops for good once they are **Community Joined** or have had 4 invites.
+_Avoid_: Newsletter, weekly digest
+
+**Community Joined**:
+TBE's record that a learner opened the community link from a Community Invite. TBE can't see WhatsApp membership, so the click stands in for joining.
+_Avoid_: Community member (TBE doesn't know membership)
+
+**Email Preference**:
+A learner's on/off switch for one kind of Learner Email: Completion Emails, Daily Nudges, Community Invites or leaderboard emails. Each is on by default and can be changed from the profile or from the one-click unsubscribe link in each email; that link can also turn every kind off at once.
+_Avoid_: Subscription (that's a paid plan), opt-in, notification settings
+
 ## Relationships
 
 - A learner has many **Point Events**; their sum is **Lifetime Points**, which determines one **Level**.
@@ -278,6 +312,8 @@ _Avoid_: Launch price (the Course's price itself never changes for a Featured Co
 - A **Course** has one ordered list of **Course Steps**; each is a **Chapter** or a **Mini Project**. A learner has at most one **Project Submission** per Mini Project; their **Projects Built** counts them.
 - A **Paid Course** has zero or more **Free Preview** steps; every other step is a **Locked Step** for a learner without **Full Access**.
 - A Paid Course can have many **Coupons** that apply to it and at most one **Featured Coupon**, which is one of them.
+- Every **Learner Email** is either a **Triggered Email** or a **Scheduled Email**, and a learner has exactly one **Email Preference** per kind. Each kind except leaderboard emails is also switched on or off for everyone by its own **Site Setting**.
+- A learner gets at most one **Completion Email** per course or interview sheet, at most 4 **Community Invites** in total, and at most one **Scheduled Email** per IST day.
 
 ## Example dialogue
 
@@ -285,6 +321,10 @@ _Avoid_: Launch price (the Course's price itself never changes for a Featured Co
 > **Domain expert:** No. Enrolling is an engagement Point Event; it raises her Lifetime Points and might level her up, but it isn't a Learning Action, so her Period Score is unchanged.
 > **Dev:** And if she completes a question and then un-completes it?
 > **Domain expert:** Two Point Events: +10 then −10. Her Period Score nets to zero.
+> **Dev:** Priya ticks the last question of her interview sheet at 6 PM, un-ticks it, then ticks it again. How many emails does she get?
+> **Domain expert:** One Completion Email. Re-finishing never sends another. She gets no Daily Nudge that evening either, because she already did a Learning Action today.
+> **Dev:** Rahul learned on Friday but not yet on Sunday. Does he get the Sunday Community Invite and the 7 PM Daily Nudge?
+> **Domain expert:** Only the 11 AM Community Invite. A learner gets at most one Scheduled Email per day, so the nudge is skipped. If he'd finished a course that day, the Completion Email would still go out; Triggered Emails don't count toward the limit.
 
 > **Dev:** Riya bought a 1-month On-Campus Plan last year. Does she still have access now that On-Campus is a One-Time Product?
 > **Domain expert:** Yes. Grandfathering gave her Lifetime Access. Her old Plan is a Retired Plan, so nobody can buy it any more, but her access doesn't depend on it.
@@ -300,3 +340,4 @@ _Avoid_: Launch price (the Course's price itself never changes for a Featured Co
 - "SKU" was used for a course's price — resolved: a **Paid Course** is a One-Time Product priced on the Course itself; there is no separate SKU or Plan for a course.
 - "Free" was used both for a course with no price and for a learner who paid ₹0 with a coupon — resolved: only a **Free Course** is free for everyone; a 100%-off **Coupon** is still a Purchase.
 - "MDX content" was used for all chapter content — resolved: existing Chapters stay Markdown; new Course Steps are written in MDX. Both render in the same learn page.
+- "Engagement emails" was used for all three new emails, but **Engagement Action** already names a Point Event class. Resolved: the umbrella term is **Learner Email**, and "engagement" stays reserved for Point Events.
