@@ -9,6 +9,7 @@ import type {
 } from "@/lib/interfaces";
 import { logger } from "@/lib/utils/logger";
 
+import InterviewSheet from "../models/InterviewPrep/Sheet";
 import LearnerEmailDelivery from "../models/LearnerEmailDelivery";
 import Course from "../models/Shiksha/Course";
 import UserCourse from "../models/Shiksha/UserCourse";
@@ -127,6 +128,40 @@ export const hasFinishedEveryCourseChapterInDB = async (
       error: errorMessage(error),
     });
     return { error: "Failed to load course progress" };
+  }
+};
+
+/** The sheet's name, slug and current question ids, to check a learner covered every question. */
+export const getSheetNameSlugAndQuestionIdsFromDB = async (
+  sheetId: string,
+): Promise<
+  QueryResult<{
+    id: string;
+    name: string;
+    slug: string;
+    questionIds: string[];
+  } | null>
+> => {
+  try {
+    if (!mongoose.isValidObjectId(sheetId)) return { data: null };
+    const sheet = await InterviewSheet.findOne({ _id: { $eq: sheetId } })
+      .select({ name: 1, slug: 1, "questions._id": 1 })
+      .lean();
+    if (!sheet) return { data: null };
+    return {
+      data: {
+        id: String(sheet._id),
+        name: sheet.name,
+        slug: sheet.slug,
+        questionIds: (sheet.questions ?? []).map((q) => String(q._id)),
+      },
+    };
+  } catch (error) {
+    logger.error("DB: getSheetNameSlugAndQuestionIdsFromDB failed", {
+      sheetId,
+      error: errorMessage(error),
+    });
+    return { error: "Failed to load sheet" };
   }
 };
 

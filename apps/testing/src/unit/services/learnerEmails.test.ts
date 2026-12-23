@@ -3,7 +3,10 @@ import {
   signLearnerEmailToken,
   verifyLearnerEmailToken,
 } from "@api/lib/services/learnerEmails/links";
-import { courseCompletionEmailTemplate } from "@api/lib/services/learnerEmails/templates";
+import {
+  courseCompletionEmailTemplate,
+  sheetCompletionEmailTemplate,
+} from "@api/lib/services/learnerEmails/templates";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 const USER_ID = "64b7f0c2a1b2c3d4e5f60718";
@@ -113,6 +116,45 @@ describe("course Completion Email template", () => {
     expect(html).toContain("Manage email preferences");
     expect(html).toContain(
       "You're getting this because you finished a course on TBE.",
+    );
+  });
+});
+
+describe("sheet Completion Email template", () => {
+  const links = {
+    unsubscribeKind: "https://api/unsub-kind",
+    unsubscribeAll: "https://api/unsub-all",
+    managePreferences: "https://www.example.com/user/profile",
+  };
+
+  it("escapes names and links back to the sheet, more sheets and the footer", () => {
+    const { subject, html } = sheetCompletionEmailTemplate(
+      { name: "Priya <i>S</i>" },
+      {
+        item: {
+          type: "INTERVIEW_SHEET",
+          id: "s1",
+          name: "Top 50 <script>x</script>",
+          slug: "top-50-dsa",
+        },
+      },
+      links,
+    );
+    expect(subject).toBe("🎯 You finished Top 50 <script>x</script>!");
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("Hi Priya,");
+    expect(html).toContain(
+      'href="https://www.example.com/interview-prep/top-50-dsa"',
+    );
+    expect(html).toContain("Back to Top 50 &lt;script&gt;x&lt;/script&gt;");
+    expect(html).toContain(
+      'href="https://www.example.com/interview-prep/explore"',
+    );
+    expect(html).toContain('href="https://api/unsub-kind"');
+    expect(html).toContain('href="https://api/unsub-all"');
+    expect(html).toContain('href="https://www.example.com/user/profile"');
+    expect(html).toContain(
+      "You're getting this because you finished an interview sheet on TBE.",
     );
   });
 });
