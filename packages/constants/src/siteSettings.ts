@@ -5,6 +5,7 @@ export const SITE_SETTING_DEFAULTS: Readonly<SiteSettings> = {
   siteSearch: false,
   pricingSurface: true,
   referralSystem: false,
+  completionEmails: false,
 };
 
 export const SITE_SETTING_KEYS = Object.keys(
@@ -28,6 +29,11 @@ export const SITE_SETTING_DETAILS: Readonly<
     label: "Referral System",
     description:
       "Enables the /referrals learner page, /learn Invite Friends prompts, and onboarding referral code attribution.",
+  },
+  completionEmails: {
+    label: "Completion Emails",
+    description:
+      "Emails learners the moment they finish a course or interview sheet.",
   },
 };
 

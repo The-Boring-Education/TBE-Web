@@ -2,7 +2,8 @@
  * Site Settings — admin-controlled, per-environment switches that change what
  * every learner sees without a release (see CONTEXT.md → Site Setting).
  */
-export type SiteSettingKey = "siteSearch" | "pricingSurface" | "referralSystem";
+export type SiteSettingKey =
+  "siteSearch" | "pricingSurface" | "referralSystem" | "completionEmails";
 
 export type SiteSettings = Record<SiteSettingKey, boolean>;
 
