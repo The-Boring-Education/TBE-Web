@@ -12,6 +12,7 @@ import type {
   GetAllQuestionsRequestProps,
   MarkQuestionCompletedRequestProps,
 } from "@/lib/interfaces";
+import { notifySheetQuestionToggled } from "@/lib/services/learnerEmails";
 import { sendAPIResponse } from "@/lib/utils";
 import { withUserAuth } from "@/middleware/admin";
 import { withApiHandler } from "@/middleware/requestLogger";
@@ -83,6 +84,12 @@ const handleMarkQuestionCompleted = async (
     const sheetGamification = await awardSheetCompletion({
       userId,
       sheetId,
+      userSheet: data,
+      isCompleted,
+    });
+    await notifySheetQuestionToggled({
+      userId: String(userId),
+      sheetId: String(sheetId),
       userSheet: data,
       isCompleted,
     });

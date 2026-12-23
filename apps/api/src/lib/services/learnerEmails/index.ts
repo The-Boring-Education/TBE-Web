@@ -1,5 +1,8 @@
 export { isShippedLearnerEmailKind, LEARNER_EMAIL_CATALOG } from "./catalog";
-export { notifyCourseCompleted } from "./completion";
+export {
+  notifyCourseCompleted,
+  notifySheetQuestionToggled,
+} from "./completion";
 export {
   buildLearnerEmailLinks,
   learnerEmailPlatformUrl,

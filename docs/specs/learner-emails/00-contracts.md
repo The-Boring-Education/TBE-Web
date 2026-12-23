@@ -208,7 +208,7 @@ interface LearnerEmailLinks {
 interface LearnerEmailContext {
   COMPLETION_EMAIL: {
     item: {
-      type: "COURSE" | "INTERVIEW_SHEET"; // S1 ships "COURSE" only; S2 widens the type
+      type: "COURSE" | "INTERVIEW_SHEET";
       id: string;
       name: string;
       slug: string;
@@ -293,7 +293,7 @@ GET /api/v1/admin/learner-emails/preview?kind=COMMUNITY_INVITE&userId=<id>
 - Auth: an admin JWT or `x-admin-secret`. Without one: 401/403.
 - Response `data`: `{ to, subject, html }`, built from the learner's real data and real links.
 - It **never** claims or sends, and it ignores the Site Setting, the Email Preference and the recipient guard.
-- **400:** unknown kind or missing ids. **404:** learner, course or sheet not found. **422:** the learner has no Next Step (Daily Nudge only).
+- **400:** unknown kind, missing ids, or both `courseId` and `sheetId` (Completion Emails need exactly one). **404:** learner, course or sheet not found. **422:** the learner has no Next Step (Daily Nudge only).
 
 ### Email preferences (S3)
 
