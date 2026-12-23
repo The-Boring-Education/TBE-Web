@@ -10,9 +10,13 @@ import {
 vi.mock("@/lib/database", () => ({
   getAllCourseFromDB: vi.fn(),
   getCourseBySlugFromDB: vi.fn(),
-  getCourseBySlugWithUserFromDB: vi.fn(),
   getAllEnrolledCoursesFromDB: vi.fn(),
   addACourseToDB: vi.fn(),
+}));
+
+// A single course is read through Course Access, which redacts Locked Steps.
+vi.mock("@/lib/services/shiksha/courseAccess", () => ({
+  loadCourseForViewer: vi.fn(),
 }));
 
 // Mock middleware
@@ -54,8 +58,8 @@ import {
   addACourseToDB,
   getAllCourseFromDB,
   getCourseBySlugFromDB,
-  getCourseBySlugWithUserFromDB,
 } from "@/lib/database";
+import { loadCourseForViewer } from "@/lib/services/shiksha/courseAccess";
 
 // Helper to create mock mongoose-like documents
 function createMockCourse(id: string, data: any) {
@@ -105,9 +109,8 @@ describe("Shiksha API - /api/v1/shiksha", () => {
         title: "JavaScript",
       };
 
-      vi.mocked(getCourseBySlugWithUserFromDB).mockResolvedValue({
-        data: mockCourse,
-        error: null,
+      vi.mocked(loadCourseForViewer).mockResolvedValue({
+        data: mockCourse as never,
       });
 
       const req = createMockRequest("GET", undefined, {
@@ -122,9 +125,9 @@ describe("Shiksha API - /api/v1/shiksha", () => {
     });
 
     it("should return 404 when course not found", async () => {
-      vi.mocked(getCourseBySlugWithUserFromDB).mockResolvedValue({
-        data: null,
+      vi.mocked(loadCourseForViewer).mockResolvedValue({
         error: "Not found",
+        notFound: true,
       });
 
       const req = createMockRequest("GET", undefined, { slug: "non-existent" });

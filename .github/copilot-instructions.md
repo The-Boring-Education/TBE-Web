@@ -8,7 +8,7 @@ This file covers all four repositories in this workspace. Apply the relevant sec
 
 | Repository          | Type               | Stack                                                                                |
 | ------------------- | ------------------ | ------------------------------------------------------------------------------------ |
-| `TBE-Web`           | Turborepo monorepo | Next.js 14 (Pages Router), TypeScript, MongoDB/Mongoose, Tailwind CSS, Framer Motion |
+| `TBE-Web`           | Turborepo monorepo | Next.js 14 (Pages and App Routers), Vite, TypeScript, MongoDB/Mongoose, Tailwind CSS |
 | `tbe-admin`         | Vite SPA           | React 18, Vite, TypeScript, shadcn/ui, Redux Toolkit, TanStack Query, Axios          |
 | `The-Boring-Agents` | Python API         | FastAPI, LangGraph, LangChain, OpenAI, Pydantic v2                                   |
 | `vidya-pod`         | Next.js app        | Next.js 15 (App Router), React 19, Supabase, Tailwind v4, Zod                        |
@@ -20,33 +20,35 @@ This file covers all four repositories in this workspace. Apply the relevant sec
 ### 2.1 Tech Stack
 
 - **Monorepo tooling**: Turborepo + pnpm 10 (workspaces)
-- **Apps**: Next.js 14 Pages Router (all apps except `onboarding` which is Vite/React)
+- **Apps**: Match the target app's router and providers (section 2.2).
 - **TypeScript**: 5, strict mode
-- **UI**: `@tbe/components` (custom library — Tailwind CSS + Framer Motion). **No shadcn/ui, no MUI**.
+- **UI**: Prefer existing `@tbe/components` (Tailwind CSS + Framer Motion) or the app's local primitives. Do not introduce a new UI library.
 - **Auth**: `@tbe/auth` (JWT, Google OAuth). Tokens: `tbe_access_token` / `tbe_refresh_token`.
 - **Database**: MongoDB via Mongoose, only in `apps/api`
-- **Data fetching**: `@tbe/query` (TanStack Query wrapper). `useApi` is **deprecated**.
+- **Data fetching**: `@tbe/query` (TanStack Query wrapper); Admin uses `@tanstack/react-query` directly. `useApi` is **deprecated**.
 - **State**: Custom hooks in `@tbe/hooks`. No Zustand/Redux in TBE-Web.
 - **Testing**: Vitest (unit/integration) + Playwright (E2E) — all in `apps/testing`
 - **Monitoring**: Sentry (`@sentry/nextjs`)
 - **Package manager**: pnpm only
 
-### 2.2 Folder Structure
+### 2.2 App map and shared packages
+
+Check the target app's `package.json`, entry point, Tailwind config and a sibling route before choosing a pattern. Paths below are relative to `apps/<app>/`.
+
+| Apps                                                                                                             | Entry point                                   | Follow                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `platform` (including `src/pages/quizzes/`), `prep-yatra`, `dsayatra`, `resume-yatra`, `oncampus`, `contributor` | `src/pages/_app.tsx`                          | Pages Router. Reuse the existing shell and providers; Contributor has its own UI.                                             |
+| `resources`, `techyatra`                                                                                         | `src/app/layout.tsx`, `src/app/providers.tsx` | App Router. Keep metadata and server/client boundaries; no `getStaticProps` or Pages Router wrappers.                         |
+| `admin`                                                                                                          | `src/main.tsx`, `src/App.tsx`                 | Vite, React Router, local `src/components/ui/`, `src/api/` and Axios. This is not the separate `tbe-admin` repo in section 3. |
+| `onboarding`                                                                                                     | `src/main.tsx`                                | Vite, `TBEQueryProvider` and local onboarding components.                                                                     |
+| `api`                                                                                                            | `src/pages/api/v1/`                           | Backend routes, MongoDB and business logic.                                                                                   |
+| `testing`                                                                                                        | `src/`, `playwright.config.ts`                | Vitest and Playwright. Check available projects before selecting a browser suite.                                             |
+
+For UI work, follow [TBE UI quality](skills/tbe-ui-quality/SKILL.md). For fixes, refactors and sensitive behavior, follow [TBE safe change](skills/tbe-safe-change/SKILL.md). Combine them when behavior and presentation both change.
 
 ```
 TBE-Web/
-├── apps/
-│   ├── api/          ← Backend: all API routes under /api/v1/, MongoDB models, services
-│   ├── platform/     ← Main frontend (port 3000)
-│   ├── prep-yatra/   ← Interview prep (port 3001)
-│   ├── quizes/       ← Quizzes (port 3002)
-│   ├── techyatra/    ← Tech paths (port 3003)
-│   ├── onboarding/   ← Onboarding flow (Vite, port 5173)
-│   ├── dsayatra/     ← DSA learning (port 3005)
-│   ├── resume-yatra/ ← Resume builder (port 3006)
-│   ├── oncampus/     ← On-campus program (port 3007)
-│   └── testing/      ← ALL tests: unit, integration, e2e
-├── packages/
+└── packages/
 │   ├── components/   ← @tbe/components: shared UI
 │   ├── hooks/        ← @tbe/hooks: shared React hooks
 │   ├── types/        ← @tbe/types: DB types + API types
@@ -56,12 +58,13 @@ TBE-Web/
 │   ├── utils/        ← @tbe/utils: shared utilities (sendRequest, etc.)
 │   ├── services/     ← @tbe/services: API service functions
 │   ├── gamification/ ← @tbe/gamification: points, badges, leaderboard
-│   └── query/        ← @tbe/query: TanStack Query wrapper
+│   └── api/          ← @tbe/query: TanStack Query wrapper (not the backend)
 ```
 
 ### 2.3 UI Component Rules
 
-- All reusable components live in `packages/components/`
+Keep action names, hierarchy, feedback and keyboard behavior consistent across apps. Preserve each app's visual identity and density. Reuse the local pattern for a single app; put genuinely shared UI in `packages/components/`. The following rules apply to shared components:
+
 - Props interfaces go in `packages/interface/src/Components.ts`
 - Use `import type { MyComponentProps } from "@tbe/interface"` before defining the component
 - Variants are string unions: `"PRIMARY" | "SECONDARY" | "OUTLINE" | "GHOST" | "SUCCESS" | "NEUTRAL"` — never booleans
@@ -95,6 +98,8 @@ export default FeatureCard;
 ```
 
 ### 2.4 Next.js Pages Router Rules
+
+For public Pages Router routes using the shared Platform shell (not App Router or Vite), follow the pattern below. Check `_app.tsx` first to avoid duplicating layouts.
 
 - Every public page must include `<SEO seoMeta={seoMeta} />` from `@tbe/components`
 - `seoMeta` comes from `getPreFetchProps` via `getStaticProps`
@@ -188,7 +193,7 @@ export default withApiHandler(handler);
 - Every query function returns `Promise<{ data?: any; error?: string }>`
 - Schema enum values reference imported constants — never inline string arrays
 - Model registration: `models[DATABASE_MODELS.X] || model(DATABASE_MODELS.X, Schema)`
-- Monetary values stored as integers (paise/cents)
+- Preserve each model's currency units. Course prices are whole INR rupees; Cashfree `order_amount` is INR with up to two decimals, not integer paise.
 - Virtual getters for computed fields (e.g. `isExpired`, `isValid`)
 
 ```ts
@@ -214,19 +219,19 @@ export default ResourceModelClass;
 
 ### 2.7 Hooks & Data Fetching Rules
 
-- Use `useQuery`/`useMutation` from `@tbe/query` — `useApi` is deprecated
+- Use `useQuery`/`useMutation` from `@tbe/query` in apps with `TBEQueryProvider`; in Admin follow the existing `@tanstack/react-query` hooks. `useApi` is deprecated.
 - Every hook has an explicit return type interface
 - `staleTime: 5 * 60 * 1000` (5 min) on all queries — never default (0)
 - `queryKey` is always an array: `["resource", id]`
 - After mutations: `queryClient.invalidateQueries({ queryKey: ["resource"] })`
-- Auth state only via `useUser()` from `@tbe/hooks`
+- Use the app's existing auth hook (section 2.9).
 
 ### 2.8 TypeScript Types Rules
 
 - DB types → `packages/types/src/database.ts`
 - API request/response types → `packages/types/src/api.ts`
-- Component props → `packages/interface/src/Components.ts`
-- Page props → `packages/interface/src/page.ts`
+- Shared component props → `packages/interface/src/Components.ts`
+- Shared page props → `packages/interface/src/page.ts`
 - No `any` — use `unknown` + type narrowing
 - No TypeScript `enum` keyword — use string union types
 - No `I` prefix on interfaces (`UserModel`, not `IUserModel`)
@@ -234,8 +239,8 @@ export default ResourceModelClass;
 
 ### 2.9 Authentication Rules
 
-- Frontend: `const { isAuth, user, loading } = useUser()` — only source of truth
-- Backend: `getAuthenticatedUser(req)` for reading the JWT user
+- Frontend: use `useUser()` from `@tbe/hooks` or the existing `useAuth()` from `@tbe/auth` in shells such as Admin and Contributor. Respect loading before redirecting.
+- Backend: derive viewer identity from the verified token via `getAuthenticatedUserId`, `getOptionalUserId` or `withUserAuth`, never a client-supplied user ID.
 - Token keys from `AUTH_CONFIG` in `@tbe/auth` — never hardcode
 - `GOOGLE_AUTH_CLIENT_SECRET` must never have `NEXT_PUBLIC_` prefix
 - Auth errors: call `captureAuthError` before responding
@@ -254,12 +259,12 @@ export default ResourceModelClass;
 
 - No `console.log` — use `logger.info/warn/error/debug` from `@/lib/utils/logger` (API-side)
 - All API errors: call appropriate `capture*` from `@/lib/utils/sentry`
-- Query functions never throw — return `{ error: "message" }`
+- Database queries return `{ error: "message" }`. Client query functions must propagate failures to the query error state, not resolve with empty data.
 - Frontend renders graceful error states on failure — never let network errors hit the error boundary
 
 ### 2.12 SEO Rules
 
-- Every public page: `<SEO seoMeta={seoMeta} appId="platform" />`
+- For shared Pages Router SEO, use the target app's ID, not always `platform`. App Router uses `metadata` or `generateMetadata`; Vite apps follow their own document setup.
 - Course pages: add `schema={{ type: "Course", course: {...} }}`
 - FAQ sections: add `schema={{ type: "FAQPage", faq: [...] }}`
 - Article/webinar pages: add `schema={{ type: "Article", article: {...} }}`

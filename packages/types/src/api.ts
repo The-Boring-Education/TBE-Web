@@ -9,6 +9,8 @@ import type {
   CertificateType,
   CompanyDetails,
   CompanyType,
+  CouponDiscount,
+  CouponDiscountType,
   CourseChapterModel,
   CourseModel,
   CourseStatusType,
@@ -254,11 +256,91 @@ export interface UpdateUserChapterInCourseRequestProps {
   isCompleted: boolean;
 }
 
+export interface CourseProgress {
+  completedRequired: number;
+  totalRequired: number;
+  projectsBuilt: number;
+  projectsTotal: number;
+}
+
+export interface CourseLearner {
+  userId: string;
+  name: string;
+  email: string;
+  enrolledAt: string | null;
+  fullAccessReason: "PURCHASE" | "ENROLLED_WHILE_FREE" | "FREE_COURSE" | null;
+  progress: CourseProgress;
+  projects: {
+    stepId: string;
+    name: string;
+    submission?: import("./database").ProjectSubmission<string>;
+  }[];
+}
+
+export interface SubmitMiniProjectRequest {
+  courseId: string;
+  stepId: string;
+  repoUrl: string;
+  liveUrl?: string;
+}
+
 export interface ExtendedCourseChapterModel extends CourseChapterModel {
+  submission?: import("./database").ProjectSubmission<string>;
   isCompleted: boolean; // Add `isCompleted` flag
 }
 
+export interface FeaturedCoupon extends CouponDiscount {
+  code: string;
+  discountType: CouponDiscountType;
+  finalAmount: number;
+  expiresAt?: string;
+}
+
+export interface LandingStep {
+  _id: string;
+  name: string;
+  key?: string;
+  type?: "CHAPTER" | "MINI_PROJECT";
+  isOptional?: boolean;
+  isFreePreview?: boolean;
+  durationMinutes?: number;
+  isCompleted?: boolean;
+}
+
+export type LandingCoupon = FeaturedCoupon;
+
+export interface LandingProject {
+  _id: string;
+  title: string;
+  afterChapter: number;
+  durationMinutes?: number;
+  isOptional: boolean;
+}
+
+export interface LandingCourse extends Pick<
+  CourseModel,
+  "_id" | "slug" | "theme" | "landing" | "contentVersion"
+> {
+  isPaid?: boolean;
+  isEnrolled?: boolean;
+  name: string;
+  description?: string;
+  coverImageURL?: string;
+  price?: number | null;
+  compareAtPrice?: number | null;
+  chapters: LandingStep[];
+  access: {
+    fullAccessReason?: string | null;
+    isEnrolled: boolean;
+    hasFullAccess: boolean;
+    isPaid: boolean;
+    lockedStepIds: string[];
+  };
+  featuredCoupon?: LandingCoupon | null;
+}
+
 export interface BaseShikshaCourseResponseProps extends Partial<CourseModel> {
+  featuredCoupon?: FeaturedCoupon | null;
   title?: string;
   isEnrolled?: boolean;
   chapters?: ExtendedCourseChapterModel[];

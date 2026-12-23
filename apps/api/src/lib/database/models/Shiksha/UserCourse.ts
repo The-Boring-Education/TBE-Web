@@ -14,6 +14,15 @@ const UserChapterSchema = new Schema(
       type: Boolean,
       default: false,
     },
+    submission: new Schema(
+      {
+        repoUrl: { type: String, required: true, maxlength: 300 },
+        liveUrl: { type: String, maxlength: 300 },
+        submittedAt: { type: Date, required: true },
+        updatedAt: { type: Date, required: true },
+      },
+      { _id: false },
+    ),
     createdAt: {
       type: Date,
       default: Date.now,
@@ -52,10 +61,16 @@ const UserCourseSchema = new Schema<UserCourseModel>(
       type: String,
       default: null,
     },
+    // No default on purpose: a missing value marks an enrollment made before
+    // paid courses existed, which counts as enrolled while free.
+    enrolledWhileFree: {
+      type: Boolean,
+    },
   },
   {
     timestamps: true,
     _id: true,
+    optimisticConcurrency: true,
     toObject: {
       virtuals: true,
       transform: (doc, ret) => {
@@ -73,6 +88,8 @@ const UserCourseSchema = new Schema<UserCourseModel>(
   },
 );
 
+UserCourseSchema.index({ userId: 1, courseId: 1 }, { unique: true });
+
 UserCourseSchema.virtual("course", {
   ref: DATABASE_MODELS.COURSE,
   localField: "courseId",
@@ -81,7 +98,7 @@ UserCourseSchema.virtual("course", {
 });
 
 const UserCourse: Model<UserCourseModel> =
-  models?.UserCourse ||
+  models[DATABASE_MODELS.USER_COURSE] ||
   model<UserCourseModel>(DATABASE_MODELS.USER_COURSE, UserCourseSchema);
 
 export default UserCourse;

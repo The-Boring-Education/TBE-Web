@@ -6,7 +6,11 @@ import type {
   UseOnboardingProps,
   UseOnboardingReturn,
 } from "@tbe/types";
-import { sendRequest } from "@tbe/utils";
+import { sendRequest } from "@tbe/utils/api";
+import {
+  clearReferralAttribution,
+  normalizeReferralCode,
+} from "@tbe/utils/referral";
 import { useEffect, useState } from "react";
 
 export default function useOnboarding({
@@ -15,6 +19,7 @@ export default function useOnboarding({
   redirect,
   token,
   from,
+  initialReferralCode,
   apiBaseUrl,
 }: UseOnboardingProps): UseOnboardingReturn {
   const [step, setStep] = useState(1);
@@ -23,6 +28,8 @@ export default function useOnboarding({
   const [submitting, setSubmitting] = useState(false);
   const [usernameAvailable, setUsernameAvailable] = useState(true);
   const [usernameChecking, setUsernameChecking] = useState(false);
+  const [referralValid, setReferralValid] = useState(true);
+  const [referralChecking, setReferralChecking] = useState(false);
 
   const config = getOnboardingConfig(productId);
 
@@ -68,9 +75,13 @@ export default function useOnboarding({
             (field.type === "multiselect" ? [] : "");
         }
       });
+      const initialRef = normalizeReferralCode(initialReferralCode);
+      if (initialRef) {
+        prefillData.referralCode = initialRef;
+      }
       setForm(prefillData);
     }
-  }, [user, config]);
+  }, [user, config, initialReferralCode]);
 
   useEffect(() => {
     setForm({});
@@ -131,6 +142,7 @@ export default function useOnboarding({
       });
 
       if (response.success) {
+        clearReferralAttribution();
         try {
           trackEvent(ANALYTICS_EVENTS.ONBOARDING_COMPLETE, {
             product_id: productId,
@@ -140,6 +152,15 @@ export default function useOnboarding({
             product_id: productId,
             source: "onboarding_form",
           });
+          const submittedRef = normalizeReferralCode(form.referralCode);
+          if (submittedRef) {
+            const initialRef = normalizeReferralCode(initialReferralCode);
+            trackEvent(ANALYTICS_EVENTS.REFERRAL_CODE_APPLY, {
+              source: "onboarding_form",
+              via:
+                initialRef && initialRef === submittedRef ? "link" : "manual",
+            });
+          }
         } catch {}
 
         // Ensure the personalization animation plays smoothly for at least 3 seconds
@@ -175,7 +196,7 @@ export default function useOnboarding({
     const actualStep = getActualStepNumber(step);
     const currentFields = config.fields.filter((f) => f.step === actualStep);
 
-    return currentFields.every((currentField) => {
+    const fieldsOk = currentFields.every((currentField) => {
       if (!currentField.required) return true;
 
       const val = form[currentField.name];
@@ -192,6 +213,16 @@ export default function useOnboarding({
 
       return hasValue;
     });
+
+    if (!fieldsOk) return false;
+    if (
+      actualStep === 1 &&
+      typeof form.referralCode === "string" &&
+      form.referralCode.trim()
+    ) {
+      return referralValid && !referralChecking;
+    }
+    return true;
   };
 
   return {
@@ -210,5 +241,9 @@ export default function useOnboarding({
     isFieldValid: isFieldValid(),
     setUsernameAvailability: setUsernameAvailable,
     setUsernameChecking,
+    setReferralValidation: (valid: boolean, checking: boolean) => {
+      setReferralValid(valid);
+      setReferralChecking(checking);
+    },
   };
 }

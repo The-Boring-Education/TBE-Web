@@ -39,6 +39,8 @@
         "NEXT_PUBLIC_API_URL",
         "NEXT_PUBLIC_ONBOARDING_URL",
         "NEXT_PUBLIC_PLATFORM_URL",
+        "COURSE_REVALIDATE_SECRET",
+        "VITE_PLATFORM_URL",
         "GA4_PROPERTY_ID",
         "GA4_SERVICE_ACCOUNT_JSON",
         "GA4_API_SECRET",
@@ -117,6 +119,20 @@
     "test:e2e": {
       "cache": false,
       "inputs": ["src/e2e/**/*.{ts,tsx}", "playwright.config.ts"]
+    },
+    "test:e2e:fullstack": {
+      "cache": false,
+      "passThroughEnv": [
+        "C15_ALT_PORTS",
+        "C15_MONGO_PORT",
+        "C15_STATE_DIR",
+        "GITHUB_ACTIONS",
+        "MONGOMS_VERSION",
+        "MONGOMS_RUNTIME_DOWNLOAD",
+        "PAYMENT_GATEWAY",
+        "FAKE_GATEWAY_SECRET",
+        "NEXT_PUBLIC_PAYMENT_GATEWAY"
+      ]
     },
     "test:e2e:ui": {
       "cache": false,

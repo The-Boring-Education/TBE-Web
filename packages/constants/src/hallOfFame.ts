@@ -1,6 +1,6 @@
 import type { SuccessStoryStatus } from "@tbe/types";
 
-/** Hall of Fame constants shared by the API, Platform and Admin (see docs/prd/hall-of-fame.md). */
+/** Hall of Fame constants shared by the API, Platform and Admin. */
 
 export const SUCCESS_STORY_STATUSES = [
   "pending",

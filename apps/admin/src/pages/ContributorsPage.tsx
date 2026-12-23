@@ -46,6 +46,9 @@ const CATEGORY_OPTIONS = [
   { value: "EVENT_SESSION", label: "Event / Session" },
 ];
 
+const safeProofHref = (url: string) =>
+  /^https?:\/\//i.test(url.trim()) ? url.trim() : undefined;
+
 export default function ContributorsPage() {
   const [statusFilter, setStatusFilter] = useState("pending");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -239,7 +242,7 @@ export default function ContributorsPage() {
                             {item.title}
                           </div>
                           <a
-                            href={item.proofUrl}
+                            href={safeProofHref(item.proofUrl)}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 text-xs text-purple-600 hover:underline mt-0.5"
@@ -363,7 +366,7 @@ export default function ContributorsPage() {
                 </label>
                 <div className="mt-0.5">
                   <a
-                    href={selectedItem.proofUrl}
+                    href={safeProofHref(selectedItem.proofUrl)}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-purple-600 hover:underline break-all"

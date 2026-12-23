@@ -14,6 +14,19 @@ const addACertificateToDB = async (
     await certificate.save();
     return { data: certificate };
   } catch (error) {
+    if (
+      certificatePayload.type === "SHIKSHA" &&
+      error instanceof Error &&
+      "code" in error &&
+      error.code === 11000
+    ) {
+      const existing = await checkCertificateExistForAProgram(
+        certificatePayload.type,
+        certificatePayload.userId,
+        certificatePayload.programId,
+      );
+      return { ...existing, details: { alreadyIssued: true } };
+    }
     logger.error("DB: addACertificateToDB failed", {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,

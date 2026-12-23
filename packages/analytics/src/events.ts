@@ -90,10 +90,16 @@ export const ANALYTICS_EVENTS = {
 
   // Checkout & revenue
   COUPON_APPLY: "coupon_apply",
+  VIEW_ITEM: "view_item",
   BEGIN_CHECKOUT: "begin_checkout",
   ADD_PAYMENT_INFO: "add_payment_info",
   CHECKOUT_PAYMENT_FAILED: "checkout_payment_failed",
   PURCHASE: "purchase",
+
+  // Referrals
+  REFERRAL_CODE_APPLY: "referral_code_apply",
+  REFERRAL_LINK_COPY: "referral_link_copy",
+  REFERRAL_SHARE_CLICK: "referral_share_click",
 } as const;
 
 export type AnalyticsEventKey = keyof typeof ANALYTICS_EVENTS;
@@ -270,6 +276,7 @@ export interface AnalyticsEventParamsMap {
   };
 
   coupon_apply: { coupon: string; item_id?: string };
+  view_item: EcommerceParams;
   begin_checkout: EcommerceParams;
   add_payment_info: EcommerceParams & { payment_type?: string };
   checkout_payment_failed: {
@@ -278,6 +285,10 @@ export interface AnalyticsEventParamsMap {
     error_message?: string;
   };
   purchase: EcommerceParams & { transaction_id: string };
+
+  referral_code_apply: { via: "link" | "manual" };
+  referral_link_copy: { target: "link" | "code" };
+  referral_share_click: { channel: "whatsapp" | "linkedin" | "x" };
 }
 
 export type AnalyticsEventParams<E extends AnalyticsEventName> =

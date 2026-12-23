@@ -38,7 +38,7 @@ const goToCourseLearnFromExplore = async (page: Page, chapterId: string) => {
     ),
     page
       .locator(
-        'a[href="/shiksha/' +
+        '#course-content a[href="/shiksha/' +
           COURSE_SLUG +
           "/learn?chapterId=" +
           chapterId +
@@ -69,8 +69,9 @@ test.describe("Shiksha Enrollment — Flow First", () => {
 
     await goToCourseFromExplore(page);
 
-    const actionButtons = page.locator("main button");
-    expect(await actionButtons.count()).toBeGreaterThan(0);
+    await expect(
+      page.getByRole("button", { name: "Enroll free" }).first(),
+    ).toBeVisible();
   });
 
   test("chapter list and back navigation are available", async ({
@@ -224,6 +225,21 @@ test.describe("Shiksha Enrollment — Flow First", () => {
     // Overview is enrolled so the chapter link is navigable; the learning page
     // itself still renders the unenrolled, locked state.
     await mockCoursePageSSR(page, enrolledCourse, unenrolledCourse);
+    // Chapter content only arrives once the learner may open it, so the page
+    // re-fetches its props after enrolling; by then the server has the enrolment.
+    await page.route(
+      (url) =>
+        url.pathname.includes("/_next/data/") &&
+        url.pathname.endsWith("/learn.json"),
+      (route) =>
+        enrollRequests > 0
+          ? route.fulfill({
+              status: 200,
+              contentType: "application/json",
+              body: JSON.stringify(enrolledCourse),
+            })
+          : route.fallback(),
+    );
     await mockChapterCompletionAPI(page);
 
     await goToCourseLearnFromExplore(page, "ch-1");

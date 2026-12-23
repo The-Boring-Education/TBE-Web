@@ -1,4 +1,5 @@
 // Export all components from the package
+export * from "./course-landing";
 
 // Admin Components
 export {
@@ -122,10 +123,16 @@ export { default as Logo } from "./common/Images/Logo";
 export { default as ProductLogo } from "./common/Images/ProductLogo";
 export { default as UserAvatar } from "./common/Images/UserAvatar";
 export { default as ChapterLink } from "./common/Learning/ChapterLink";
+export {
+  CourseOffer,
+  default as CoursePriceTag,
+  useCurrentOffer,
+} from "./common/Learning/CoursePriceTag";
 export { default as LearningChapterList } from "./common/Learning/LearningChapterList";
 export { default as LearningQuestionList } from "./common/Learning/LearningQuestionList";
 export { default as LearningSidebarList } from "./common/Learning/LearningSidebarList";
 export { default as LearningSidebarPanel } from "./common/Learning/LearningSidebarPanel";
+export { default as LockedStepCard } from "./common/Learning/LockedStepCard";
 export { default as QuestionLink } from "./common/Learning/QuestionLink";
 export { default as LoadingIndicator } from "./common/LoadingIndicator";
 export { default as LoadingSpinner } from "./common/LoadingSpinner";
@@ -382,6 +389,9 @@ export { default as PageHeader } from "./layout/PageHeader";
 export { default as QuestionDetails } from "./layout/QuestionDetails";
 export { default as QuestionSidebar } from "./layout/QuestionSidebar";
 export * from "./profile";
+export type { ReferralsHubProps } from "./referrals/ReferralsHub";
+export { default as ReferralsHub } from "./referrals/ReferralsHub";
+export { StepContent, StepContentUnavailable } from "./stepContent";
 export * from "./techyatra";
 export * from "./ui";
 export * from "./visualizers";

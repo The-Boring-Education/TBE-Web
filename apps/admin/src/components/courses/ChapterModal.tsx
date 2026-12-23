@@ -13,9 +13,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { type ChapterFormData, type CourseChapter } from "@/types";
+
+import { StepContentEditor } from "./StepContentEditor";
 
 interface ChapterModalProps {
   isOpen: boolean;
@@ -29,6 +29,8 @@ const DEFAULT_CHAPTER_FORM: ChapterFormData = {
   name: "",
   content: "",
   isOptional: false,
+  // New steps are written in MDX; existing chapters keep their format.
+  contentFormat: "MDX",
 };
 
 export const ChapterModal: React.FC<ChapterModalProps> = ({
@@ -39,20 +41,33 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
 }) => {
   const [formData, setFormData] =
     useState<ChapterFormData>(DEFAULT_CHAPTER_FORM);
+  const [saveError, setSaveError] = useState<{
+    message: string;
+    line?: number;
+  } | null>(null);
 
   const createChapter = useCreateChapter();
   const updateChapter = useUpdateChapter();
 
   const isEditing = Boolean(chapterToEdit);
+  const project = formData.type === "MINI_PROJECT";
   const isSubmitting = createChapter.isPending || updateChapter.isPending;
 
   useEffect(() => {
     if (chapterToEdit) {
       setFormData({
+        type: chapterToEdit.type ?? "CHAPTER",
+        requirements: chapterToEdit.requirements,
+        starterRepoUrl: chapterToEdit.starterRepoUrl,
+        solutionUrl: chapterToEdit.solutionUrl,
         key: chapterToEdit.key || "",
         name: chapterToEdit.name || "",
         content: chapterToEdit.content || "",
-        isOptional: Boolean(chapterToEdit.isOptional),
+        isOptional:
+          chapterToEdit.isOptional ?? chapterToEdit.type === "MINI_PROJECT",
+        isFreePreview: Boolean(chapterToEdit.isFreePreview),
+        durationMinutes: chapterToEdit.durationMinutes ?? null,
+        contentFormat: chapterToEdit.contentFormat ?? "MARKDOWN",
       });
     } else {
       setFormData(DEFAULT_CHAPTER_FORM);
@@ -84,6 +99,24 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
       toast.error("Chapter content is required");
       return;
     }
+    const { durationMinutes } = formData;
+    if (
+      project &&
+      (!formData.requirements?.length ||
+        formData.requirements.length > 20 ||
+        formData.requirements.some((item) => !item.trim() || item.length > 200))
+    ) {
+      toast.error("Enter 1–20 requirements, up to 200 characters per line");
+      return;
+    }
+    if (
+      durationMinutes !== null &&
+      durationMinutes !== undefined &&
+      (!Number.isInteger(durationMinutes) || durationMinutes < 1)
+    ) {
+      toast.error("Duration must be a whole number of minutes (1 or more)");
+      return;
+    }
 
     try {
       const chapterIdentifier =
@@ -105,13 +138,16 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
       }
       onClose();
     } catch (error: any) {
+      // The API refuses MDX that doesn't compile, with the line it failed on.
+      const contentError = error.response?.data?.error;
+      if (contentError?.message) setSaveError(contentError);
       toast.error(error.response?.data?.message || "Failed to save chapter");
     }
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {isEditing
@@ -121,6 +157,27 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          <label className="flex gap-3 items-center">
+            Step type
+            <select
+              className="rounded border p-2"
+              value={formData.type ?? "CHAPTER"}
+              onChange={(event) => {
+                const mini = event.target.value === "MINI_PROJECT";
+                setFormData((prev) => ({
+                  ...prev,
+                  type: mini ? "MINI_PROJECT" : "CHAPTER",
+                  isOptional: mini,
+                  requirements: undefined,
+                  starterRepoUrl: undefined,
+                  solutionUrl: undefined,
+                }));
+              }}
+            >
+              <option value="CHAPTER">Chapter</option>
+              <option value="MINI_PROJECT">Mini Project</option>
+            </select>
+          </label>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="chapterName">Chapter Title *</Label>
@@ -169,55 +226,111 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
             </div>
           </div>
 
+          <div className="space-y-1 max-w-xs">
+            <Label htmlFor="durationMinutes">Duration (minutes)</Label>
+            <Input
+              id="durationMinutes"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              step={1}
+              value={formData.durationMinutes ?? ""}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  durationMinutes:
+                    e.target.value === "" ? null : Number(e.target.value),
+                }))
+              }
+              placeholder="Optional, e.g. 15"
+            />
+          </div>
+
           <div className="flex items-center space-x-2 bg-gray-50 p-3 rounded-md">
             <Switch
               id="isOptional"
-              checked={formData.isOptional}
+              checked={project ? !formData.isOptional : formData.isOptional}
               onCheckedChange={(checked) =>
-                setFormData((prev) => ({ ...prev, isOptional: checked }))
+                setFormData((prev) => ({
+                  ...prev,
+                  isOptional: project ? !checked : checked,
+                }))
               }
             />
             <Label htmlFor="isOptional">
-              Optional Chapter (does not block certificate completion)
+              {project
+                ? "Required for certificate"
+                : "Optional Chapter (does not block certificate completion)"}
             </Label>
           </div>
 
-          {/* Markdown Content with Preview Tab */}
-          <div className="space-y-2">
-            <Label>Chapter Content (Markdown / MDX) *</Label>
-            <Tabs defaultValue="editor" className="w-full">
-              <TabsList>
-                <TabsTrigger value="editor">Write Markdown</TabsTrigger>
-                <TabsTrigger value="preview">Live Preview</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="editor">
-                <Textarea
-                  value={formData.content}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      content: e.target.value,
-                    }))
-                  }
-                  placeholder="# Lesson Overview&#10;&#10;Write comprehensive educational content with code blocks, diagrams, and exercises..."
-                  rows={14}
-                  className="font-mono text-sm leading-relaxed"
-                  required
-                />
-              </TabsContent>
-
-              <TabsContent value="preview">
-                <div className="p-4 border rounded-md min-h-[300px] max-h-[500px] overflow-y-auto bg-gray-50 prose prose-sm max-w-none whitespace-pre-wrap">
-                  {formData.content || (
-                    <span className="text-gray-400 italic">
-                      No content written yet
-                    </span>
-                  )}
-                </div>
-              </TabsContent>
-            </Tabs>
+          <div className="flex items-center space-x-2 bg-gray-50 p-3 rounded-md">
+            <Switch
+              id="isFreePreview"
+              checked={Boolean(formData.isFreePreview)}
+              onCheckedChange={(checked) =>
+                setFormData((prev) => ({ ...prev, isFreePreview: checked }))
+              }
+            />
+            <Label htmlFor="isFreePreview">
+              Free Preview (readable before buying a paid course
+              {isEditing ? "" : "; a course's first chapter is one by default"})
+            </Label>
           </div>
+
+          {project && (
+            <fieldset className="space-y-3">
+              <label className="block">
+                Requirements (one per line)
+                <textarea
+                  className="block w-full rounded border p-2"
+                  rows={4}
+                  required
+                  value={formData.requirements?.join("\n") ?? ""}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      requirements: e.target.value.split("\n"),
+                    })
+                  }
+                />
+              </label>
+              <Label htmlFor="starterRepo">Starter repo URL</Label>
+              <Input
+                id="starterRepo"
+                type="url"
+                placeholder="https://github.com/owner/starter"
+                value={formData.starterRepoUrl ?? ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, starterRepoUrl: e.target.value })
+                }
+              />
+              <Label htmlFor="solution">Solution URL</Label>
+              <Input
+                id="solution"
+                type="url"
+                placeholder="https://…"
+                value={formData.solutionUrl ?? ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, solutionUrl: e.target.value })
+                }
+              />
+              <h3 className="font-semibold">Project brief</h3>
+            </fieldset>
+          )}
+          <StepContentEditor
+            content={formData.content}
+            format={formData.contentFormat ?? "MARKDOWN"}
+            onContentChange={(content) => {
+              setSaveError(null);
+              setFormData((prev) => ({ ...prev, content }));
+            }}
+            onFormatChange={(contentFormat) => {
+              setSaveError(null);
+              setFormData((prev) => ({ ...prev, contentFormat }));
+            }}
+            saveError={saveError}
+          />
 
           <DialogFooter>
             <Button
@@ -231,9 +344,13 @@ export const ChapterModal: React.FC<ChapterModalProps> = ({
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting
                 ? "Saving..."
-                : isEditing
-                  ? "Update Chapter"
-                  : "Add Chapter"}
+                : project
+                  ? isEditing
+                    ? "Update Mini Project"
+                    : "Add Mini Project"
+                  : isEditing
+                    ? "Update Chapter"
+                    : "Add Chapter"}
             </Button>
           </DialogFooter>
         </form>

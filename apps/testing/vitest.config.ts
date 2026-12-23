@@ -60,7 +60,7 @@ export default defineConfig({
     ],
     setupFiles: ["./src/test-utils/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
-    exclude: ["node_modules", "dist", "src/e2e/**/*"],
+    exclude: ["node_modules", "dist", "src/e2e/**/*", "src/e2e-fullstack/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html", "lcov"],
@@ -68,6 +68,7 @@ export default defineConfig({
         "node_modules/",
         "src/test-utils/",
         "src/e2e/",
+        "src/e2e-fullstack/",
         "**/*.d.ts",
         "**/*.config.*",
         "**/mockData/",
@@ -118,8 +119,18 @@ export default defineConfig({
         __dirname,
         "../api/src/pages/api/auth/[...nextauth].ts",
       ),
+      // Platform's Shiksha learn page imports this through Platform's own `@/` alias.
+      "@/components/InterviewSheetMDXRenderer": path.resolve(
+        __dirname,
+        "../platform/src/components/InterviewSheetMDXRenderer.tsx",
+      ),
       "@test-utils": path.resolve(__dirname, "./src/test-utils"),
       // Map workspace packages to their source
+      // Package subpath export (must precede the directory alias below).
+      "@tbe/components/step-content": path.resolve(
+        __dirname,
+        "../../packages/components/src/stepContent/index.ts",
+      ),
       "@tbe/analytics": path.resolve(__dirname, "../../packages/analytics/src"),
       "@tbe/components": path.resolve(
         __dirname,
@@ -162,6 +173,27 @@ export default defineConfig({
       // API app path aliases for testing API routes
       "@api": path.resolve(__dirname, "../api/src"),
       "@admin": path.resolve(__dirname, "../admin/src"),
+      // Admin's own `@/` folders, so Admin pages and components can be unit-tested.
+      // (Admin's `@/lib/utils` collides with the API alias above; mock `cn` in those tests.)
+      "@/components/ui": path.resolve(__dirname, "../admin/src/components/ui"),
+      "@/components/ProductMultiSelect": path.resolve(
+        __dirname,
+        "../admin/src/components/ProductMultiSelect.tsx",
+      ),
+      "@/components/tables": path.resolve(
+        __dirname,
+        "../admin/src/components/tables",
+      ),
+      "@/components/courses": path.resolve(
+        __dirname,
+        "../admin/src/components/courses",
+      ),
+      "@/components/ReorderableList": path.resolve(
+        __dirname,
+        "../admin/src/components/ReorderableList.tsx",
+      ),
+      "@/api": path.resolve(__dirname, "../admin/src/api"),
+      "@/types": path.resolve(__dirname, "../admin/src/types"),
       "@/components/ui/button": path.resolve(
         __dirname,
         "../admin/src/components/ui/button.tsx",

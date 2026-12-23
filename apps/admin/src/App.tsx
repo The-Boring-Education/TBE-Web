@@ -13,6 +13,7 @@ import AuthCallbackPage from "./pages/AuthCallbackPage";
 import ChallengesPage from "./pages/ChallengesPage";
 import ContributorsPage from "./pages/ContributorsPage";
 import CouponsPage from "./pages/CouponsPage";
+import CourseEditorPage from "./pages/CourseEditorPage";
 import CoursesPage from "./pages/CoursesPage";
 import Dashboard from "./pages/Dashboard";
 import EmailManagementPage from "./pages/EmailManagementPage";
@@ -28,6 +29,7 @@ import PricingPage from "./pages/PricingPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import PurchasesPage from "./pages/PurchasesPage";
 import QuizzesPage from "./pages/QuizzesPage";
+import ReferralsPage from "./pages/ReferralsPage";
 import SiteSettingsPage from "./pages/SiteSettingsPage";
 import SuccessStoriesPage from "./pages/SuccessStoriesPage";
 import UserInterestsPage from "./pages/UserInterestsPage";
@@ -96,6 +98,24 @@ const App = () => {
                 element={
                   <MainLayout>
                     <CoursesPage />
+                  </MainLayout>
+                }
+              />
+
+              <Route
+                path="/courses/new"
+                element={
+                  <MainLayout>
+                    <CourseEditorPage />
+                  </MainLayout>
+                }
+              />
+
+              <Route
+                path="/courses/:courseId"
+                element={
+                  <MainLayout>
+                    <CourseEditorPage />
                   </MainLayout>
                 }
               />
@@ -303,6 +323,15 @@ const App = () => {
                 element={
                   <MainLayout>
                     <SiteSettingsPage />
+                  </MainLayout>
+                }
+              />
+
+              <Route
+                path="/referrals"
+                element={
+                  <MainLayout>
+                    <ReferralsPage />
                   </MainLayout>
                 }
               />

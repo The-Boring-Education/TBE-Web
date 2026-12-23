@@ -1,6 +1,7 @@
 import { routes } from "@tbe/constants";
 import { useGamificationFeedback } from "@tbe/gamification";
-import { sendRequest } from "@tbe/utils";
+import type { StepCompileResult } from "@tbe/interface";
+import { captureException, sendRequest } from "@tbe/utils";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiBookOpen,
@@ -9,10 +10,14 @@ import {
   FiChevronsLeft,
   FiChevronsRight,
   FiList,
+  FiLock,
   FiSearch,
 } from "react-icons/fi";
 
+import LockedStepCard from "../common/Learning/LockedStepCard";
 import MDXRenderer from "../common/MDXRenderer";
+import StepContent from "../stepContent/StepContent";
+import StepContentUnavailable from "../stepContent/StepContentUnavailable";
 import { LearnButton } from "./LearnButton";
 import { PersonalizationLoader } from "./PersonalizationLoader";
 import { getQuizLogo } from "./QuizCatalogSpace";
@@ -23,6 +28,9 @@ export interface CourseChapter {
   name: string;
   content: string;
   isCompleted?: boolean;
+  contentFormat?: "MARKDOWN" | "MDX";
+  compiled?: StepCompileResult;
+  isFreePreview?: boolean;
 }
 
 export interface CourseLearningSpaceProps {
@@ -187,6 +195,35 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
   const activeChapter = useMemo(() => {
     return chapters[activeChapterIndex] || chapters[0] || null;
   }, [chapters, activeChapterIndex]);
+
+  // Locked Steps arrive without content; the learner is offered the Purchase instead.
+  const lockedStepIds = useMemo(
+    () =>
+      new Set((course?.access?.lockedStepIds as string[] | undefined) ?? []),
+    [course?.access?.lockedStepIds],
+  );
+  const showPreviewBadges = Boolean(
+    course?.access?.isPaid && !course?.access?.hasFullAccess,
+  );
+  const isActiveChapterLocked = Boolean(
+    activeChapter && lockedStepIds.has(activeChapter._id.toString()),
+  );
+
+  // MDX steps arrive compiled by the API; Markdown steps keep the existing renderer.
+  const activeCompiled =
+    activeChapter?.contentFormat === "MDX" ? activeChapter.compiled : undefined;
+
+  useEffect(() => {
+    if (!activeCompiled || activeCompiled.ok) return;
+    captureException(new Error("Stored Shiksha step failed to compile"), {
+      tags: { section: "shiksha", flow: "step_content" },
+      extra: {
+        courseId: course?._id,
+        stepId: activeChapter?._id,
+        error: "error" in activeCompiled ? activeCompiled.error : undefined,
+      },
+    });
+  }, [activeChapter?._id, activeCompiled, course?._id]);
 
   const completedCount = useMemo(() => {
     return chapters.filter((c) => c.isCompleted).length;
@@ -378,7 +415,7 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
             isCompleted={Boolean(activeChapter?.isCompleted)}
             isLoading={isUpdatingChapter}
             onClick={handleToggleCompletion}
-            disabled={!activeChapter}
+            disabled={!activeChapter || isActiveChapterLocked}
             completedLabel="Completed"
             incompleteLabel="Mark Chapter Done"
           />
@@ -425,6 +462,9 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
               {filteredChapters.map((ch, index) => {
                 const isCurrent = ch._id.toString() === currentChapterId;
                 const isCompleted = ch.isCompleted;
+                const isStepLocked = lockedStepIds.has(ch._id.toString());
+                const isPreview =
+                  showPreviewBadges && Boolean(ch.isFreePreview);
 
                 return (
                   <button
@@ -447,6 +487,14 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
                         <div className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center text-[11px] font-bold leading-none shrink-0 p-0">
                           <FiCheck className="w-2.5 h-2.5 stroke-[2.5]" />
                         </div>
+                      ) : isStepLocked ? (
+                        <div
+                          role="img"
+                          aria-label="Locked"
+                          className="w-5 h-5 rounded-full bg-[#EEF2F6] dark:bg-[#222228] text-slate-400 dark:text-slate-500 flex items-center justify-center shrink-0 p-0"
+                        >
+                          <FiLock className="w-2.5 h-2.5" />
+                        </div>
                       ) : (
                         <div className="w-5 h-5 rounded-full bg-[#EEF2F6] dark:bg-[#222228] text-[#334155] dark:text-slate-300 flex items-center justify-center text-[11px] font-bold leading-none shrink-0 p-0">
                           {index + 1}
@@ -463,6 +511,11 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
                       >
                         {ch.name}
                       </span>
+                      {isPreview && (
+                        <span className="shrink-0 rounded-md bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                          Preview
+                        </span>
+                      )}
                     </div>
 
                     <FiChevronRight
@@ -520,7 +573,26 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
 
           {/* Render Chapter Body on Pure White Surface */}
           <div className={`${LEARN_TYPOGRAPHY.readerBody} min-h-[160px]`}>
-            {cleanContent ? (
+            {isActiveChapterLocked && course?._id ? (
+              <LockedStepCard
+                courseId={course._id}
+                stepName={activeChapter?.name}
+                price={course.price}
+                compareAtPrice={course.compareAtPrice}
+                featuredCoupon={course.featuredCoupon}
+                nextHref={`/shiksha/${courseSlug}/learn?chapterId=${activeChapter?._id}`}
+                theme={isDarkMode ? "dark" : "light"}
+              />
+            ) : activeCompiled ? (
+              activeCompiled.ok && activeCompiled.compiled.format === "MDX" ? (
+                <StepContent
+                  compiled={activeCompiled.compiled}
+                  theme={isDarkMode ? "dark" : "light"}
+                />
+              ) : (
+                <StepContentUnavailable />
+              )
+            ) : cleanContent ? (
               <MDXRenderer
                 mdxSource={cleanContent}
                 theme={isDarkMode ? "dark" : "light"}
@@ -546,7 +618,7 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
               isCompleted={Boolean(activeChapter?.isCompleted)}
               isLoading={isUpdatingChapter}
               onClick={handleToggleCompletion}
-              disabled={!activeChapter}
+              disabled={!activeChapter || isActiveChapterLocked}
               completedLabel="Completed"
               incompleteLabel="Mark Chapter Done"
             />

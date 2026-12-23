@@ -1,4 +1,11 @@
 import type {
+  CouponDiscount,
+  CourseLandingFields,
+  CourseProgress,
+  CourseStepFields,
+  FeaturedCoupon,
+  ProjectSubmission,
+  ReferralStatus,
   SiteSettingActor,
   SiteSettingKey,
   SuccessStoryStatus,
@@ -64,6 +71,7 @@ export interface UserModel {
   purpose?: PlatformUsageType[];
   contactNo?: string;
   isOnboarded?: boolean;
+  referralCode?: string;
   linkedInUrl?: string;
   githubUrl?: string;
   leetCodeUrl?: string;
@@ -182,7 +190,7 @@ export interface UserProjectChapterModel {
   isCompleted?: boolean;
 }
 
-export interface CourseModel extends Document {
+export interface CourseModel extends Document, CourseLandingFields {
   contentId?: string;
   name: string;
   meta: string;
@@ -190,6 +198,8 @@ export interface CourseModel extends Document {
   description: string;
   isPremium: boolean;
   price: number;
+  compareAtPrice?: number | null;
+  featuredCouponId?: Types.ObjectId | null;
   coverImageURL: string;
   liveOn: Date;
   status: CourseStatusType;
@@ -199,12 +209,17 @@ export interface CourseModel extends Document {
   features: string[];
 }
 
-export interface CourseChapterModel {
+export interface CourseChapterModel extends CourseStepFields {
   _id: typeof Schema.Types.ObjectId;
   key: string;
   name: string;
   content: string;
   isOptional?: boolean;
+  /** Open to every enrolled learner of a Paid Course, before buying. */
+  isFreePreview?: boolean;
+  /** Missing means MARKDOWN (every chapter written before MDX). */
+  contentFormat?: "MARKDOWN" | "MDX";
+  durationMinutes?: number;
   toObject: () => UserCourseModel;
 }
 
@@ -215,9 +230,12 @@ export interface UserCourseModel {
   chapters: UserCourseChapterModel[];
   isCompleted: boolean;
   certificateId: string;
+  /** Set once at enrollment. Missing (enrollments before paid courses) counts as true. */
+  enrolledWhileFree?: boolean;
 }
 
 export interface UserCourseChapterModel {
+  submission?: ProjectSubmission;
   chapterId: string;
   isCompleted?: boolean;
 }
@@ -419,9 +437,8 @@ export interface UserDSASheetModel extends Document {
   updatedAt: Date;
 }
 
-export interface CouponModel extends Document {
+export interface CouponModel extends Document, CouponDiscount {
   code: string;
-  discountPercentage: number;
   description: string;
   isActive: boolean;
   expiryDate: Date;
@@ -450,6 +467,8 @@ export interface PaymentModel extends Document {
   _id: Types.ObjectId;
   user: Types.ObjectId;
   amount: number;
+  /** Payment gateway charges (incl. GST) included in `amount`. */
+  gatewayFee?: number;
   productId: string;
   productType: ProductType;
   orderId: string;
@@ -904,7 +923,7 @@ export interface UpdateChapterDBRequestProps extends UpdateChapterRequestPayload
   chapterId: string;
 }
 
-export interface AddCourseRequestPayloadProps {
+export interface AddCourseRequestPayloadProps extends CourseLandingFields {
   title: string;
   description: string;
   coverImageURL: string;
@@ -912,8 +931,13 @@ export interface AddCourseRequestPayloadProps {
   slug: string;
   meta?: string;
   roadmap: RoadmapsType;
+  /** Derived from `price` by the API; a value sent here is ignored. */
   isPremium?: boolean;
-  price?: number;
+  /** Whole rupees. Missing or 0 means a Free Course. */
+  price?: number | null;
+  /** Crossed-out original price, whole rupees. */
+  compareAtPrice?: number | null;
+  featuredCouponId?: string | null;
   features?: string[];
   status?: CourseStatusType;
 }
@@ -950,12 +974,14 @@ export interface AddInterviewQuestionRequestPayloadProps {
 }
 
 export interface UpdateCourseRequestPayloadProps {
-  updatedData: {
+  updatedData: Omit<CourseLandingFields, "contentVersion"> & {
     title?: string;
     description?: string;
     coverImageURL?: string;
     meta?: string;
-    price?: number;
+    price?: number | null;
+    compareAtPrice?: number | null;
+    featuredCouponId?: string | null;
     isPremium?: boolean;
     features?: string[];
     status?: CourseStatusType;
@@ -964,17 +990,24 @@ export interface UpdateCourseRequestPayloadProps {
   courseId: string;
 }
 
-export interface AddChapterToCourseRequestProps {
+export interface AddChapterToCourseRequestProps extends CourseStepFields {
   key: string;
   name: string;
   content: string;
   isOptional?: boolean;
+  isFreePreview?: boolean;
+  durationMinutes?: number | null;
+  contentFormat?: "MARKDOWN" | "MDX";
 }
 
-export interface UpdateChapterInCourseRequestProps {
+export interface UpdateChapterInCourseRequestProps extends CourseStepFields {
   name?: string;
   content?: string;
   isOptional?: boolean;
+  isFreePreview?: boolean;
+  /** `null` clears it. */
+  durationMinutes?: number | null;
+  contentFormat?: "MARKDOWN" | "MDX";
 }
 
 export interface EnrollCourseInDBRequestProps {
@@ -1053,7 +1086,10 @@ export interface SheetEnrollmentRequestProps {
 }
 
 export interface ExtendedCourseChapterModel extends CourseChapterModel {
+  submission?: ProjectSubmission;
   isCompleted: boolean; // Add `isCompleted` flag
+  /** MDX steps the viewer can open arrive compiled; a failure is reported, never thrown. */
+  compiled?: StepCompileResult;
 }
 
 export interface ExtendedInterviewSheetQuestionModel extends InterviewSheetQuestionModel {
@@ -1061,19 +1097,58 @@ export interface ExtendedInterviewSheetQuestionModel extends InterviewSheetQuest
   isStarred?: boolean;
 }
 
+export type StepContentFormat = "MARKDOWN" | "MDX";
+
+/** A compiled MDX step: a JSON (hast) tree rendered with a fixed component set. Nothing in it executes. */
+export interface StepContentTree {
+  type: "root";
+  children: unknown[];
+}
+
+export type CompiledStep =
+  | { format: "MARKDOWN"; markdown: string }
+  | { format: "MDX"; tree: StepContentTree };
+
+export interface StepCompileError {
+  message: string;
+  line?: number;
+  column?: number;
+}
+
+export type StepCompileResult =
+  { ok: true; compiled: CompiledStep } | { ok: false; error: StepCompileError };
+
+export type StepAccess = "OPEN" | "LOCKED";
+
+export type FullAccessReason =
+  "FREE_COURSE" | "PURCHASE" | "ENROLLED_WHILE_FREE";
+
+/** What a course read tells the viewer about their own access. */
+export interface PublicCourseAccess {
+  isEnrolled: boolean;
+  isPaid: boolean;
+  hasFullAccess: boolean;
+  fullAccessReason: FullAccessReason | null;
+  /** Steps whose content was withheld from this viewer. */
+  lockedStepIds: string[];
+}
+
 export interface BaseShikshaCourseResponseProps extends Partial<CourseModel> {
+  featuredCoupon?: FeaturedCoupon | null;
   title?: string;
   isEnrolled?: boolean;
+  isPaid?: boolean;
+  access?: PublicCourseAccess;
   chapters?: ExtendedCourseChapterModel[];
   isPremium?: boolean;
   isCompleted?: boolean;
   certificateId?: string;
   _id: string;
   status?: CourseStatusType;
-  progress?: {
-    completed: number;
-    total: number;
-    percentage: number;
+  progress?: Partial<CourseProgress> & {
+    completed?: number;
+    total?: number;
+    percentage?: number;
   };
 }
 
@@ -1210,6 +1285,7 @@ export interface AddPaymentToDBRequestPayloadProps {
   productId: string;
   productType: string;
   amount: number;
+  gatewayFee?: number;
   orderId: string;
   paymentLink?: string;
   gateway?: string;
@@ -1567,6 +1643,21 @@ export interface SiteSettingModel {
   key: SiteSettingKey;
   value: boolean;
   updatedBy: SiteSettingActor;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Referral Ledger — tracks Joined -> Successful progression per referred learner
+export interface ReferralModel {
+  referrerId: Types.ObjectId;
+  refereeId: Types.ObjectId;
+  referralCode: string;
+  status: ReferralStatus;
+  app: string;
+  joinedAt: Date;
+  successfulAt?: Date;
+  rewardPoints: number;
+  rewardedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }

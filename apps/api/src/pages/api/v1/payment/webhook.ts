@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import getRawBody from "raw-body";
 
 import { apiStatusCodes } from "@/lib/constants";
-import { cashfreeGateway, settleOrder } from "@/lib/services/payment";
+import { selectPaymentGateway, settleOrder } from "@/lib/services/payment";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
 import { withApiHandler } from "@/middleware/requestLogger";
@@ -15,6 +15,7 @@ export const config = {
 };
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
+  const gateway = selectPaymentGateway();
   if (req.method !== "POST") {
     return res.status(apiStatusCodes.METHOD_NOT_ALLOWED).json(
       sendAPIResponse({
@@ -25,7 +26,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   }
 
   const rawBody = (await getRawBody(req)).toString("utf8");
-  const webhook = cashfreeGateway.readWebhook(rawBody, req.headers);
+  const webhook = gateway.readWebhook(rawBody, req.headers);
 
   if (webhook.kind === "unauthorized") {
     return res

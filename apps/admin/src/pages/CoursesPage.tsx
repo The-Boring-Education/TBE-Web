@@ -1,5 +1,7 @@
+import { isPaidCourse } from "@tbe/constants";
 import { BookOpen, Edit, Layers, Plus, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
@@ -8,8 +10,6 @@ import {
   useUpdateCourseStatus,
   useUserCourses,
 } from "@/api/coursesApi";
-import { CourseChaptersDrawer } from "@/components/courses/CourseChaptersDrawer";
-import { CourseModal } from "@/components/courses/CourseModal";
 import { DataTable } from "@/components/tables/DataTable";
 import {
   AlertDialog,
@@ -41,13 +41,7 @@ const CoursesPage = () => {
   const [roadmapFilter, setRoadmapFilter] = useState<string>("ALL");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
-  const [isCourseModalOpen, setIsCourseModalOpen] = useState(false);
-  const [courseToEdit, setCourseToEdit] = useState<Course | null>(null);
-
-  const [selectedCourseForChapters, setSelectedCourseForChapters] =
-    useState<Course | null>(null);
-  const [isChaptersDrawerOpen, setIsChaptersDrawerOpen] = useState(false);
-
+  const navigate = useNavigate();
   const [courseToDelete, setCourseToDelete] = useState<Course | null>(null);
 
   // Queries & Mutations
@@ -82,20 +76,13 @@ const CoursesPage = () => {
     });
   }, [courses, searchQuery, roadmapFilter, statusFilter]);
 
-  const handleOpenCreateCourse = () => {
-    setCourseToEdit(null);
-    setIsCourseModalOpen(true);
-  };
+  const handleOpenCreateCourse = () => navigate("/courses/new");
 
-  const handleOpenEditCourse = (course: Course) => {
-    setCourseToEdit(course);
-    setIsCourseModalOpen(true);
-  };
+  const handleOpenEditCourse = (course: Course) =>
+    navigate(`/courses/${course._id}`);
 
-  const handleOpenChapters = (course: Course) => {
-    setSelectedCourseForChapters(course);
-    setIsChaptersDrawerOpen(true);
-  };
+  const handleOpenChapters = (course: Course) =>
+    navigate(`/courses/${course._id}?tab=steps`);
 
   const handleUpdateStatus = async (
     course: Course,
@@ -288,8 +275,9 @@ const CoursesPage = () => {
                     <tr>
                       <th className="py-3 px-4">Course</th>
                       <th className="py-3 px-4">Roadmap & Level</th>
+                      <th className="py-3 px-4">Price</th>
                       <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4">Chapters</th>
+                      <th className="py-3 px-4">Steps</th>
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -336,6 +324,18 @@ const CoursesPage = () => {
                           </td>
 
                           <td className="py-3.5 px-4">
+                            {isPaidCourse(c) ? (
+                              <span className="font-medium text-gray-900">
+                                ₹{c.price?.toLocaleString("en-IN")}
+                              </span>
+                            ) : (
+                              <Badge variant="secondary" className="text-xs">
+                                Free
+                              </Badge>
+                            )}
+                          </td>
+
+                          <td className="py-3.5 px-4">
                             <Select
                               value={c.status || "DRAFT"}
                               onValueChange={(
@@ -378,7 +378,7 @@ const CoursesPage = () => {
                             >
                               <Layers className="w-4 h-4" />
                               {chapterCount}{" "}
-                              {chapterCount === 1 ? "chapter" : "chapters"}
+                              {chapterCount === 1 ? "step" : "steps"}
                             </Button>
                           </td>
 
@@ -390,7 +390,7 @@ const CoursesPage = () => {
                                 onClick={() => handleOpenChapters(c)}
                                 className="h-8 text-xs"
                               >
-                                Chapters
+                                Steps
                               </Button>
                               <Button
                                 variant="ghost"
@@ -440,24 +440,6 @@ const CoursesPage = () => {
           </div>
         </TabsContent>
       </Tabs>
-
-      {/* Course Create / Edit Modal */}
-      {isCourseModalOpen && (
-        <CourseModal
-          isOpen={isCourseModalOpen}
-          onClose={() => setIsCourseModalOpen(false)}
-          courseToEdit={courseToEdit}
-        />
-      )}
-
-      {/* Course Chapters Drawer */}
-      {isChaptersDrawerOpen && selectedCourseForChapters && (
-        <CourseChaptersDrawer
-          isOpen={isChaptersDrawerOpen}
-          onClose={() => setIsChaptersDrawerOpen(false)}
-          course={selectedCourseForChapters}
-        />
-      )}
 
       {/* Delete Course Alert Dialog */}
       <AlertDialog

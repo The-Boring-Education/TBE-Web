@@ -1,6 +1,16 @@
-import { PRODUCT_CATALOG } from "@tbe/constants";
-import { calculatePriceBreakdown } from "@tbe/utils";
+import {
+  couponDiscountFields,
+  priceAfterCoupon,
+  PRODUCT_CATALOG,
+} from "@tbe/constants";
+import type { CouponDiscount } from "@tbe/types";
+import {
+  calculateGatewayFee,
+  calculatePriceBreakdown,
+  isPaidCourse,
+} from "@tbe/utils";
 
+import { COURSE_STATUS_PUBLISHED } from "@/lib/constants";
 import type { ProductType } from "@/lib/constants/database";
 import {
   getACourseFromDBById,
@@ -8,7 +18,6 @@ import {
   getSubscriptionPlanForSaleFromDB,
   validateCouponForProductFromDB,
 } from "@/lib/database";
-import type { CouponModel, InterviewSheetModel } from "@/lib/interfaces";
 
 type InterviewSheetForPricing = Parameters<typeof calculatePriceBreakdown>[0];
 
@@ -19,7 +28,7 @@ export interface ResolveOrderAmountParams {
   userId?: string;
 }
 
-export interface ResolvedOrderAmount {
+export interface ResolvedOrderAmount extends CouponDiscount {
   baseAmount: number;
   finalAmount: number;
   appliedCoupon?: string;
@@ -27,101 +36,16 @@ export interface ResolvedOrderAmount {
   /** Present when a valid coupon was applied (for checkout UI). */
   couponDescription?: string;
   couponDiscountPercentage?: number;
+  couponDiscountAmount?: number;
+  couponExpiryDate?: string;
   couponMinimumAmount?: number;
+  /** Payment gateway charges (incl. GST) already included in `finalAmount`. Course orders only. */
+  gatewayFee?: number;
 }
-
-const toCouponModel = (doc: CouponModel): CouponModel => {
-  const o =
-    typeof (doc as { toObject?: (opts?: object) => CouponModel }).toObject ===
-    "function"
-      ? (doc as { toObject: (opts?: object) => CouponModel }).toObject({
-          virtuals: true,
-        })
-      : doc;
-  return { ...o, isValid: true } as CouponModel;
-};
-
-const applyCouponToFlatPrice = (
-  baseAmount: number,
-  productId: string,
-  coupon: CouponModel,
-): number => {
-  const applicable =
-    !coupon.applicableProducts?.length ||
-    coupon.applicableProducts.includes(productId);
-  if (!applicable || baseAmount < (coupon.minimumAmount ?? 0)) {
-    return baseAmount;
-  }
-  const discount = (baseAmount * (coupon.discountPercentage ?? 0)) / 100;
-  return baseAmount - discount;
-};
-
-type CouponResolution = {
-  coupon?: CouponModel;
-  appliedCoupon?: string;
-  couponCode?: string;
-};
-
-const resolveCoupon = async ({
-  couponCode,
-  productId,
-  productType,
-  userId,
-}: {
-  couponCode?: string | null;
-  productId: string;
-  productType: ProductType;
-  userId?: string;
-}): Promise<
-  { ok: true; data: CouponResolution } | { ok: false; error: string }
-> => {
-  if (!couponCode) {
-    return { ok: true, data: {} };
-  }
-
-  const { data: coupon, error } = await validateCouponForProductFromDB(
-    couponCode,
-    productId,
-    productType,
-    userId,
-  );
-
-  if (error || !coupon) {
-    return { ok: false, error: error || "Invalid coupon" };
-  }
-
-  const couponModel = toCouponModel(coupon as CouponModel);
-  return {
-    ok: true,
-    data: {
-      coupon: couponModel,
-      appliedCoupon: coupon._id.toString(),
-      couponCode: coupon.code,
-    },
-  };
-};
 
 /** Gateways take INR with at most two decimals; float math can produce 334.33000000000004. */
 const toPaise = (amount: number): number =>
   Math.max(0, Math.round(amount * 100) / 100);
-
-const buildResolvedAmount = (
-  baseAmount: number,
-  finalAmount: number,
-  coupon?: CouponResolution,
-): ResolvedOrderAmount => ({
-  baseAmount,
-  finalAmount: toPaise(finalAmount),
-  ...(coupon?.appliedCoupon ? { appliedCoupon: coupon.appliedCoupon } : {}),
-  ...(coupon?.couponCode ? { couponCode: coupon.couponCode } : {}),
-  ...(coupon?.coupon
-    ? {
-        couponDescription: coupon.coupon.description,
-        couponDiscountPercentage: coupon.coupon.discountPercentage,
-        couponMinimumAmount: coupon.coupon.minimumAmount,
-      }
-    : {}),
-});
 
 const ensurePositivePrice = (
   price: number,
@@ -135,6 +59,7 @@ const ensurePositivePrice = (
 
 const resolveFlatPrice = async ({
   baseAmount,
+  price = baseAmount,
   errorMessage,
   productId,
   productType,
@@ -142,6 +67,7 @@ const resolveFlatPrice = async ({
   userId,
 }: {
   baseAmount: number;
+  price?: number;
   errorMessage: string;
   productId: string;
   productType: ProductType;
@@ -159,31 +85,43 @@ const resolveFlatPrice = async ({
     return invalid;
   }
 
-  const couponResult = await resolveCoupon({
+  if (!couponCode) {
+    return { ok: true, data: { baseAmount, finalAmount: toPaise(price) } };
+  }
+  const { data: coupon, error } = await validateCouponForProductFromDB(
     couponCode,
     productId,
     productType,
     userId,
-  });
-
-  if (!couponResult.ok) {
-    return { ok: false, error: couponResult.error };
+  );
+  if (error || !coupon)
+    return { ok: false, error: error || "Invalid coupon code" };
+  if (price < coupon.minimumAmount) {
+    return {
+      ok: false,
+      error: `Coupon requires a minimum order of ₹${coupon.minimumAmount}`,
+    };
   }
-
-  const finalAmount = couponResult.data.coupon
-    ? applyCouponToFlatPrice(baseAmount, productId, couponResult.data.coupon)
-    : baseAmount;
 
   return {
     ok: true,
-    data: buildResolvedAmount(baseAmount, finalAmount, couponResult.data),
+    data: {
+      baseAmount,
+      finalAmount: toPaise(priceAfterCoupon(price, coupon)),
+      ...couponDiscountFields(coupon),
+      appliedCoupon: coupon._id.toString(),
+      couponCode: coupon.code,
+      couponDescription: coupon.description,
+      couponMinimumAmount: coupon.minimumAmount,
+      couponExpiryDate: coupon.expiryDate?.toISOString(),
+      ...(coupon.discountType === "FLAT"
+        ? { couponDiscountAmount: coupon.discountAmount }
+        : { couponDiscountPercentage: coupon.discountPercentage }),
+    },
   };
 };
 
-/**
- * Server-side price resolution for Cashfree orders. Never trust client-supplied amounts.
- */
-export const resolveAuthoritativeOrderAmount = async ({
+const resolveOrderAmount = async ({
   productType,
   productId,
   couponCode,
@@ -203,37 +141,18 @@ export const resolveAuthoritativeOrderAmount = async ({
         if (error || !sheet) {
           return { ok: false, error: error || "Interview sheet not found" };
         }
-        const sheetModel = sheet as unknown as InterviewSheetModel;
-        const baseAmount = sheetModel.price ?? 0;
-        const invalid = ensurePositivePrice(baseAmount, "Invalid sheet price");
-        if (invalid) {
-          return invalid;
-        }
-
-        const couponResult = await resolveCoupon({
+        const breakdown = calculatePriceBreakdown(
+          sheet as InterviewSheetForPricing,
+        );
+        return resolveFlatPrice({
+          baseAmount: breakdown.originalPrice,
+          price: breakdown.finalPrice,
+          errorMessage: "Invalid sheet price",
           couponCode,
           productId,
           productType,
           userId,
         });
-
-        if (!couponResult.ok) {
-          return { ok: false, error: couponResult.error };
-        }
-
-        const breakdown = calculatePriceBreakdown(
-          sheetModel as unknown as InterviewSheetForPricing,
-          couponResult.data.coupon,
-        );
-
-        return {
-          ok: true,
-          data: buildResolvedAmount(
-            baseAmount,
-            breakdown.finalPrice,
-            couponResult.data,
-          ),
-        };
       }
 
       case "COURSE": {
@@ -241,9 +160,14 @@ export const resolveAuthoritativeOrderAmount = async ({
         if (error || !course) {
           return { ok: false, error: error || "Course not found" };
         }
-        const baseAmount = (course as { price?: number }).price ?? 0;
+        if (course.status !== COURSE_STATUS_PUBLISHED) {
+          return { ok: false, error: "Course not found" };
+        }
+        if (!isPaidCourse(course)) {
+          return { ok: false, error: "This course is free" };
+        }
         return resolveFlatPrice({
-          baseAmount,
+          baseAmount: course.price,
           errorMessage: "Invalid course price",
           productId,
           productType,
@@ -284,4 +208,40 @@ export const resolveAuthoritativeOrderAmount = async ({
       error: e instanceof Error ? e.message : "Failed to resolve order amount",
     };
   }
+};
+
+/**
+ * Server-side price resolution for Cashfree orders. Never trust client-supplied amounts.
+ * Course orders add the payment gateway fee on top of the price after the coupon; a ₹0 order stays ₹0.
+ */
+export const resolveAuthoritativeOrderAmount = async (
+  params: ResolveOrderAmountParams,
+): Promise<
+  | {
+      ok: true;
+      data: ResolvedOrderAmount;
+    }
+  | { ok: false; error: string }
+> => {
+  const resolved = await resolveOrderAmount(params);
+  if (
+    !resolved.ok ||
+    PRODUCT_CATALOG[params.productType]?.pricing !== "COURSE"
+  ) {
+    return resolved;
+  }
+
+  const gatewayFee = calculateGatewayFee(resolved.data.finalAmount);
+  if (gatewayFee <= 0) {
+    return resolved;
+  }
+
+  return {
+    ok: true,
+    data: {
+      ...resolved.data,
+      gatewayFee,
+      finalAmount: toPaise(resolved.data.finalAmount + gatewayFee),
+    },
+  };
 };
