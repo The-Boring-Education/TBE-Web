@@ -14,6 +14,7 @@ import {
   Cpu,
   Database,
   FileText,
+  Gift,
   GitPullRequest,
   GraduationCap,
   Layers,
@@ -67,6 +68,7 @@ import { LEARN_TYPOGRAPHY } from "./typography";
 export interface LearnDashboardContainerProps {
   user: any;
   initialPersonalization?: any;
+  referralEnabled?: boolean;
 }
 
 const TBE_ECOSYSTEM_APPS = [
@@ -1313,7 +1315,7 @@ const DashboardDiscoveryCard: React.FC<DashboardDiscoveryCardProps> = ({
 
 export const LearnDashboardContainer: React.FC<
   LearnDashboardContainerProps
-> = ({ user, initialPersonalization }) => {
+> = ({ user, initialPersonalization, referralEnabled }) => {
   const router = useRouter();
   const { user: authUser, signOut } = useAuth();
   const effectiveUser = user || authUser;
@@ -1341,7 +1343,10 @@ export const LearnDashboardContainer: React.FC<
     | "quizzes"
   >("dashboard");
   const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
-  const isSiteSearchEnabled = useSiteSearch()?.isEnabled ?? false;
+  const siteSearchContext = useSiteSearch();
+  const isSiteSearchEnabled = siteSearchContext?.isEnabled ?? false;
+  const isReferralEnabled =
+    referralEnabled ?? siteSearchContext?.referralSystemEnabled ?? false;
 
   useEffect(() => {
     try {
@@ -2254,6 +2259,29 @@ export const LearnDashboardContainer: React.FC<
                       Resources
                     </span>
                   </a>
+
+                  {isReferralEnabled && (
+                    <Link
+                      href={routes.referrals}
+                      title={isSidebarCollapsed ? "Invite Friends" : undefined}
+                      className={`w-full flex items-center ${
+                        isSidebarCollapsed
+                          ? "justify-center px-0"
+                          : "px-2 gap-2"
+                      } py-1.5 rounded-lg ${LEARN_TYPOGRAPHY.navItem} text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 font-medium transition-colors overflow-hidden`}
+                    >
+                      <div className="w-4 h-4 flex items-center justify-center shrink-0">
+                        <Gift className="w-3.5 h-3.5 text-[#FF5757]" />
+                      </div>
+                      <span
+                        className={`whitespace-nowrap flex-1 text-left truncate transition-opacity duration-200 ${
+                          isSidebarCollapsed ? "hidden" : "block"
+                        }`}
+                      >
+                        Invite Friends
+                      </span>
+                    </Link>
+                  )}
                 </div>
               </div>
             </nav>
@@ -3251,6 +3279,32 @@ export const LearnDashboardContainer: React.FC<
                     </div>
                     <FiExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 dark:text-slate-500 shrink-0 ml-2" />
                   </a>
+
+                  {isReferralEnabled && (
+                    <Link
+                      href={routes.referrals}
+                      className="bg-white dark:bg-[#17171B] border border-slate-200/80 dark:border-[#26262C] rounded-xl p-3 sm:p-3.5 flex items-center justify-between hover:border-[#FF5757]/50 dark:hover:border-[#FF5757]/50 dark:hover:bg-[#202026] transition-all cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <div className="w-7 h-7 sm:w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/40 text-[#FF5757] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                          <Gift className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <h4
+                            className={`${LEARN_TYPOGRAPHY.compactCardTitle} group-hover:text-[#FF3B30] transition-colors truncate`}
+                          >
+                            Invite Friends
+                          </h4>
+                          <p
+                            className={`${LEARN_TYPOGRAPHY.meta} line-clamp-1`}
+                          >
+                            Refer friends &amp; earn 20 Lifetime Points.
+                          </p>
+                        </div>
+                      </div>
+                      <FiArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#FF3B30] dark:text-slate-500 shrink-0 ml-2 group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  )}
                 </div>
               </section>
             </div>

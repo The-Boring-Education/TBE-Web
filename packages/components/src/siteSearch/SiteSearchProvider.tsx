@@ -22,6 +22,8 @@ interface SiteSearchContextValue {
   app: TbeAppId;
   /** False when the Site Search setting is off, the route is excluded, or a page region suppresses it. */
   isEnabled: boolean;
+  /** Live referralSystem site setting exposed for entry points across apps. */
+  referralSystemEnabled: boolean;
   isOpen: boolean;
   open: (source: SiteSearchOpenSource) => void;
   close: () => void;
@@ -104,8 +106,16 @@ const SiteSearchProvider = ({
   }, [isEnabled, open, close]);
 
   const value = useMemo(
-    () => ({ app, isEnabled, isOpen, open, close, suppress }),
-    [app, isEnabled, isOpen, open, close, suppress],
+    () => ({
+      app,
+      isEnabled,
+      referralSystemEnabled: Boolean(settings.referralSystem),
+      isOpen,
+      open,
+      close,
+      suppress,
+    }),
+    [app, isEnabled, settings.referralSystem, isOpen, open, close, suppress],
   );
 
   return (

@@ -180,3 +180,30 @@ export const validateReferralCodeRequest = async ({
     return null;
   }
 };
+
+export interface ReferralShareIntents {
+  message: string;
+  whatsappUrl: string;
+  linkedInUrl: string;
+  xUrl: string;
+}
+
+const DEFAULT_REFERRAL_SHARE_COPY =
+  "I've been learning tech & interview prep on The Boring Education. Join using my invite link and start your first lesson:";
+
+/** Builds pre-populated social share URLs (WhatsApp, LinkedIn, X) for an invite link. */
+export const buildReferralShareIntents = (
+  shareUrl: string,
+  customMessage: string = DEFAULT_REFERRAL_SHARE_COPY,
+): ReferralShareIntents => {
+  const fullText = `${customMessage} ${shareUrl}`.trim();
+  const encodedUrl = encodeURIComponent(shareUrl);
+  const encodedFull = encodeURIComponent(fullText);
+
+  return {
+    message: fullText,
+    whatsappUrl: `https://wa.me/?text=${encodedFull}`,
+    linkedInUrl: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
+    xUrl: `https://twitter.com/intent/tweet?text=${encodeURIComponent(customMessage)}&url=${encodedUrl}`,
+  };
+};
