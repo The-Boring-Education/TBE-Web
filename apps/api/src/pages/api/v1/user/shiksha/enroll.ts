@@ -9,6 +9,7 @@ import {
 } from "@/lib/database";
 import type { CourseEnrollmentRequestProps } from "@/lib/interfaces";
 import { sendCourseEnrollmentEmail } from "@/lib/services";
+import { runAfterResponse } from "@/lib/services/runAfterResponse";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
 import { withUserAuth } from "@/middleware/admin";
@@ -102,17 +103,19 @@ const handleCourseEnrollment = async (
       ]);
 
       if (userResult.data && courseResult.data) {
-        sendCourseEnrollmentEmail({
-          email: userResult.data.email,
-          name: userResult.data.name,
-          id: userId,
-          courseName: courseResult.data.name,
-          courseDescription: courseResult.data.description,
-        }).catch((error) => {
-          logger.error("Failed to send course enrollment email", {
-            error: error instanceof Error ? error.message : String(error),
-          });
-        });
+        runAfterResponse(
+          sendCourseEnrollmentEmail({
+            email: userResult.data.email,
+            name: userResult.data.name,
+            id: userId,
+            courseName: courseResult.data.name,
+            courseDescription: courseResult.data.description,
+          }).catch((error) => {
+            logger.error("Failed to send course enrollment email", {
+              error: error instanceof Error ? error.message : String(error),
+            });
+          }),
+        );
       }
     } catch (error) {
       logger.error("Error fetching user/course data for email", {

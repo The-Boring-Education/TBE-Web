@@ -12,6 +12,7 @@ import User from "@/lib/database/models/User";
 import type { CreateUserRequestPayloadProps } from "@/lib/interfaces";
 import { sendWelcomeEmail } from "@/lib/services";
 import { isAdminEmail } from "@/lib/services/admin-cache";
+import { runAfterResponse } from "@/lib/services/runAfterResponse";
 import { sendAPIResponse } from "@/lib/utils";
 import { captureAPIError, captureAuthError } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
@@ -222,16 +223,18 @@ const handleCreateUser = async (req: NextApiRequest, res: NextApiResponse) => {
 
       // Send welcome email (non-blocking)
       if (data && data._id) {
-        sendWelcomeEmail({
-          email,
-          name,
-          id: data._id.toString(),
-        }).catch((error) => {
-          logger.error("Failed to send welcome email", {
-            error: error instanceof Error ? error.message : String(error),
-          });
-          // Don't fail the user creation if email fails
-        });
+        runAfterResponse(
+          sendWelcomeEmail({
+            email,
+            name,
+            id: data._id.toString(),
+          }).catch((error) => {
+            logger.error("Failed to send welcome email", {
+              error: error instanceof Error ? error.message : String(error),
+            });
+            // Don't fail the user creation if email fails
+          }),
+        );
       }
 
       return res

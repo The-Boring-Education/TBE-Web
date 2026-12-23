@@ -10,6 +10,7 @@ import {
 import type { SheetEnrollmentRequestProps } from "@/lib/interfaces";
 import { sendInterviewPrepEnrollmentEmail } from "@/lib/services";
 import { hasInterviewSheetAccess } from "@/lib/services/payment";
+import { runAfterResponse } from "@/lib/services/runAfterResponse";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
 import { withUserAuth } from "@/middleware/admin";
@@ -116,17 +117,19 @@ const handleSheetEnrollment = async (
       ]);
 
       if (userResult.data && sheetResult.data) {
-        sendInterviewPrepEnrollmentEmail({
-          email: userResult.data.email,
-          name: userResult.data.name,
-          id: userId,
-          sheetName: sheetResult.data.name,
-          sheetDescription: sheetResult.data.description,
-        }).catch((error) => {
-          logger.error("Failed to send interview prep enrollment email", {
-            error: error instanceof Error ? error.message : String(error),
-          });
-        });
+        runAfterResponse(
+          sendInterviewPrepEnrollmentEmail({
+            email: userResult.data.email,
+            name: userResult.data.name,
+            id: userId,
+            sheetName: sheetResult.data.name,
+            sheetDescription: sheetResult.data.description,
+          }).catch((error) => {
+            logger.error("Failed to send interview prep enrollment email", {
+              error: error instanceof Error ? error.message : String(error),
+            });
+          }),
+        );
       }
     } catch (error) {
       logger.error("Error fetching user/sheet data for email", {
