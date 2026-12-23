@@ -283,7 +283,7 @@ The 19:00 IST Scheduled Email that points a learner at their **Next Step**. It g
 _Avoid_: Daily digest, daily recap, reminder, reactivation
 
 **Next Step**:
-The one Learning Item a Learner Email sends a learner to: the first unfinished chapter or question, in content order, of the course or sheet they most recently made progress on.
+The one Learning Item a Learner Email sends a learner to: the first unfinished required **Course Step** or question, in content order, of the course or sheet they most recently made progress on. Optional steps are never a Next Step, and a course whose next step is a **Locked Step** for the learner is passed over, so a Learner Email never sends a learner to a paywall.
 _Avoid_: Recommendation (that's choosing new content), resume point
 
 **Community Invite**:
