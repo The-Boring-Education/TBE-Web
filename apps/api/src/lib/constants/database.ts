@@ -51,6 +51,7 @@ const DATABASE_MODELS = {
   SITE_SETTING: "SiteSetting",
   SUCCESS_STORY: "SuccessStory",
   REFERRAL: "Referral",
+  LEARNER_EMAIL_DELIVERY: "LearnerEmailDelivery",
 };
 
 export {

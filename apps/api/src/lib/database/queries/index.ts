@@ -19,6 +19,7 @@ export * from "./feedback";
 export * from "./interview-prep";
 export * from "./leaderboard";
 export * from "./leaderboardBackfill";
+export * from "./learnerEmails";
 export * from "./learningAward";
 export * from "./notification";
 export * from "./payment";

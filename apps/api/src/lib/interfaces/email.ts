@@ -12,6 +12,8 @@ export interface EmailResponse {
   message?: string;
   error?: string;
   requestId?: string;
+  /** True when the request timed out, so whether the email went out is unknown. */
+  timedOut?: boolean;
 }
 
 export interface EmailTriggerData {
