@@ -1,3 +1,4 @@
+import { isPaidCourse } from "@tbe/constants";
 import mongoose from "mongoose";
 
 import { COURSE_STATUS_PUBLISHED } from "@/lib/constants";
@@ -5,6 +6,7 @@ import { logger } from "@/lib/utils/logger";
 
 import InterviewSheet from "../models/InterviewPrep/Sheet";
 import UserSheet from "../models/InterviewPrep/UserSheet";
+import Payment from "../models/Payment";
 import PeriodScore from "../models/PeriodScore";
 import Course from "../models/Shiksha/Course";
 import UserCourse from "../models/Shiksha/UserCourse";
@@ -110,12 +112,24 @@ interface ProgressStep {
   updatedAt?: Date;
 }
 
+export interface CourseStepContent {
+  id: string;
+  title: string;
+  type?: string;
+  isOptional?: boolean;
+  isFreePreview?: boolean;
+}
+
 export interface LearningProgress {
   enrollments: {
     userId: string;
     courseId: string;
     updatedAt?: Date;
-    chapters: (ProgressStep & { chapterId: string })[];
+    /** Legacy enrollments have no value, which counts as enrolled while free. */
+    enrolledWhileFree?: boolean;
+    /** Has a successful purchase of this (paid) course. */
+    isOwner: boolean;
+    chapters: (ProgressStep & { chapterId: string; submission?: boolean })[];
   }[];
   sheetProgress: {
     userId: string;
@@ -123,10 +137,15 @@ export interface LearningProgress {
     updatedAt?: Date;
     questions: (ProgressStep & { questionId: string })[];
   }[];
-  /** PUBLISHED courses only, keyed by id, with chapters in content order. */
+  /** PUBLISHED courses only, keyed by id, with every Course Step in content order. */
   courses: Map<
     string,
-    { name: string; slug: string; chapters: { id: string; title: string }[] }
+    {
+      name: string;
+      slug: string;
+      price?: number | null;
+      chapters: CourseStepContent[];
+    }
   >;
   /** Interview sheets keyed by id, with questions in content order. */
   sheets: Map<
@@ -146,7 +165,13 @@ export const getLearningProgressFromDB = async (
         userId: { $in: ids },
         "chapters.isCompleted": true,
       })
-        .select({ userId: 1, courseId: 1, chapters: 1, updatedAt: 1 })
+        .select({
+          userId: 1,
+          courseId: 1,
+          chapters: 1,
+          enrolledWhileFree: 1,
+          updatedAt: 1,
+        })
         .lean(),
       UserSheet.find({
         userId: { $in: ids },
@@ -170,7 +195,16 @@ export const getLearningProgressFromDB = async (
         _id: { $in: toObjectIds(courseIds) },
         status: COURSE_STATUS_PUBLISHED,
       })
-        .select({ name: 1, slug: 1, "chapters._id": 1, "chapters.name": 1 })
+        .select({
+          name: 1,
+          slug: 1,
+          price: 1,
+          "chapters._id": 1,
+          "chapters.name": 1,
+          "chapters.type": 1,
+          "chapters.isOptional": 1,
+          "chapters.isFreePreview": 1,
+        })
         .lean(),
       InterviewSheet.find({ _id: { $in: toObjectIds(sheetIds) } })
         .select({
@@ -182,15 +216,48 @@ export const getLearningProgressFromDB = async (
         .lean(),
     ]);
 
+    // Ownership only matters for paid courses the learner didn't enroll in while free.
+    const paidCourseIds = new Set(
+      courses.filter((c) => isPaidCourse(c)).map((c) => String(c._id)),
+    );
+    const needsPurchaseCheck = enrollments.filter(
+      (e) =>
+        paidCourseIds.has(String(e.courseId)) && e.enrolledWhileFree === false,
+    );
+    const purchases = needsPurchaseCheck.length
+      ? await Payment.find({
+          user: {
+            $in: toObjectIds([
+              ...new Set(needsPurchaseCheck.map((e) => String(e.userId))),
+            ]),
+          },
+          productId: {
+            $in: [
+              ...new Set(needsPurchaseCheck.map((e) => String(e.courseId))),
+            ],
+          },
+          productType: "SHIKSHA",
+          status: "SUCCESS",
+        })
+          .select({ user: 1, productId: 1 })
+          .lean()
+      : [];
+    const owned = new Set(
+      purchases.map((p) => `${String(p.user)}:${String(p.productId)}`),
+    );
+
     return {
       data: {
         enrollments: enrollments.map((e) => ({
           userId: String(e.userId),
           courseId: String(e.courseId),
           updatedAt: (e as { updatedAt?: Date }).updatedAt,
+          enrolledWhileFree: e.enrolledWhileFree,
+          isOwner: owned.has(`${String(e.userId)}:${String(e.courseId)}`),
           chapters: (e.chapters ?? []).map((c) => ({
             chapterId: String(c.chapterId),
             isCompleted: c.isCompleted,
+            submission: Boolean(c.submission),
             updatedAt: (c as { updatedAt?: Date }).updatedAt,
           })),
         })),
@@ -210,9 +277,13 @@ export const getLearningProgressFromDB = async (
             {
               name: c.name,
               slug: c.slug,
+              price: c.price,
               chapters: (c.chapters ?? []).map((ch) => ({
                 id: String(ch._id),
                 title: ch.name,
+                type: ch.type,
+                isOptional: ch.isOptional,
+                isFreePreview: ch.isFreePreview,
               })),
             },
           ]),

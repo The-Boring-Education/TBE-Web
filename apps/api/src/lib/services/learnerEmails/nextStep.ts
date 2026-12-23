@@ -1,10 +1,13 @@
 import { encodeInterviewQuestionTitleForUrl } from "@tbe/utils";
 
 import {
+  type CourseStepContent,
   getLearningProgressFromDB,
   type LearningProgress,
 } from "@/lib/database/queries/learnerEmailAudiences";
 import type { NextStep } from "@/lib/interfaces";
+import { decideCourseAccess } from "@/lib/services/shiksha/courseAccess";
+import { stepDone } from "@/lib/services/shiksha/progressCounts";
 
 import { learnerEmailPlatformUrl } from "./links";
 
@@ -26,8 +29,8 @@ const recencyOf = (
 };
 
 /** The first unfinished step in content order, with progress counted against current content. */
-const firstUnfinished = (
-  content: { id: string; title: string }[],
+const firstUnfinished = <T extends { id: string; title: string }>(
+  content: T[],
   finished: Set<string>,
 ) => {
   const step = content.find((item) => !finished.has(item.id));
@@ -42,7 +45,8 @@ const firstUnfinished = (
 /**
  * Next Step per learner: among started-but-unfinished courses (PUBLISHED only) and
  * interview sheets, the one with the most recent progress, at its first unfinished
- * chapter or question in content order. Learners without one are absent from the map.
+ * required Course Step or question in content order. A course whose Next Step is a
+ * Locked Step for the learner is skipped. Learners without one are absent from the map.
  */
 export const pickNextSteps = (
   progress: LearningProgress,
@@ -58,12 +62,30 @@ export const pickNextSteps = (
   for (const enrollment of progress.enrollments) {
     const course = progress.courses.get(enrollment.courseId);
     if (!course) continue;
-    const finished = new Set(
-      enrollment.chapters.filter((c) => c.isCompleted).map((c) => c.chapterId),
+    const records = new Map(enrollment.chapters.map((c) => [c.chapterId, c]));
+    const isDone = (step: CourseStepContent) =>
+      stepDone(step, records.get(step.id));
+    if (!course.chapters.some(isDone)) continue;
+    // Same rules as course completion: optional steps never block finishing, so they're never a Next Step.
+    const required = course.chapters.filter(
+      (step) => !(step.isOptional ?? step.type === "MINI_PROJECT"),
     );
-    if (finished.size === 0) continue;
-    const next = firstUnfinished(course.chapters, finished);
+    const next = firstUnfinished(
+      required,
+      new Set(required.filter(isDone).map((step) => step.id)),
+    );
     if (!next) continue;
+    const access = decideCourseAccess(
+      course,
+      { userId: enrollment.userId, isAdmin: false },
+      {
+        isEnrolled: true,
+        enrolledWhileFree: enrollment.enrolledWhileFree !== false,
+        isOwner: enrollment.isOwner,
+      },
+    );
+    // A nudge never sends a learner to a paywall.
+    if (access.stepAccess(next.step) === "LOCKED") continue;
     consider(enrollment.userId, {
       recency: recencyOf(enrollment.chapters, enrollment.updatedAt),
       nextStep: {

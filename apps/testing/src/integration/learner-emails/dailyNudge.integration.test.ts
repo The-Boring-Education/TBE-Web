@@ -8,6 +8,7 @@ import {
   Course,
   InterviewSheet,
   LearnerEmailDelivery,
+  Payment,
   PeriodScore,
   SiteSetting,
   User,
@@ -82,11 +83,27 @@ const score = (userId: string, periodKey: string, value = 10) =>
     reachedAt: NOW,
   });
 
+type StepSeed =
+  | string
+  | {
+      name: string;
+      type?: "CHAPTER" | "MINI_PROJECT";
+      isOptional?: boolean;
+      isFreePreview?: boolean;
+    };
+
 const course = async ({
-  chapters = ["Intro", "Arrays", "Graphs"],
+  chapters = ["Intro", "Arrays", "Graphs"] as StepSeed[],
   status = "PUBLISHED",
   name = "DSA Basics",
   slug = "dsa-basics",
+  price,
+}: {
+  chapters?: StepSeed[];
+  status?: string;
+  name?: string;
+  slug?: string;
+  price?: number;
 } = {}) => {
   const _id = oid();
   const chapterIds = chapters.map(() => oid());
@@ -95,7 +112,11 @@ const course = async ({
     name,
     slug,
     status,
-    chapters: chapters.map((title, i) => ({ _id: chapterIds[i], name: title })),
+    ...(price === undefined ? {} : { price }),
+    chapters: chapters.map((step, i) => ({
+      _id: chapterIds[i],
+      ...(typeof step === "string" ? { name: step } : step),
+    })),
   });
   return { id: _id, chapterIds };
 };
@@ -294,6 +315,105 @@ describe("Learner Emails: Daily Nudge (integration)", () => {
       expect((await resolveNextSteps([userId])).get(userId)?.itemType).toBe(
         "COURSE",
       );
+    });
+
+    it("walks required Course Steps only, counting a Mini Project done once it has a submission", async () => {
+      const userId = await learner();
+      const c = await course({
+        chapters: [
+          "Intro",
+          { name: "Optional reading", isOptional: true },
+          { name: "Build a todo app", type: "MINI_PROJECT" },
+          { name: "Build an API", type: "MINI_PROJECT", isOptional: false },
+          "Wrap-up",
+        ],
+      });
+      await enroll(userId, c.id, [
+        { chapterId: c.chapterIds[0], isCompleted: true },
+      ]);
+
+      expect((await resolveNextSteps([userId])).get(userId)).toMatchObject({
+        stepId: String(c.chapterIds[3]),
+        stepTitle: "Build an API",
+        done: 1,
+        total: 3,
+      });
+
+      await UserCourse.collection.updateOne(
+        { userId: objectId(userId) },
+        {
+          $push: {
+            chapters: {
+              chapterId: c.chapterIds[3],
+              isCompleted: true,
+              submission: { repoUrl: "https://github.com/qa/api" },
+            },
+          } as never,
+        },
+      );
+
+      expect((await resolveNextSteps([userId])).get(userId)).toMatchObject({
+        stepTitle: "Wrap-up",
+        done: 2,
+        total: 3,
+      });
+    });
+
+    it("skips a Paid Course whose Next Step is a Locked Step for the learner", async () => {
+      const userId = await learner();
+      const paid = await course({
+        price: 499,
+        chapters: [
+          { name: "Intro", isFreePreview: true },
+          { name: "Preview two", isFreePreview: true },
+          "Locked chapter",
+        ],
+      });
+      const enrollPaid = (
+        chapters: { chapterId: unknown; isCompleted: boolean }[],
+      ) =>
+        UserCourse.collection.insertOne({
+          userId: objectId(userId),
+          courseId: paid.id,
+          chapters,
+          isCompleted: false,
+          enrolledWhileFree: false,
+          updatedAt: at("2026-12-10T10:00:00"),
+        });
+      const nextStep = async () =>
+        (await resolveNextSteps([userId])).get(userId);
+
+      // The next step is a Free Preview, so the nudge can still send them there.
+      await enrollPaid([{ chapterId: paid.chapterIds[0], isCompleted: true }]);
+      expect(await nextStep()).toMatchObject({ stepTitle: "Preview two" });
+
+      // Once the next step is locked, the course is no longer a candidate.
+      await UserCourse.collection.updateOne(
+        { userId: objectId(userId) },
+        {
+          $push: {
+            chapters: { chapterId: paid.chapterIds[1], isCompleted: true },
+          } as never,
+        },
+      );
+      expect(await nextStep()).toBeUndefined();
+
+      // An Owner has Full Access, so the locked chapter is their Next Step.
+      await Payment.collection.insertOne({
+        user: objectId(userId),
+        productId: String(paid.id),
+        productType: "SHIKSHA",
+        status: "SUCCESS",
+      });
+      expect(await nextStep()).toMatchObject({ stepTitle: "Locked chapter" });
+
+      // So does a learner who enrolled while the course was free.
+      await Payment.deleteMany({});
+      await UserCourse.collection.updateOne(
+        { userId: objectId(userId) },
+        { $set: { enrolledWhileFree: true } },
+      );
+      expect(await nextStep()).toMatchObject({ stepTitle: "Locked chapter" });
     });
 
     it("skips finished items, unstarted enrollments and unpublished courses", async () => {
