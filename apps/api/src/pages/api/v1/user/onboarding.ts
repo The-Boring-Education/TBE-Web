@@ -14,6 +14,7 @@ import {
 import { User } from "@/lib/database/models";
 import type { AddPrepYatraOnboardingPayloadProps } from "@/lib/interfaces";
 import { emailTriggerService } from "@/lib/services";
+import { runAfterResponse } from "@/lib/services/runAfterResponse";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
 import { isMongoObjectIdString } from "@/lib/validation/mongodb";
@@ -229,24 +230,26 @@ const handleUserOnboarding = async (
     }
 
     if (data && !alreadyOnboarded) {
-      emailTriggerService
-        .sendExternalEmail({
-          emailType: "ONBOARDING",
-          userData: {
-            email: data.email,
-            name: data.name,
-            id: data._id.toString(),
-          },
-          additionalData: {
-            app: "platform",
-            subject: "Your tech education is now unlocked! 🛠️",
-          },
-        })
-        .catch((err) => {
-          logger.error("Failed to send platform onboarding email", {
-            error: err,
-          });
-        });
+      runAfterResponse(
+        emailTriggerService
+          .sendExternalEmail({
+            emailType: "ONBOARDING",
+            userData: {
+              email: data.email,
+              name: data.name,
+              id: data._id.toString(),
+            },
+            additionalData: {
+              app: "platform",
+              subject: "Your tech education is now unlocked! 🛠️",
+            },
+          })
+          .catch((err) => {
+            logger.error("Failed to send platform onboarding email", {
+              error: err,
+            });
+          }),
+      );
     }
 
     return res.status(apiStatusCodes.OKAY).json(
@@ -318,24 +321,26 @@ const handlePrepYatraOnboarding = async (
     }
 
     if (data && !alreadyOnboarded) {
-      emailTriggerService
-        .sendExternalEmail({
-          emailType: "ONBOARDING",
-          userData: {
-            email: data.email,
-            name: data.name,
-            id: data._id.toString(),
-          },
-          additionalData: {
-            app: "prepyatra",
-            subject: "PrepYatra Onboarding Completed! 🚀",
-          },
-        })
-        .catch((err) => {
-          logger.error("Failed to send PrepYatra onboarding email", {
-            error: err,
-          });
-        });
+      runAfterResponse(
+        emailTriggerService
+          .sendExternalEmail({
+            emailType: "ONBOARDING",
+            userData: {
+              email: data.email,
+              name: data.name,
+              id: data._id.toString(),
+            },
+            additionalData: {
+              app: "prepyatra",
+              subject: "PrepYatra Onboarding Completed! 🚀",
+            },
+          })
+          .catch((err) => {
+            logger.error("Failed to send PrepYatra onboarding email", {
+              error: err,
+            });
+          }),
+      );
     }
 
     return res.status(apiStatusCodes.OKAY).json(
