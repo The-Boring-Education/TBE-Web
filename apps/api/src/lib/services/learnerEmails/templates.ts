@@ -106,7 +106,7 @@ export const dailyNudgeEmailTemplate = (
 ) => {
   const firstName = learnerFirstName(learner.name);
   const item = escapeHtml(nextStep.itemName);
-  const unit = nextStep.itemType === "COURSE" ? "chapters" : "questions";
+  const unit = nextStep.itemType === "COURSE" ? "steps" : "questions";
   const content = `
     <div class="greeting">Hi ${escapeHtml(firstName)},</div>
     <div class="main-text">
