@@ -41,7 +41,7 @@ const isTbeHostname = (hostname: string): boolean => {
 /**
  * Returns the onboarding `redirect` target when it is a same-site path or a
  * URL on one of TBE's own apps, and `fallback` otherwise (other sites,
- * `javascript:`, `data:`, protocol-relative or malformed values).
+ * `javascript:`, `data:`, protocol-relative, control characters or malformed values).
  */
 export const getSafeOnboardingRedirect = (
   raw: unknown,
@@ -52,7 +52,13 @@ export const getSafeOnboardingRedirect = (
   }
 
   const target = raw.trim();
-  if (!target || target.includes("\\")) {
+  // Browsers drop tabs and newlines from URLs, so "/\t/evil.com" would become "//evil.com".
+
+  if (
+    !target ||
+    target.includes("\\") ||
+    /[\u0000-\u001F\u007F]/.test(target)
+  ) {
     return fallback;
   }
 
