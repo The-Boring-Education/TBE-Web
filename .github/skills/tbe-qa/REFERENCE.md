@@ -68,12 +68,36 @@ node $Q find payments '{"user":{"$oid":"<qaUserId>"}}'
 - Sub-documents copied by `clone` keep their `_id`s. When IDs must be unique (course chapters), build the doc from `find --raw` with fresh `ObjectId`s and `insert` it.
 - `find` trims long strings unless you pass `--raw`. Never seed from trimmed output.
 
+## Before / after recipe
+
+```bash
+S="--session qa-learner"; B=.github/skills/tbe-qa/scripts/before-after.sh; SH=$QA_DIR/screenshots
+shoot() {  # shoot <before|after> <screen> <url>
+  for vp in "390 844" "1440 900"; do set -- "$1" "$2" "$3" $vp
+    agent-browser $S set viewport $4 $5; agent-browser $S open "$3"
+    agent-browser $S wait --load networkidle; agent-browser $S wait 2000
+    agent-browser $S screenshot "$SH/$1-$2-$4.png"     # absolute path, or it lands in the daemon's cwd
+  done
+}
+bash $B base;  bash .github/skills/tbe-qa/scripts/stack.sh warm http://localhost:3005/dashboard
+shoot before dashboard http://localhost:3005/dashboard
+bash $B head;  bash .github/skills/tbe-qa/scripts/stack.sh warm http://localhost:3005/dashboard
+shoot after dashboard http://localhost:3005/dashboard
+bash $B pair $SH/before-dashboard-390.png  $SH/after-dashboard-390.png  $SH/compare-dashboard-390.png
+bash $B pair $SH/before-dashboard-1440.png $SH/after-dashboard-1440.png $SH/compare-dashboard-1440.png 50%
+```
+
+- Screenshot each viewport rather than using `--full`. Dashboards scroll inside a container, so a full-page shot is the same as the first screen and can mislead.
+- Measure what the change should move with `eval`, for example `getBoundingClientRect().top` of the primary action, and quote it before and after.
+- `base` leaves the API, tests, docs and `package.json` files at the PR's version. If the PR changes an API response the UI depends on, say that the before shot uses the new API.
+- If `head` reports that the tree differs from `HEAD`, stop and inspect `git status`. Never stash.
+
 ## Checks worth doing on every PR
 
 - **Access:** logged out, wrong user, spoofed `?userId=` and body `userId`, refresh token used as an access token, admin-only writes without admin.
 - **Leaks:** every route returning the guarded data (lists, by-id, by-slug, search, SSR page props, emails).
 - **States:** before and after enrolling, purchasing and completing; legacy data with missing new fields.
-- **UI:** copy that contradicts the feature (for example "Free" on a paid item), empty and locked states, mobile 390px with no horizontal scroll, disabled buttons that should be disabled.
+- **UI:** copy that contradicts the feature (for example "Free" on a paid item), empty and locked states, mobile 390px with no horizontal scroll, disabled buttons that should be disabled, and a before/after pair for every changed screen.
 - **Data:** each write happens once (no double enrollment), and denied writes change nothing.
 
 ## Fix-loop commands
@@ -102,6 +126,16 @@ npx eslint <changed files>
 | **Data**  | …                                            |
 | **Users** | …                                            |
 
+### Before / after
+
+| Screen / user | 390×844                                   | 1440×900                                   |
+| ------------- | ----------------------------------------- | ------------------------------------------ |
+| …             | ![](screenshots/compare-<screen>-390.png) | ![](screenshots/compare-<screen>-1440.png) |
+
+| Measure            | Before | After |
+| ------------------ | ------ | ----- |
+| <what should move> | …      | …     |
+
 ### Recordings
 
 | Journey A                                | Journey B |
@@ -121,6 +155,8 @@ npx eslint <changed files>
 
 <details><summary>All screenshots</summary> ![](screenshots/…) </details>
 ```
+
+For a UI change, `$QA_DIR/pr-gallery.md` holds the same "Before / after" tables plus one or two key recordings. `publish-evidence.sh` puts it in the PR body, so reviewers see the comparison without opening the comment.
 
 Link evidence with **relative** paths (`screenshots/x.png`, `videos/x.gif`, `videos/x.mp4`). `publish-evidence.sh` rewrites them to the `qa-evidence` branch.
 

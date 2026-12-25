@@ -54,8 +54,11 @@ and build from its approved `design.md`.
   run the app's own dev script and use a local browser. Admin and Contributor
   both default to port 3008; use different ports if running them together.
 - Report the user-visible difference, tested states and local evidence paths.
-  Keep evidence private and outside the repo. If rendering is blocked, say what
-  is unverified. Source review is not visual proof. Do not publish or push.
+  Keep evidence outside the repo. If rendering is blocked, say what is
+  unverified. Source review is not visual proof. Don't publish or push unless
+  asked. When the change goes to a PR, its body shows each changed screen
+  before and after at both widths, built and published as in
+  [TBE QA](../tbe-qa/SKILL.md) step 7.
 
 No external skill is required. Optional `frontend-design` advice is subordinate
 to the app's design. Cursor `unslop` is manual and edits prose only. Do not run
