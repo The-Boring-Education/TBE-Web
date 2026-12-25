@@ -8,6 +8,16 @@ import { describe, expect, it, vi } from "vitest";
 
 const mockCheckUsernameAvailable = vi.fn();
 
+vi.mock("@tbe/hooks/useSiteSettings", async () => {
+  const { SITE_SETTING_DEFAULTS } = await import("@tbe/constants");
+  return {
+    useSiteSettings: () => ({
+      settings: SITE_SETTING_DEFAULTS,
+      isLoaded: true,
+    }),
+  };
+});
+
 vi.mock("@tbe/utils/onboarding", () => ({
   checkUsernameAvailable: (...args: unknown[]) =>
     mockCheckUsernameAvailable(...args),
