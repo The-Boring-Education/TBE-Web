@@ -38,7 +38,7 @@
     "html-to-image": "^1.11.11",
     "lottie-react": "^2.4.1",
     "lucide-react": "^0.462.0",
-    "mammoth": "^1.11.0",
+    "mammoth": "^1.13.1",
     "markdown-it": "^14.1.0",
     "mongoose": "^7.4.1",
     "next": "14.2.35",
