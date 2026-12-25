@@ -8,6 +8,7 @@ import {
 } from "@/lib/database";
 import { sendAPIResponse } from "@/lib/utils";
 import { withApiHandler } from "@/middleware/requestLogger";
+import { getAuthenticatedUserId, verifyOwnership } from "@/middleware/userAuth";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const { method, query } = req;
@@ -22,12 +23,14 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     case "DELETE":
       return handleDeletePlaylistById(req, res, playlistId);
     case "PATCH": {
+      const authUserId = getAuthenticatedUserId(req, res);
+      if (!authUserId || !verifyOwnership(authUserId, userId, res)) return;
       const { isRecommended, learningTime } = req.body;
       return handleUpdateUserPlaylist(
         req,
         res,
         playlistId,
-        userId,
+        authUserId,
         isRecommended,
         learningTime,
       );
@@ -141,4 +144,4 @@ const handleDeletePlaylistById = async (
   );
 };
 
-export default withApiHandler(handler);
+export default withApiHandler(handler, { admin: { methods: ["DELETE"] } });

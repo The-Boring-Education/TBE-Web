@@ -11,9 +11,8 @@ const { makeRequest } = vi.hoisted(() => ({
 }));
 
 vi.mock("@tbe/constants", async () => {
-  const { COUNTRY_CODES } = await import(
-    "../../../../../packages/constants/src/global"
-  );
+  const { COUNTRY_CODES } =
+    await import("../../../../../packages/constants/src/global");
   return {
     COUNTRY_CODES,
     routes: { api: { onboard: "/onboarding" }, onboarding: "/onboarding" },
@@ -21,14 +20,16 @@ vi.mock("@tbe/constants", async () => {
 });
 
 vi.mock("@tbe/utils", async () => {
-  const { isPossibleMobileNumber, splitContactNumber } = await import(
-    "../../../../../packages/utils/src/phoneNumber"
-  );
+  const { isPossibleMobileNumber, splitContactNumber } =
+    await import("../../../../../packages/utils/src/phoneNumber");
   return {
     isPossibleMobileNumber,
     splitContactNumber,
     getPreFetchProps: vi.fn(),
     getRedirectUrl: () => "/",
+    clearReferralAttribution: vi.fn(),
+    getStoredReferralCode: () => null,
+    normalizeReferralCode: () => "",
   };
 });
 
@@ -38,6 +39,16 @@ vi.mock("@tbe/hooks", () => ({
     updateSession: vi.fn(),
   }),
   useApi: () => ({ makeRequest }),
+  useSiteSettings: () => ({
+    settings: { referralSystem: false },
+    isLoaded: true,
+  }),
+  useReferralValidation: () => ({
+    checking: false,
+    result: null,
+    isValidForSubmit: true,
+    message: null,
+  }),
 }));
 
 vi.mock("@tbe/components", () => {
@@ -218,6 +229,8 @@ describe("onboarding international phone regression", () => {
       target: { value: "1380013800012345" },
     });
     expect(submit).toBeDisabled();
-    expect(screen.getByLabelText("Phone Number")).toHaveValue("1380013800012345");
+    expect(screen.getByLabelText("Phone Number")).toHaveValue(
+      "1380013800012345",
+    );
   });
 });

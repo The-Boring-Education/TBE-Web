@@ -1,8 +1,7 @@
+import { ANALYTICS_EVENTS, trackEvent } from "@tbe/analytics";
 import { getSafeRedirectPath, useAuth } from "@tbe/auth";
-import { ANALYTICS_EVENTS, getLoginCardVariantConfig } from "@tbe/constants";
-import { useAnalytics } from "@tbe/hooks";
+import { getLoginCardVariantConfig } from "@tbe/constants";
 import type { LoginCardNewProps } from "@tbe/interface";
-import { trackEvent as sendEvent } from "@tbe/utils";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, BookOpen, Lock } from "lucide-react";
 import Link from "next/link";
@@ -127,7 +126,6 @@ const LoginCardNew = ({
   theme,
 }: LoginCardNewProps) => {
   const router = useRouter();
-  const { trackEvent } = useAnalytics();
   const { signIn, isAuthenticated, isLoading } = useAuth();
 
   const variantConfig = useMemo(() => {
@@ -181,19 +179,11 @@ const LoginCardNew = ({
   }, [isAuthenticated, router, redirectPath]);
 
   const handleSignIn = async () => {
-    trackEvent({
-      action: ANALYTICS_EVENTS.USER_LOGIN,
-      category: "User",
-      label: "User Logged In",
+    trackEvent(ANALYTICS_EVENTS.LOGIN_CLICK, {
+      method: "google",
+      label: "Continue with Google",
+      source: `login_card_${variant}`,
     });
-    try {
-      sendEvent(ANALYTICS_EVENTS.LOGIN_CLICK, {
-        category: "auth",
-        label: "Continue with Google",
-      });
-    } catch {
-      /* ignore */
-    }
     await signIn(redirectPath);
   };
 

@@ -50,7 +50,8 @@ export default defineConfig(({ mode }) => {
         : "local";
   const apiUrl =
     adminEnv === "dev"
-      ? "https://tbe-dev-git-development-tbe.vercel.app/api/v1"
+      ? env.VITE_DEV_API_URL ||
+        "https://api-git-development-tbe.vercel.app/api/v1"
       : adminEnv === "prod"
         ? env.VITE_PROD_API_URL || "https://api.theboringeducation.com/api/v1"
         : env.VITE_BASE_API_URL || "http://localhost:3004/api/v1";

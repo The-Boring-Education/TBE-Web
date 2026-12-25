@@ -1,10 +1,8 @@
 // Export all hooks
 export { useAdmin } from "./useAdmin";
 export { useAdminData } from "./useAdmin";
-export { default as useAnalytics } from "./useAnalytics";
 export { default as useApi } from "./useApi";
 export { default as useAPIResponseMapper } from "./useAPIResponseMapper";
-export { default as useAuthAnalytics } from "./useAuthAnalytics";
 export { default as useCashfreePayment } from "./useCashfreePayment";
 export { default as useCertificate } from "./useCertificate";
 export type {
@@ -18,6 +16,7 @@ export { default as useFeedback } from "./useFeedback";
 export { default as useGamification } from "./useGamification";
 // useGamifiedAction → @tbe/gamification
 // GamificationProvider → @tbe/gamification
+export { getSafeOnboardingRedirect } from "./safeOnboardingRedirect";
 export * from "./use-mobile";
 export * from "./use-toast";
 export { default as useChallenges } from "./useChallenges";
@@ -33,6 +32,8 @@ export { useDsaQuestionsForTopic } from "./useDsaQuestionsForTopic";
 export type { TopicWithCount } from "./useDsaTopics";
 export { default as useDsaTopics } from "./useDsaTopics";
 export { useDsaTopicSummaries } from "./useDsaTopicSummaries";
+export type { UseEmailPreferencesResult } from "./useEmailPreferences";
+export { useEmailPreferences } from "./useEmailPreferences";
 export * from "./useInstallPrompt";
 export { default as useMediaQuery } from "./useMediaQuery";
 export { default as useNotifications } from "./useNotifications";
@@ -51,12 +52,22 @@ export { default as usePatternQuiz } from "./usePatternQuiz";
 export { usePyGamification } from "./usePyGamification";
 export { default as useQuestionStarred } from "./useQuestionStarred";
 export { default as useQuizData } from "./useQuizData";
+export {
+  useReferralValidation,
+  type UseReferralValidationResult,
+} from "./useReferralValidation";
 export { default as useResumeEvaluation } from "./useResumeEvaluation";
 export { default as useScrollDirection } from "./useScrollDirection";
 export { default as useScrollPosition } from "./useScrollPosition";
+export type { UseSiteSearchResultsResult } from "./useSiteSearchResults";
+export {
+  normalizeSiteSearchQuery,
+  useSiteSearchResults,
+} from "./useSiteSearchResults";
+export type { UseSiteSettingsResult } from "./useSiteSettings";
+export { useSiteSettings } from "./useSiteSettings";
 export { default as useSkillPlaylist } from "./useSkillPlaylist";
 export { useStudyGuideTopic } from "./useStudyGuide";
-export type { TrackingEventParams } from "./useTracking";
 export { default as useTracking } from "./useTracking";
 export { default as useUnskilledGraphData } from "./useUnskilledGraphData";
 export { default as useUser } from "./useUser";

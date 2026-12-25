@@ -170,6 +170,14 @@ const UserSchema: Schema<UserModel> = new Schema(
       type: Boolean,
       default: false,
     },
+    /** Referral Code (`TBE-XXXX`); sparse so learners without one don't collide. */
+    referralCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+      uppercase: true,
+      trim: true,
+    },
     occupation: {
       type: String,
       enum: USER_ROLE,
@@ -233,6 +241,12 @@ const UserSchema: Schema<UserModel> = new Schema(
       visible: { type: Boolean, default: true },
       emails: { type: Boolean, default: true },
       excluded: { type: Boolean, default: false },
+    },
+    /** Learner Email Preferences (see CONTEXT.md). No defaults: a missing value means "on". */
+    emailPreferences: {
+      completionEmails: { type: Boolean },
+      dailyNudges: { type: Boolean },
+      communityInvites: { type: Boolean },
     },
   },
   { timestamps: true },

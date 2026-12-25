@@ -9,6 +9,7 @@ import {
 } from "@/lib/database";
 import type { ProjectEnrollmentRequestProps } from "@/lib/interfaces";
 import { sendProjectEnrollmentEmail } from "@/lib/services";
+import { runAfterResponse } from "@/lib/services/runAfterResponse";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
 import { withUserAuth } from "@/middleware/admin";
@@ -87,17 +88,19 @@ const handleProjectEnrollment = async (
       ]);
 
       if (userResult.data && projectResult.data) {
-        sendProjectEnrollmentEmail({
-          email: userResult.data.email,
-          name: userResult.data.name,
-          id: userId,
-          projectName: projectResult.data.name,
-          projectDescription: projectResult.data.description,
-        }).catch((error) => {
-          logger.error("Failed to send project enrollment email", {
-            error: error instanceof Error ? error.message : String(error),
-          });
-        });
+        runAfterResponse(
+          sendProjectEnrollmentEmail({
+            email: userResult.data.email,
+            name: userResult.data.name,
+            id: userId,
+            projectName: projectResult.data.name,
+            projectDescription: projectResult.data.description,
+          }).catch((error) => {
+            logger.error("Failed to send project enrollment email", {
+              error: error instanceof Error ? error.message : String(error),
+            });
+          }),
+        );
       }
     } catch (error) {
       logger.error("Error fetching user/project data for email", {

@@ -12,6 +12,7 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
+    "@tbe/analytics": "workspace:*",
     "@tbe/auth": "workspace:*",
     "@tbe/components": "workspace:*",
     "@tbe/constants": "workspace:*",

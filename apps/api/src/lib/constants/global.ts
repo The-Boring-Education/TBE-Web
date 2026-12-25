@@ -45,16 +45,6 @@ const LINKS = {
   quizApp: "https://quiz.theboringeducation.com",
 };
 
-// Google analytics
-const gtag = `https://www.googletagmanager.com/gtag/js?id=${envConfig.GA_TRACKING_ID}`;
-
-const googleAnalyticsScript = `
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){window.dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', '${envConfig.GA_TRACKING_ID}');
-          `;
-
 const favicons: Array<ComponentPropsWithoutRef<"link">> = [
   {
     rel: "apple-touch-icon",
@@ -91,13 +81,16 @@ const apiStatusCodes = {
   OKAY: 200,
   RESOURCE_CREATED: 201,
   SUCCESSFUL_WITHOUT_RESPONSE: 204,
+  SEE_OTHER: 303,
   BAD_REQUEST: 400,
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  UNPROCESSABLE_ENTITY: 422,
   INTERNAL_SERVER_ERROR: 500,
   METHOD_NOT_ALLOWED: 405,
+  BAD_GATEWAY: 502,
 };
 
 const IN_DEV_PAGES = ["/unskilled"];
@@ -177,8 +170,6 @@ export {
   apiStatusCodes,
   COUNTRY_CODES,
   favicons,
-  googleAnalyticsScript,
-  gtag,
   imageMeta,
   IN_DEV_PAGES,
   isDevelopmentEnv,

@@ -1,11 +1,11 @@
 import {
-  buildDelegatedInteractiveAnalyticsDOMProps,
   TBE_ANALYTICS_ATTR_ID,
   TBE_ANALYTICS_ATTR_LABEL,
   TBE_ANALYTICS_ATTR_MARKER,
   TBE_ANALYTICS_ATTR_SKIP_GLOBAL,
   TBE_ANALYTICS_ATTR_SURFACE,
-} from "@tbe/utils";
+} from "@tbe/analytics";
+import { buildDelegatedInteractiveAnalyticsDOMProps } from "@tbe/utils";
 import { describe, expect, it } from "vitest";
 
 describe("buildDelegatedInteractiveAnalyticsDOMProps", () => {

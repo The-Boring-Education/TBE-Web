@@ -3,6 +3,7 @@ const { withSentryConfig } = require('@sentry/nextjs');
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: [
+    '@tbe/analytics',
     '@tbe/auth',
     '@tbe/components',
     '@tbe/hooks',
@@ -40,6 +41,20 @@ const nextConfig = {
       ' https://www.googletagmanager.com https://www.google-analytics.com https://sdk.cashfree.com',
     ].join('');
 
+    // Public, unauthenticated GETs (Site Search, Site Settings) go straight to the
+    // API so they can be served from its CDN cache; allow exactly that origin,
+    // resolved with the same fallbacks as `envConfig.API_URL`.
+    let apiOrigin = '';
+    try {
+      apiOrigin = new URL(
+        process.env.NEXT_PUBLIC_API_URL ||
+          process.env.API_URL ||
+          'http://localhost:3004/api/v1',
+      ).origin;
+    } catch {
+      apiOrigin = '';
+    }
+
     return [
       {
         source: '/(.*)',
@@ -64,12 +79,12 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "img-src 'self' data: https: blob:",
               "font-src 'self' https://fonts.gstatic.com",
-              "connect-src 'self' https://*.theboringeducation.com https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.google.com https://*.sentry.io https://sdk.cashfree.com https://*.cashfree.com",
+              `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''} https://*.theboringeducation.com https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.google.com https://*.sentry.io https://sdk.cashfree.com https://*.cashfree.com`,
               "worker-src 'self' blob:",
-              "frame-src 'self' https://www.youtube.com https://sdk.cashfree.com https://*.cashfree.com",
+              "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://*.codesandbox.io https://sdk.cashfree.com https://*.cashfree.com",
               "object-src 'none'",
               "base-uri 'self'",
-              "form-action 'self' https://*.cashfree.com https://sandbox.cashfree.com https://api.cashfree.com",
+              "form-action 'self' https://*.cashfree.com https://sandbox.cashfree.com https://api.cashfree.com https://codesandbox.io",
             ].join('; '),
           },
         ],

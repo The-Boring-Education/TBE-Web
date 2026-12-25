@@ -1,10 +1,20 @@
 import { LockClosedIcon, ShieldCheckIcon } from '@heroicons/react/20/solid';
+import {
+  ANALYTICS_EVENTS,
+  type AnalyticsItem,
+  getAnalyticsClientIds,
+  trackEvent,
+} from '@tbe/analytics';
 import { getAccessToken } from '@tbe/auth';
 import { Button, Text } from '@tbe/components';
-import type { ProductType } from '@tbe/constants';
-import { getProductConfig, routes } from '@tbe/constants';
+import {
+  getProductConfig,
+  hasAccessRecords,
+  isCheckoutProduct,
+  routes,
+} from '@tbe/constants';
 import { useCashfreePayment, useUser } from '@tbe/hooks';
-import { sendRequest } from '@tbe/utils';
+import { resolvePaymentSuccessContinueHref, sendRequest } from '@tbe/utils';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -13,6 +23,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -21,26 +32,12 @@ import { CheckoutOrderSummary } from '../checkout/CheckoutOrderSummary';
 import { formatInr } from '../checkout/formatters';
 import { useCheckoutPricing } from '../checkout/useCheckoutPricing';
 
-const SUPPORTED: ProductType[] = [
-  'INTERVIEW_SHEET',
-  'SHIKSHA',
-  'PREPYATRA',
-  'DSA_YATRA',
-  'ONCAMPUS',
-];
-
-const SUBSCRIPTION_PRODUCT_TYPES: ProductType[] = [
-  'PREPYATRA',
-  'DSA_YATRA',
-  'ONCAMPUS',
-];
-
 const PageSkeleton = ({ isDark }: { isDark: boolean }) => (
   <div
-    className={`min-h-screen transition-colors duration-300 ${isDark ? 'bg-[#0a0a0b]' : 'bg-gradient-to-b from-slate-50 to-slate-100/80'}`}
+    className={`min-h-screen transition-colors duration-300 ${isDark ? 'bg-[#0a0a0b]' : 'bg-slate-50'}`}
   >
     <Head>
-      <title>Checkout — The Boring Education</title>
+      <title>Checkout | The Boring Education</title>
     </Head>
     <div className='mx-auto max-w-lg px-4 py-4 sm:py-6'>
       <div
@@ -59,16 +56,24 @@ const CheckoutPage = () => {
     launchPayment,
   } = useCashfreePayment();
 
-  const productType = router.query.productType as string | undefined;
-  const productId = router.query.productId as string | undefined;
-  const coupon = router.query.coupon as string | undefined;
-  const nextPath = router.query.next as string | undefined;
+  const productType =
+    typeof router.query.productType === 'string'
+      ? router.query.productType
+      : undefined;
+  const productId =
+    typeof router.query.productId === 'string'
+      ? router.query.productId
+      : undefined;
+  const coupon =
+    typeof router.query.coupon === 'string'
+      ? router.query.coupon.trim().toUpperCase() || undefined
+      : undefined;
+  const nextPath =
+    typeof router.query.next === 'string' ? router.query.next : undefined;
 
   const [couponDraft, setCouponDraft] = useState('');
 
-  const isSupported = Boolean(
-    productType && SUPPORTED.includes(productType as ProductType) && productId,
-  );
+  const isSupported = Boolean(isCheckoutProduct(productType) && productId);
 
   const isDark = useMemo(() => {
     return productType === 'ONCAMPUS' || productType === 'DSA_YATRA';
@@ -85,6 +90,7 @@ const CheckoutPage = () => {
 
   const {
     quote,
+    alreadyOwned,
     quoteError,
     couponApplyError,
     isQuoting,
@@ -115,11 +121,75 @@ const CheckoutPage = () => {
     return getProductConfig(productType).name;
   }, [productType]);
 
+  const checkoutItems = useMemo<AnalyticsItem[]>(
+    () =>
+      productId && quote
+        ? [
+            {
+              item_id: productId,
+              item_name: productLabel,
+              item_category: productType,
+              price: quote.finalAmount,
+              quantity: 1,
+            },
+          ]
+        : [],
+    [productId, productLabel, productType, quote],
+  );
+
+  const beginCheckoutTrackedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!quote || !productId) return;
+    const key = `${productType}:${productId}`;
+    if (beginCheckoutTrackedFor.current === key) return;
+    beginCheckoutTrackedFor.current = key;
+    trackEvent(ANALYTICS_EVENTS.BEGIN_CHECKOUT, {
+      currency: 'INR',
+      value: quote.finalAmount,
+      coupon: quote.couponCode,
+      items: checkoutItems,
+      source: 'checkout_page',
+    });
+  }, [quote, productId, productType, checkoutItems]);
+
+  const trackPaymentFailed = (errorMessage: string) =>
+    trackEvent(ANALYTICS_EVENTS.CHECKOUT_PAYMENT_FAILED, {
+      item_id: productId,
+      product_type: productType,
+      error_message: errorMessage,
+      source: 'checkout_page',
+    });
+
   const loginHref = `${routes.login}?redirect=${encodeURIComponent(
     typeof window !== 'undefined'
       ? window.location.pathname + window.location.search
       : routes.checkout,
   )}`;
+
+  const ownedContinueHref = useMemo(() => {
+    const resolved = resolvePaymentSuccessContinueHref({
+      nextQuery: nextPath,
+      productType,
+      platformFallbackPath:
+        productType === 'SHIKSHA' ? routes.learn : routes.user.dashboard,
+    });
+    if (
+      resolved.startsWith('/') &&
+      !resolved.startsWith('//') &&
+      !resolved.includes('\\')
+    ) {
+      return resolved;
+    }
+    try {
+      const parsed = new URL(resolved);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.href;
+      }
+    } catch {
+      // fall through to safe fallback
+    }
+    return routes.user.dashboard;
+  }, [nextPath, productType]);
 
   const setCouponInUrl = useCallback(
     (code: string | null) => {
@@ -140,10 +210,8 @@ const CheckoutPage = () => {
 
   useEffect(() => {
     if (!router.isReady) return;
-    const c =
-      typeof router.query.coupon === 'string' ? router.query.coupon : '';
-    setCouponDraft(c);
-  }, [router.isReady, router.query.coupon]);
+    setCouponDraft(coupon ?? '');
+  }, [router.isReady, coupon]);
 
   const handleApplyCoupon = () => {
     const trimmed = couponDraft.trim();
@@ -161,12 +229,15 @@ const CheckoutPage = () => {
     setCouponInUrl(code);
   };
 
+  const gatewayReady = quote?.finalAmount === 0 || isCashfreeLoaded;
   const handlePay = async () => {
-    if (!user?.id || !productType || !productId || !isCashfreeLoaded) return;
+    if (!user?.id || !productType || !productId || !gatewayReady || isQuoting)
+      return;
     setIsPaying(true);
     setPayError(null);
     try {
       const token = getAccessToken();
+      const analyticsIds = await getAnalyticsClientIds();
       const res = await sendRequest({
         method: 'POST',
         url: routes.api.createOrder,
@@ -179,11 +250,19 @@ const CheckoutPage = () => {
           productType,
           customerName: user.name,
           customerEmail: user.email,
+          ...(productType === 'SHIKSHA' && { next: nextPath }),
           ...(quote?.couponCode ? { couponCode: quote.couponCode } : {}),
+          analytics: analyticsIds,
         },
       });
 
-      if (!res.status || !res.data?.paymentSessionId || !res.data?.orderId) {
+      const orderId = res.data?.orderId;
+      const isFreeOrder = res.data?.free === true;
+      if (
+        !res.status ||
+        typeof orderId !== 'string' ||
+        (!isFreeOrder && !res.data?.paymentSessionId)
+      ) {
         throw new Error(
           typeof res.message === 'string'
             ? res.message
@@ -191,20 +270,40 @@ const CheckoutPage = () => {
         );
       }
 
-      const { paymentSessionId, orderId } = res.data;
+      if (quote) {
+        trackEvent(ANALYTICS_EVENTS.ADD_PAYMENT_INFO, {
+          currency: 'INR',
+          value: quote.finalAmount,
+          coupon: quote.couponCode,
+          payment_type: isFreeOrder ? 'coupon' : 'cashfree',
+          items: checkoutItems,
+          source: 'checkout_page',
+        });
+      }
+
+      const defaultNext = hasAccessRecords(productType)
+        ? '/dashboard'
+        : routes.user.dashboard;
+      // The status page validates `next` (relative path or a TBE host) before linking to it.
+      const next =
+        nextPath || (productType === 'SHIKSHA' ? routes.learn : defaultNext);
+      const paymentStatusAbsoluteUrl = `${window.location.origin}${routes.paymentStatus}?order_id=${encodeURIComponent(orderId)}&next=${encodeURIComponent(next)}`;
+
+      // A 100% coupon settles on the server; there is nothing to pay.
+      if (isFreeOrder) {
+        void router.replace(
+          productType === 'SHIKSHA'
+            ? ownedContinueHref
+            : paymentStatusAbsoluteUrl,
+        );
+        return;
+      }
+
+      const paymentSessionId = res.data.paymentSessionId as string;
       const paymentLink =
         typeof res.data.paymentLink === 'string'
           ? res.data.paymentLink
           : undefined;
-
-      const defaultNext =
-        productType &&
-        SUBSCRIPTION_PRODUCT_TYPES.includes(productType as ProductType)
-          ? '/dashboard'
-          : routes.user.dashboard;
-      const next =
-        nextPath && nextPath.startsWith('/') ? nextPath : defaultNext;
-      const paymentStatusAbsoluteUrl = `${window.location.origin}${routes.paymentStatus}?order_id=${encodeURIComponent(orderId)}&next=${encodeURIComponent(next)}`;
 
       await launchPayment(
         paymentSessionId,
@@ -212,6 +311,7 @@ const CheckoutPage = () => {
           void router.replace(paymentStatusAbsoluteUrl);
         },
         () => {
+          trackPaymentFailed('gateway_failure');
           setPayError('Payment failed. You can try again.');
           setIsPaying(false);
         },
@@ -222,7 +322,9 @@ const CheckoutPage = () => {
         paymentLink,
       );
     } catch (e) {
-      setPayError(e instanceof Error ? e.message : 'Something went wrong');
+      const message = e instanceof Error ? e.message : 'Something went wrong';
+      trackPaymentFailed(message);
+      setPayError(message);
       setIsPaying(false);
     }
   };
@@ -231,7 +333,7 @@ const CheckoutPage = () => {
     e.preventDefault();
     if (
       !isPaying &&
-      isCashfreeLoaded &&
+      gatewayReady &&
       !!quote &&
       !quoteError &&
       user &&
@@ -247,12 +349,13 @@ const CheckoutPage = () => {
     !isQuoting &&
     !!quote &&
     !quoteError &&
-    isCashfreeLoaded;
+    gatewayReady;
 
   const primaryCtaText = (() => {
     if (isPaying) return 'Opening secure payment…';
-    if (!isCashfreeLoaded) return 'Preparing checkout…';
+    if (!gatewayReady) return 'Preparing checkout…';
     if (isQuoting || !quote) return 'Loading price…';
+    if (quote.finalAmount === 0) return 'Get it free';
     return `Pay ${formatInr(quote.finalAmount)}`;
   })();
 
@@ -269,10 +372,10 @@ const CheckoutPage = () => {
   if (!isSupported) {
     return (
       <div
-        className={`min-h-screen px-4 py-16 transition-colors duration-300 ${isDark ? 'bg-[#0a0a0b] text-zinc-100' : 'bg-gradient-to-b from-slate-50 to-slate-100'}`}
+        className={`min-h-screen px-4 py-16 transition-colors duration-300 ${isDark ? 'bg-[#0a0a0b] text-zinc-100' : 'bg-slate-50'}`}
       >
         <Head>
-          <title>Checkout — The Boring Education</title>
+          <title>Checkout | The Boring Education</title>
         </Head>
         <div className='mx-auto flex max-w-lg flex-col items-center text-center'>
           <div
@@ -316,13 +419,11 @@ const CheckoutPage = () => {
   return (
     <div
       className={`relative flex h-screen items-center justify-center overflow-hidden px-3 transition-colors duration-300 ${
-        isDark
-          ? 'bg-[#0a0a0b] text-zinc-100'
-          : 'bg-gradient-to-b from-slate-50 via-white to-slate-50'
+        isDark ? 'bg-[#0a0a0b] text-zinc-100' : 'bg-slate-50'
       }`}
     >
       <Head>
-        <title>{`Checkout — ${productLabel}`}</title>
+        <title>{`Checkout: ${productLabel} | The Boring Education`}</title>
         <meta
           name='description'
           content={`Complete your ${productLabel} purchase securely.`}
@@ -342,13 +443,13 @@ const CheckoutPage = () => {
 
       <main className='relative z-10 mx-auto w-full max-w-sm overflow-y-auto max-h-[calc(100vh-2rem)] py-3'>
         <div
-          className={`mb-1 flex items-center justify-center gap-1.5 text-[10px] ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}
+          className={`mb-2 flex items-center justify-center gap-1.5 text-xs ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}
         >
           <ShieldCheckIcon
-            className={`h-3 w-3 ${isDark ? 'text-[#FF5757]' : 'text-emerald-600'}`}
+            className={`h-3.5 w-3.5 ${isDark ? 'text-[#FF5757]' : 'text-emerald-600'}`}
             aria-hidden
           />
-          <span>Secure checkout · Cashfree</span>
+          <span>Secure payment by Cashfree</span>
         </div>
 
         <div
@@ -359,43 +460,33 @@ const CheckoutPage = () => {
           }`}
         >
           <div
-            className={`border-b px-3 py-2 ${
-              isDark
-                ? 'border-zinc-800/60 bg-gradient-to-r from-zinc-900/50 to-zinc-900/20'
-                : 'border-slate-100 bg-gradient-to-r from-indigo-50/80 to-sky-50/50'
+            className={`border-b px-2 py-1 ${
+              isDark ? 'border-zinc-800/60' : 'border-slate-100'
             }`}
           >
-            <div className='flex items-center gap-2'>
-              <div
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all ${
-                  isDark
-                    ? 'bg-zinc-800/80 ring-1 ring-zinc-700/60'
-                    : 'bg-white shadow-sm ring-1 ring-indigo-100'
-                }`}
-              >
-                <ProductIcon
-                  className={`h-3.5 w-3.5 ${isDark ? 'text-[#FF5757]' : 'text-indigo-600'}`}
-                  aria-hidden
-                />
-              </div>
+            <div className='flex items-center gap-2.5'>
+              <ProductIcon
+                className={`h-[20px] w-[20px] shrink-0 ${isDark ? 'text-[#FF5757]' : 'text-indigo-600'}`}
+                aria-hidden
+              />
               <div className='min-w-0 flex-1'>
                 <Text
                   level='h1'
-                  className={`text-xs font-semibold tracking-tight ${isDark ? 'text-zinc-100' : 'text-slate-900'}`}
+                  className={`text-sm font-semibold ${isDark ? 'text-zinc-100' : 'text-slate-900'}`}
                 >
                   {productLabel}
                 </Text>
                 <Text
                   level='p'
-                  className={`text-[9px] leading-tight ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}
+                  className={`text-xs ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}
                 >
-                  One-time · Instant access
+                  One-time payment, instant access
                 </Text>
               </div>
             </div>
           </div>
 
-          <div className='p-2.5'>
+          <div className='p-2'>
             {isUserLoading ? (
               <div className='flex items-center gap-3 py-2'>
                 <div
@@ -415,7 +506,7 @@ const CheckoutPage = () => {
               <div className='space-y-4'>
                 <Text
                   level='p'
-                  className={`leading-relaxed text-xs ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}
+                  className={`leading-relaxed text-sm ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}
                 >
                   Sign in with the account that should receive this purchase.
                 </Text>
@@ -423,7 +514,7 @@ const CheckoutPage = () => {
                   {isDark ? (
                     <button
                       type='button'
-                      className='w-full py-2.5 px-4 text-xs font-semibold rounded-xl text-white transition-all duration-200 active:scale-[0.98] shadow-md cursor-pointer'
+                      className='w-full py-2.5 px-4 text-sm font-semibold rounded-xl text-white transition-all duration-200 active:scale-[0.98] shadow-md cursor-pointer'
                       style={{ backgroundColor: '#FF5757' }}
                     >
                       Sign in to continue
@@ -432,7 +523,47 @@ const CheckoutPage = () => {
                     <Button
                       text='Sign in to continue'
                       variant='PRIMARY'
-                      className='w-full py-2 text-xs'
+                      className='w-full py-2.5 text-sm'
+                    />
+                  )}
+                </Link>
+              </div>
+            ) : alreadyOwned ? (
+              <div
+                className='space-y-3 py-1 text-center'
+                data-testid='checkout-already-owned'
+              >
+                <Text
+                  level='p'
+                  className={`text-sm font-semibold ${isDark ? 'text-zinc-100' : 'text-slate-900'}`}
+                >
+                  {productType === 'SHIKSHA'
+                    ? 'You already have this course'
+                    : `You already own ${productLabel}`}
+                </Text>
+                <Text
+                  level='p'
+                  className={`text-xs leading-relaxed ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}
+                >
+                  Your access never expires, so there is nothing to pay.
+                </Text>
+                <Link href={ownedContinueHref} className='block'>
+                  {isDark ? (
+                    <span
+                      className='block w-full py-2.5 px-4 text-sm font-semibold rounded-lg text-white transition-all duration-200 active:scale-[0.98] cursor-pointer'
+                      style={{ backgroundColor: '#FF5757' }}
+                    >
+                      Go to dashboard
+                    </span>
+                  ) : (
+                    <Button
+                      text={
+                        productType === 'SHIKSHA'
+                          ? 'Continue learning'
+                          : 'Go to dashboard'
+                      }
+                      variant='PRIMARY'
+                      className='w-full py-2.5 text-sm'
                     />
                   )}
                 </Link>
@@ -440,14 +571,15 @@ const CheckoutPage = () => {
             ) : (
               <form className='space-y-2' onSubmit={onSubmitPay}>
                 <div
-                  className={`flex items-center gap-1.5 rounded-md border p-1 ${
+                  className={`flex items-center gap-2.5 rounded-lg border px-2 py-1 ${
                     isDark
                       ? 'border-zinc-800 bg-zinc-900/40'
                       : 'border-slate-200 bg-slate-50/80'
                   }`}
                 >
                   <div
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-semibold text-white ${
+                    aria-hidden
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white ${
                       isDark ? 'bg-[#FF5757]' : 'bg-indigo-600'
                     }`}
                   >
@@ -456,13 +588,13 @@ const CheckoutPage = () => {
                   <div className='min-w-0 flex-1'>
                     <Text
                       level='p'
-                      className={`truncate text-[11px] font-semibold ${isDark ? 'text-zinc-200' : 'text-slate-900'}`}
+                      className={`truncate text-sm font-semibold ${isDark ? 'text-zinc-200' : 'text-slate-900'}`}
                     >
                       {user.name}
                     </Text>
                     <Text
                       level='p'
-                      className={`truncate text-[9px] leading-none ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}
+                      className={`truncate text-xs ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}
                     >
                       {user.email}
                     </Text>
@@ -492,9 +624,9 @@ const CheckoutPage = () => {
                   isDark={isDark}
                 />
 
-                {(sdkError || payError) && (
+                {((!gatewayReady && sdkError) || payError) && (
                   <div
-                    className={`rounded border px-2 py-1.5 text-[11px] ${
+                    className={`rounded border px-2 py-1 text-xs ${
                       isDark
                         ? 'border-red-950 bg-red-950/20 text-red-400'
                         : 'border-red-200 bg-red-50 text-red-700'
@@ -505,12 +637,12 @@ const CheckoutPage = () => {
                   </div>
                 )}
 
-                <div className='space-y-1.5'>
+                <div>
                   {isDark ? (
                     <button
                       type='submit'
                       disabled={!canPay || isPaying}
-                      className='w-full py-2 px-4 text-xs font-semibold rounded-lg text-white transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_16px_rgba(255,87,87,0.15)] hover:shadow-[0_0_22px_rgba(255,87,87,0.3)] cursor-pointer'
+                      className='w-full py-2.5 px-4 text-sm font-semibold rounded-lg text-white transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_16px_rgba(255,87,87,0.15)] hover:shadow-[0_0_22px_rgba(255,87,87,0.3)] cursor-pointer'
                       style={{
                         backgroundColor: '#FF5757',
                       }}
@@ -547,29 +679,11 @@ const CheckoutPage = () => {
                       type='submit'
                       text={primaryCtaText}
                       variant='PRIMARY'
-                      className='w-full py-2 text-xs font-semibold shadow-sm'
+                      className='w-full py-2.5 text-sm font-semibold shadow-sm'
                       active={canPay && !isPaying}
                       isLoading={isPaying}
                     />
                   )}
-                  {!isCashfreeLoaded && (
-                    <Text
-                      level='p'
-                      className={`text-center text-[10px] ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}
-                    >
-                      Loading payment gateway…
-                    </Text>
-                  )}
-                </div>
-
-                <div
-                  className={`flex items-center justify-center gap-1 text-[10px] ${isDark ? 'text-zinc-600' : 'text-slate-400'}`}
-                >
-                  <LockClosedIcon
-                    className={`h-2.5 w-2.5 ${isDark ? 'text-zinc-600' : 'text-slate-400'}`}
-                    aria-hidden
-                  />
-                  <span>Encrypted checkout</span>
                 </div>
               </form>
             )}

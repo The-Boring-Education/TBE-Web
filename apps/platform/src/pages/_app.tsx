@@ -3,16 +3,29 @@ import '@/styles/globals.css';
 import '@/styles/colors.css';
 
 import { AuthProvider, getAccessToken } from '@tbe/auth';
-import { Layout } from '@tbe/components';
-// import { envConfig, googleAnalyticsScript, gtag, routes } from '@tbe/constants';
+import { Layout, SiteSearchProvider } from '@tbe/components';
 import { envConfig, routes } from '@tbe/constants';
 import { GamificationProvider } from '@tbe/gamification';
 import { useTracking, useUser } from '@tbe/hooks';
 import { TBEQueryProvider } from '@tbe/query';
-import { getRedirectUrl } from '@tbe/utils';
+import {
+  getRedirectUrl,
+  getStoredReferralCode,
+  normalizeReferralCode,
+  saveReferralAttribution,
+} from '@tbe/utils';
 import type { AppProps } from 'next/app';
 import { useRouter } from 'next/router';
 import { Fragment, useEffect, useState } from 'react';
+
+/** Checkout, sign-in and in-progress quizzes stay free of Site Search. */
+const SITE_SEARCH_EXCLUDED_PATHS = [
+  routes.checkout,
+  routes.paymentStatus,
+  routes.login,
+  '/quizzes/[id]',
+  '/quizzes/quiz/[id]',
+];
 
 const AppContent = ({
   Component,
@@ -37,7 +50,18 @@ const AppContent = ({
     setIsClient(true);
   }, []);
 
-  useTracking();
+  // Capture ?ref=<code> attribution for 30 days across OAuth & onboarding
+  useEffect(() => {
+    if (!isClient || !router.isReady) return;
+    const rawRef = Array.isArray(router.query.ref)
+      ? router.query.ref[0]
+      : router.query.ref;
+    if (normalizeReferralCode(rawRef)) {
+      saveReferralAttribution(rawRef);
+    }
+  }, [isClient, router.isReady, router.query.ref]);
+
+  useTracking('platform');
 
   const [isSyncingSession, setIsSyncingSession] = useState(false);
 
@@ -200,6 +224,10 @@ const AppContent = ({
               params.append('token', accessToken);
             }
           }
+          const storedRef = getStoredReferralCode();
+          if (storedRef) {
+            params.append('ref', storedRef);
+          }
           window.location.href = `${onboardingBaseUrl}/?${params.toString()}`;
           return;
         }
@@ -222,9 +250,16 @@ const AppContent = ({
   return (
     <TBEQueryProvider>
       <GamificationProvider>
-        <Layout>
-          <Component {...pageProps} />
-        </Layout>
+        <SiteSearchProvider
+          app='platform'
+          excludedPaths={SITE_SEARCH_EXCLUDED_PATHS}
+          pathname={router.pathname}
+          onNavigate={(href) => void router.push(href)}
+        >
+          <Layout>
+            <Component {...pageProps} />
+          </Layout>
+        </SiteSearchProvider>
       </GamificationProvider>
     </TBEQueryProvider>
   );

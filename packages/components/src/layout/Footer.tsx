@@ -96,6 +96,11 @@ const Footer = ({ variant = "default", isMini = false }: FooterProps = {}) => {
         href: toPlatformUrl(routes.contribute),
         description: "Learn and Contribute",
       },
+      {
+        name: "Hall of Fame",
+        href: toPlatformUrl(routes.hallOfFame),
+        description: "Success Stories",
+      },
     ],
   };
 
@@ -141,7 +146,7 @@ const Footer = ({ variant = "default", isMini = false }: FooterProps = {}) => {
 
             {/* Products */}
             <div>
-              <Text className="text-white font-semibold mb-4" level="h4">
+              <Text className="text-white font-semibold mb-4" level="h2">
                 Products
               </Text>
               <ul className="space-y-2">
@@ -181,7 +186,7 @@ const Footer = ({ variant = "default", isMini = false }: FooterProps = {}) => {
 
             {/* Tools */}
             <div>
-              <Text className="text-white font-semibold mb-4" level="h4">
+              <Text className="text-white font-semibold mb-4" level="h2">
                 Tools
               </Text>
               <ul className="space-y-2">
@@ -223,7 +228,7 @@ const Footer = ({ variant = "default", isMini = false }: FooterProps = {}) => {
 
             {/* Company */}
             <div>
-              <Text className="text-white font-semibold mb-4" level="h4">
+              <Text className="text-white font-semibold mb-4" level="h2">
                 Company
               </Text>
               <ul className="space-y-2">

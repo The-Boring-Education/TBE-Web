@@ -6,10 +6,12 @@ import { useAuth } from "@tbe/auth";
 import {
   PersonalizationLoader,
   PrepYatraGamificationProvider,
+  SiteSearchProvider,
 } from "@tbe/components";
 import { Toaster as Sonner } from "@tbe/components";
 import { Toaster } from "@tbe/components";
 import { TooltipProvider } from "@tbe/components";
+import { routes } from "@tbe/constants";
 import { GamificationProvider } from "@tbe/gamification";
 import { useProductOnboardingGate, useTracking } from "@tbe/hooks";
 import { TBEQueryProvider } from "@tbe/query";
@@ -41,6 +43,8 @@ const CacheManager = () => {
   return null;
 };
 
+const SITE_SEARCH_EXCLUDED_PATHS = [routes.prepYatra.login, "/auth/*"];
+
 // App Content Component with onboarding logic
 const AppContent = ({
   Component,
@@ -53,7 +57,7 @@ const AppContent = ({
   const { isAuthenticated, isLoading } = useAuth();
   const [isClient, setIsClient] = useState(false);
 
-  useTracking();
+  useTracking("prep-yatra");
 
   useEffect(() => {
     setIsClient(true);
@@ -97,11 +101,18 @@ const AppContent = ({
   return (
     <>
       <CacheManager />
-      <GamificationProvider>
-        <PrepYatraGamificationProvider>
-          <Component {...pageProps} />
-        </PrepYatraGamificationProvider>
-      </GamificationProvider>
+      <SiteSearchProvider
+        app="prep-yatra"
+        excludedPaths={SITE_SEARCH_EXCLUDED_PATHS}
+        pathname={router.pathname}
+        onNavigate={(href) => void router.push(href)}
+      >
+        <GamificationProvider>
+          <PrepYatraGamificationProvider>
+            <Component {...pageProps} />
+          </PrepYatraGamificationProvider>
+        </GamificationProvider>
+      </SiteSearchProvider>
     </>
   );
 };

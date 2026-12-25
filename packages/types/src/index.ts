@@ -18,7 +18,6 @@ export type {
   LeaderboardEntry as CommonLeaderboardEntry,
   QuizCategory as CommonQuizCategory,
   GamificationAction,
-  TrackEventProps,
   UserPoints,
 } from "./common";
 
@@ -93,6 +92,18 @@ export * from "./subscriptionPlanCatalog";
 
 // Admin user types
 export * from "./admin";
+
+// Hall of Fame (Success Stories, Open Source Edu)
+export * from "./hallOfFame";
+
+// Site Settings (admin-controlled, per-environment switches)
+export * from "./siteSettings";
+
+// Referrals (Referral Code, /referrals API contracts)
+export * from "./referral";
+
+// Site Search (Search Entry contract shared by API and apps)
+export * from "./siteSearch";
 // ================================
 // LEGACY EXPORTS (for backward compatibility)
 // ================================

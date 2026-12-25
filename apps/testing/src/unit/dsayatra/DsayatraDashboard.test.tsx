@@ -32,6 +32,8 @@ const mocks = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
   useCompletedMock: vi.fn(),
   useQuestionsMock: vi.fn(),
+  useTopicSummariesMock: vi.fn(),
+  useTopicQuestionsMock: vi.fn(),
   userServiceMock: {
     getProfile: vi.fn(),
   },
@@ -45,15 +47,14 @@ vi.mock("next/link", () => ({
   default: ({
     href,
     children,
-    className,
+    ...rest
   }: {
     href: string;
     children: ReactNode;
-    className?: string;
   }) => (
     <a
+      {...rest}
       href={href}
-      className={className}
       onClick={(e) => {
         e.preventDefault();
         mockRouter.push(href);
@@ -72,6 +73,14 @@ vi.mock("@tbe/auth", () => ({
 vi.mock("@tbe/hooks", () => ({
   useDsaCompletedQuestions: () => mocks.useCompletedMock(),
   useDsaQuestions: () => mocks.useQuestionsMock(),
+  useDsaTopicSummaries: () => mocks.useTopicSummariesMock(),
+  useDsaQuestionsForTopic: (topic: string | null) =>
+    mocks.useTopicQuestionsMock(topic),
+}));
+
+vi.mock("@tbe/query", () => ({
+  queryKeys: { dsa: { all: ["dsa"] } },
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 
 vi.mock("@tbe/services", () => ({
@@ -94,12 +103,28 @@ vi.mock("@tbe/components", () => ({
     ) : null,
 }));
 
-vi.mock("@tbe/utils", () => ({
-  cn: (...classes: any[]) => classes.filter(Boolean).join(" "),
+vi.mock("@tbe/utils", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   getPreFetchProps: vi.fn(),
 }));
 
 import Dashboard from "../../../../dsayatra/src/pages/dashboard";
+
+const seoMeta = {
+  title: "",
+  siteName: "",
+  description: "",
+  url: "",
+  type: "",
+  robots: "",
+  image: "",
+  keywords: "",
+  author: "",
+  publisher: "",
+  linkedIn: "",
+  instagram: "",
+  github: "",
+};
 
 describe("DSA Yatra Dashboard Page", () => {
   beforeEach(() => {
@@ -126,6 +151,33 @@ describe("DSA Yatra Dashboard Page", () => {
           difficultyLevel: "MEDIUM",
         },
       ],
+    });
+    mocks.useTopicSummariesMock.mockReturnValue({
+      data: [
+        {
+          topic: "ARRAY",
+          count: 53,
+          solved: 2,
+          accessibleCount: 7,
+          accessibleSolved: 2,
+        },
+      ],
+      isLoading: false,
+      isError: false,
+    });
+    mocks.useTopicQuestionsMock.mockReturnValue({
+      questions: [
+        { id: "64a000000000000000000010", name: "Two Sum" },
+        { id: "64a000000000000000000011", name: "Add Two Numbers" },
+        {
+          id: "64a000000000000000000012",
+          name: "Merge Intervals",
+          isLocked: true,
+        },
+        { id: "64a000000000000000000013", name: "Move Zeroes" },
+      ],
+      loading: false,
+      isError: false,
     });
     mocks.userServiceMock.getProfile.mockResolvedValue(mockProfile);
   });
@@ -221,34 +273,62 @@ describe("DSA Yatra Dashboard Page", () => {
       expect(screen.queryByTestId("edit-dsa-modal")).not.toBeInTheDocument();
     });
 
-    it("navigates to /sheets when 'Start Solving' button is clicked", () => {
-      render(
-        <Dashboard
-          slug="/dashboard"
-          seoMeta={{
-            title: "",
-            siteName: "",
-            description: "",
-            url: "",
-            type: "",
-            robots: "",
-            image: "",
-            keywords: "",
-            author: "",
-            publisher: "",
-            linkedIn: "",
-            instagram: "",
-            github: "",
-          }}
-        />,
-      );
+    it("links the resume card to the next unsolved, unlocked question", () => {
+      render(<Dashboard slug="/dashboard" seoMeta={seoMeta} />);
 
-      const startSolvingBtn = screen.getByRole("button", {
-        name: /start solving/i,
+      expect(screen.getByText("Up next")).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Move Zeroes" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /solve next question/i }),
+      ).toHaveAttribute("href", "/sheets?topic=array&question=move-zeroes");
+      expect(
+        screen.getByRole("link", { name: /browse all topics/i }),
+      ).toHaveAttribute("href", "/sheets");
+    });
+
+    it("offers Lifetime Access once every free question is solved", () => {
+      mocks.useTopicSummariesMock.mockReturnValue({
+        data: [
+          {
+            topic: "ARRAY",
+            count: 53,
+            solved: 7,
+            accessibleCount: 7,
+            accessibleSolved: 7,
+          },
+        ],
+        isLoading: false,
+        isError: false,
       });
-      fireEvent.click(startSolvingBtn);
+      render(<Dashboard slug="/dashboard" seoMeta={seoMeta} />);
 
-      expect(mockRouter.push).toHaveBeenCalledWith("/sheets");
+      expect(
+        screen.getByText("You've solved every free question"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/opens the other 46 questions/),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /see lifetime access/i }),
+      ).toHaveAttribute("href", "/pricing");
+    });
+
+    it("shows a retry instead of a dead end when topics fail to load", () => {
+      mocks.useTopicSummariesMock.mockReturnValue({
+        data: undefined,
+        isLoading: false,
+        isError: true,
+      });
+      render(<Dashboard slug="/dashboard" seoMeta={seoMeta} />);
+
+      expect(
+        screen.getByText("Couldn't load your next question"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /try again/i }),
+      ).toBeInTheDocument();
     });
 
     it("renders recommended action links to sheets and revisions", () => {
@@ -273,11 +353,9 @@ describe("DSA Yatra Dashboard Page", () => {
         />,
       );
 
-      const continueSolvingLink = screen.getByRole("link", {
-        name: /continue solving/i,
-      });
-      expect(continueSolvingLink).toBeInTheDocument();
-      expect(continueSolvingLink).toHaveAttribute("href", "/sheets");
+      expect(
+        screen.queryByRole("link", { name: /continue solving/i }),
+      ).not.toBeInTheDocument();
 
       const exploreSheetsLink = screen.getByRole("link", {
         name: /explore sheets/i,

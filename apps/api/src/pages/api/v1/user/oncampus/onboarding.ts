@@ -4,6 +4,7 @@ import { apiStatusCodes } from "@/lib/constants";
 import { User } from "@/lib/database/models";
 import { toObjectId } from "@/lib/database/queries/common";
 import { emailTriggerService } from "@/lib/services";
+import { runAfterResponse } from "@/lib/services/runAfterResponse";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
 import {
@@ -99,24 +100,26 @@ const handleOnboarding = async (req: NextApiRequest, res: NextApiResponse) => {
     }
 
     if (!alreadyOnboarded) {
-      emailTriggerService
-        .sendExternalEmail({
-          emailType: "ONBOARDING",
-          userData: {
-            email: updated.email,
-            name: updated.name,
-            id: updated._id.toString(),
-          },
-          additionalData: {
-            app: "oncampus",
-            subject: "OnCampus Onboarding Completed! 🎓",
-          },
-        })
-        .catch((err) => {
-          logger.error("Failed to send OnCampus onboarding email", {
-            error: err,
-          });
-        });
+      runAfterResponse(
+        emailTriggerService
+          .sendExternalEmail({
+            emailType: "ONBOARDING",
+            userData: {
+              email: updated.email,
+              name: updated.name,
+              id: updated._id.toString(),
+            },
+            additionalData: {
+              app: "oncampus",
+              subject: "OnCampus Onboarding Completed! 🎓",
+            },
+          })
+          .catch((err) => {
+            logger.error("Failed to send OnCampus onboarding email", {
+              error: err,
+            });
+          }),
+      );
     }
 
     return res.status(apiStatusCodes.OKAY).json(

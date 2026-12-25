@@ -135,7 +135,7 @@ This document outlines a comprehensive testing strategy for the TBE Platform mon
 - `HeaderLabel` / `LandingPageHero` / `ModernLandingHero`
 - `MobileNavbarLinksContainer` / `NavbarDropdownContainer`
 - `PageHeroMetaContainer` / `PopoverContainer`
-- `RevenueTransparency` / `SectionHeaderContainer`
+- `SectionHeaderContainer`
 - `CourseHeroContainer`
 - `SheetHeroContainer` / `SheetLandingPage`
 - `CollegeEventsSection` / `Community` / `MentorshipPlans`
@@ -332,7 +332,7 @@ This document outlines a comprehensive testing strategy for the TBE Platform mon
 - `prepLogs.ts` - Prep log utilities
 - [x] `quiz.ts` - Quiz utilities (21 tests)
 - `sitemap.ts` - Sitemap generation
-- `socialMedia.ts` / `socialMediaTemplates.ts` - Social media utilities
+- [x] `socialMediaTemplates.ts` - Social media templates
 - `mongodb.ts` - Database utilities
 - `initMiddleware.ts` - Middleware initialization
 - `mdx/index.ts` - MDX processing
@@ -723,7 +723,7 @@ apps/testing/src/
 - [ ] `HeaderLabel` / `LandingPageHero` / `ModernLandingHero`
 - [ ] `MobileNavbarLinksContainer` / `NavbarDropdownContainer`
 - [ ] `PageHeroMetaContainer` / `PopoverContainer`
-- [ ] `RevenueTransparency` / `SectionHeaderContainer`
+- [ ] `SectionHeaderContainer`
 - [ ] `CourseHeroContainer`
 - [ ] `SheetHeroContainer` / `SheetLandingPage`
 - [ ] `CollegeEventsSection` / `Community` / `MentorshipPlans`
@@ -855,7 +855,7 @@ apps/testing/src/
 - [ ] `prepLogs.ts` - Prep log utilities
 - [ ] `quiz.ts` - Quiz utilities
 - [ ] `sitemap.ts` - Sitemap generation
-- [ ] `socialMedia.ts` / `socialMediaTemplates.ts` - Social media utilities
+- [x] `socialMediaTemplates.ts` - Social media templates
 - [ ] `mongodb.ts` - Database utilities
 - [ ] `initMiddleware.ts` - Middleware initialization
 - [ ] `mdx/index.ts` - MDX processing
@@ -968,10 +968,9 @@ apps/testing/src/
 
 - All previously-tested services (api.ts, base.ts, challenges.ts, prep-logs.ts, quizApi.ts, resumeService.ts, user.ts) plus the 6 added in this batch: `client.ts`, `email.ts`, `prep-stats.ts`, `recruiters.ts`, `templates.ts`, `triggers.ts`.
 
-**Utilities:** 23/26 utilities tested (verified directly against `packages/utils/src`)
+**Utilities:** 23 utilities tested in the 2026-07-30 snapshot
 
 - All previously-tested utilities plus 9 added in this batch: `auth.ts`, `health.ts`, `initMiddleware.ts`, `mongodb.ts`, `prepLogs.ts`, `sentry.ts`, `sitemap.ts`, `socialMediaTemplates.ts`, `subscriptionPlanCatalog.ts`.
-- Untested (3): `global.ts` (627 lines of `getServerSideProps`-style page-prop builders with heavy DB/SEO dependencies — large, standalone effort, deliberately deferred), `mdx/index.ts`, `socialMedia.ts` (entirely commented-out source, no real exports to test).
 
 **API Routes:** ~54/148 endpoints tested (verified directly against `apps/api/src/pages/api`, correcting a prior stale count)
 
@@ -1029,9 +1028,9 @@ apps/testing/src/
 
 **Services:** ✅ all 13 services tested — none pending
 
-**Utilities:** (3 untested, verified against `packages/utils/src`)
+**Utilities:**
 
-- `global.ts` (deferred — large `getServerSideProps`-style module with heavy DB/SEO/external-API dependencies, warrants its own focused batch), `mdx/index.ts`, `socialMedia.ts` (dead code — entirely commented out, no exports)
+- `global.ts` (page-prop builders with DB, SEO and external API dependencies), `mdx/index.ts`
 
 **API Routes:** (~90 untested, verified against `apps/api/src/pages/api`)
 
@@ -1062,17 +1061,15 @@ apps/testing/src/
 - **Components:** ~55% complete (30/55 common components with dedicated coverage; see list above)
 - **Hooks:** 100% complete (45/45 hooks)
 - **Services:** 100% complete (13/13 services)
-- **Utilities:** ~88% complete (23/26 utilities; remaining 3 are deferred/dead-code as noted above)
 - **API Routes:** ~36% complete (~54/148 endpoints)
 - **Overall:** hooks/services now fully covered and utilities nearly so (2026-07-30 batch); container/PrepYatra/Quiz/TechYatra/Layout components remain the largest true gap at ~0% dedicated coverage.
 
 ### 🎯 Recommended Next Steps
 
 1. **Next serial common batch:** `ImageLink`, then **Complex** (`CelebrationAnimation`, `CertificateBanner`/`CertificateContent`/`CertificateModal`, `ComingSoon`, `GamificationDemo`/`GamificationProvider`, `MDXRenderer`, `NotificationPopover`, `ResourceTooltip`, `QuestionLink`) — note `CircularProgressBar` / `LinerProgressBar` / `GamificationToast` and `UserAvatar` already have specs under `common/`.
-2. ~~Add tests for the 16 remaining hooks~~ ✅ done — all 45 hooks now covered.
-3. ~~Add tests for the 6 remaining services~~ ✅ done — all 13 services now covered. `mdx/index.ts` and the large `global.ts` remain the only untested utilities worth a dedicated follow-up batch (`socialMedia.ts` is dead/commented-out code, not worth testing).
-4. Expand API route coverage — ~90 endpoints remain, concentrated in `v1/admin/*`, `v1/prepyatra/*`, `v1/interview-prep/*`, `v1/projects/*`, `v1/devrel/*`
-5. Add container/PrepYatra/Quiz/TechYatra/Layout component tests — these categories are still at ~0% dedicated coverage and are the largest remaining body of work
+2. Add tests for `mdx/index.ts` and `global.ts`.
+3. Expand API route coverage — ~90 endpoints remain, concentrated in `v1/admin/*`, `v1/prepyatra/*`, `v1/interview-prep/*`, `v1/projects/*`, `v1/devrel/*`
+4. Add container/PrepYatra/Quiz/TechYatra/Layout component tests — these categories are still at ~0% dedicated coverage and are the largest remaining body of work
 
 ## Next Steps
 

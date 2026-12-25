@@ -14,10 +14,13 @@ vi.mock("@tbe/config", () => ({
     mockIsValidOnboardingProduct(productId),
 }));
 
-vi.mock("@tbe/utils", () => ({
+vi.mock("@tbe/utils/api", () => ({
   sendRequest: (...args: unknown[]) => mockSendRequest(...args),
+}));
+
+vi.mock("@tbe/analytics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tbe/analytics")>()),
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
-  trackUserActivated: (...args: unknown[]) => mockTrackEvent(...args),
 }));
 
 import useOnboarding from "@tbe/hooks/useOnboarding";
@@ -335,6 +338,53 @@ describe("useOnboarding", () => {
         }),
       }),
     );
+  });
+
+  it("handleFinish sends an untrusted redirect to / instead", async () => {
+    const originalLocation = window.location;
+    const fakeLocation = { href: "" };
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: fakeLocation,
+    });
+    mockSendRequest.mockResolvedValueOnce({ success: true, data: mockUser });
+    mockSendRequest.mockResolvedValueOnce({ success: true });
+
+    try {
+      const { result } = renderHookWithQuery(() =>
+        useOnboarding({
+          userId: "user-1",
+          productId: "test-product",
+          redirect: "https://evil.example/phish",
+        }),
+      );
+
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
+
+      await act(async () => {
+        result.current.setForm({
+          username: "testuser",
+          role: "student",
+          skills: ["js"],
+          bio: "",
+        });
+      });
+
+      await act(async () => {
+        result.current.handleFinish();
+      });
+
+      await waitFor(() => expect(fakeLocation.href).toBe("/"), {
+        timeout: 5000,
+      });
+    } finally {
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
   });
 
   it("handleFinish sets error on API failure", async () => {

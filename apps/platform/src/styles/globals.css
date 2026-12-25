@@ -1,7 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@import url('https://fonts.googleapis.com/css2?family=Inter&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
 
 @layer base {
   html {
@@ -79,7 +79,7 @@
   }
 
   .paragraph {
-    @apply text-sm sm:text-base md:text-lg font-normal text-slate-600 leading-relaxed;
+    @apply text-[15px] sm:text-base md:text-lg font-normal text-slate-600 dark:text-slate-300 leading-relaxed;
   }
 
   .strong-text {
@@ -95,7 +95,7 @@
   }
 
   .label {
-    @apply text-label font-semibold text-greyDark;
+    @apply text-label font-semibold text-slate-600 dark:text-slate-400;
   }
 
   /* Link */
@@ -133,6 +133,20 @@
 
   .certificate-date {
     @apply absolute top-[62%] left-1/2 transform -translate-x-1/2 font-bold text-[0.6rem] sm:text-[1.5rem] md:text-[2rem];
+  }
+
+  /* The text sizes above follow the viewport; a smaller preview scales them with its own width. */
+  .certificate-preview {
+    container-type: inline-size;
+  }
+
+  .certificate-preview .certificate-userName,
+  .certificate-preview .certificate-coursename {
+    font-size: 3.125cqw;
+  }
+
+  .certificate-preview .certificate-date {
+    font-size: 2.5cqw;
   }
 
   .checkbox,

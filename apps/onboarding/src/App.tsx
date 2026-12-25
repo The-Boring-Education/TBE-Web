@@ -1,22 +1,16 @@
-import { useEffect } from "react";
+import { useAnalyticsShell } from "@tbe/analytics/react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 
 import Onboarding from "./pages/Onboarding";
-import {
-  initGA,
-  installGlobalListeners,
-  trackPageview,
-} from "./utils/analytics";
 
 function RouterAnalytics() {
   const location = useLocation();
-  useEffect(() => {
-    initGA();
-    installGlobalListeners();
-  }, []);
-  useEffect(() => {
-    trackPageview(location.pathname + location.search);
-  }, [location]);
+  useAnalyticsShell({
+    appId: "onboarding",
+    measurementId: import.meta.env.VITE_ANALYTICS_ID || "",
+    url: `${location.pathname}${location.search}`,
+    userId: new URLSearchParams(location.search).get("userId"),
+  });
   return null;
 }
 

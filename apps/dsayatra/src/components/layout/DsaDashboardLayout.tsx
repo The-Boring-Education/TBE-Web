@@ -2,7 +2,9 @@ import { useAuth } from "@tbe/auth";
 import {
   isDashboardSidebarLinkActive,
   LoadingSpinner,
+  SiteSearchTrigger,
   UserLevelProgressContainer,
+  useSiteSearch,
 } from "@tbe/components";
 import { useGamification } from "@tbe/gamification";
 import { usePaymentStatus, useUser } from "@tbe/hooks";
@@ -44,6 +46,7 @@ const DsaDashboardLayout = ({ children }: DsaDashboardLayoutProps) => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isXpPopoverOpen, setIsXpPopoverOpen] = useState(false);
   const xpPopoverRef = useRef<HTMLDivElement>(null);
+  const isSiteSearchEnabled = useSiteSearch()?.isEnabled ?? false;
 
   const { isPurchased } = usePaymentStatus({
     userId: user?.id,
@@ -131,6 +134,19 @@ const DsaDashboardLayout = ({ children }: DsaDashboardLayoutProps) => {
               )}
             </button>
           </div>
+
+          {isSiteSearchEnabled && (
+            <div
+              className={isSidebarCollapsed ? "flex justify-center" : "px-0.5"}
+            >
+              <SiteSearchTrigger
+                className={isSidebarCollapsed ? undefined : "w-full xl:w-full"}
+                label="Search"
+                theme="dark"
+                variant={isSidebarCollapsed ? "ICON" : "BAR"}
+              />
+            </div>
+          )}
 
           {/* Navigation Section */}
           <div className="space-y-0.5 pt-0.5">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSuppressSiteSearch } from "@tbe/components";
 import { useState } from "react";
 
 import type { ResourceGame, ResourceMeta, ResourceQuiz } from "@/lib/types";
@@ -34,6 +35,7 @@ export function ResourceView({
   const [isQuizOpen, setIsQuizOpen] = useState(false);
   const [isGameOpen, setIsGameOpen] = useState(false);
   const hideShell = isZenMode || isQuizOpen || isGameOpen;
+  useSuppressSiteSearch(hideShell);
 
   return (
     <>

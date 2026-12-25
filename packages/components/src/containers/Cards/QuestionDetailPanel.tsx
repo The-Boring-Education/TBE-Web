@@ -415,19 +415,6 @@ const QuestionDetailPanel = ({
     ];
   }, [question]);
 
-  const initialCodeMap = useMemo(() => {
-    if (!question) return undefined;
-    const working = question.sections?.working_code?.languages;
-    if (!working) return undefined;
-    return {
-      python: working.python?.code,
-      java: working.java?.code,
-      cpp: working.cpp?.code,
-      javascript:
-        (working as any).javascript?.code || (working as any).js?.code,
-    };
-  }, [question]);
-
   if (!question) {
     return (
       <div className="text-gray-500 text-sm">
@@ -750,7 +737,6 @@ const QuestionDetailPanel = ({
             <DsaQuestionCodeEditor
               questionName={question.name}
               questionId={question.id || question.name}
-              initialCode={initialCodeMap}
               testCases={parsedTestCases}
               onClose={() => setIsEditorOpen(false)}
               isAlreadySolved={isCompleted}

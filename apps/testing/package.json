@@ -17,11 +17,13 @@
     "test:coverage": "vitest run --coverage",
     "test:ci": "pnpm run test:unit && pnpm run test:api",
     "test:e2e": "playwright test",
+    "test:e2e:fullstack": "node src/e2e-fullstack/run.mjs",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:report": "playwright show-report"
   },
   "dependencies": {
+    "@tbe/analytics": "workspace:*",
     "@tbe/auth": "workspace:*",
     "@tbe/components": "workspace:*",
     "@tbe/config": "workspace:*",

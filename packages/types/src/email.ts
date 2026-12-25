@@ -140,3 +140,17 @@ export interface EmailSendResponse {
   pending: string[];
   response: string;
 }
+
+// ================================
+// LEARNER EMAIL PREFERENCES
+// ================================
+
+/** A learner's Email Preferences; `leaderboardEmails` is the existing leaderboard email setting. */
+export interface EmailPreferences {
+  completionEmails: boolean;
+  dailyNudges: boolean;
+  communityInvites: boolean;
+  leaderboardEmails: boolean;
+}
+
+export type EmailPreferenceKey = keyof EmailPreferences;

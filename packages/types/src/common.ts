@@ -21,6 +21,7 @@ export interface BaseUser {
   updatedAt?: string;
   contactNo?: string;
   isOnboarded?: boolean;
+  referralCode?: string;
   occupation?: string;
   purpose?: string[];
   userName?: string;
@@ -117,20 +118,6 @@ export interface PaginatedResponse<T> {
     hasNext: boolean;
     hasPrev: boolean;
   };
-}
-
-// ================================
-// ANALYTICS & TRACKING TYPES
-// ================================
-
-export interface TrackEventProps {
-  action: string;
-  category?: string;
-  label?: string;
-  // Accept numeric values for GA-style events and
-  // structured payloads for custom analytics pipelines
-  value?: number | Record<string, any>;
-  [key: string]: any;
 }
 
 export interface AnalyticsEvent {

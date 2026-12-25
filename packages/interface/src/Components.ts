@@ -1,5 +1,14 @@
 import type { FeedbackType } from "@tbe/constants";
 import type {
+  CourseLanding,
+  CourseThemeId,
+  FeaturedCoupon,
+  LandingCoupon,
+  LandingCourse,
+  LandingProject,
+  LandingStat,
+} from "@tbe/types";
+import type {
   ChangeEvent,
   ElementType,
   HTMLInputTypeAttribute,
@@ -7,6 +16,53 @@ import type {
   ReactNode,
   RefObject,
 } from "react";
+
+export interface LandingProjectsProps {
+  projects: LandingProject[];
+}
+export interface LandingStoryProps {
+  id: "why" | "who" | "outcomes" | "testimonials" | "faq";
+  landing: CourseLanding;
+}
+export interface LandingStatProps {
+  stat: LandingStat;
+}
+export interface LandingChartProps extends LandingStatProps {
+  animateChart: boolean;
+}
+export interface LandingRootProps {
+  theme: CourseThemeId;
+  children: ReactNode;
+}
+export interface LandingHeroProps {
+  title: string;
+  tagline: string;
+  heroImageUrl?: string;
+  highlights: string[];
+  children?: ReactNode;
+}
+export interface LandingImageProps {
+  src: string;
+  loading?: "lazy" | "eager";
+}
+export interface LandingOfferProps {
+  price: number;
+  compareAtPrice?: number | null;
+  featuredCoupon?: LandingCoupon | null;
+  children?: ReactNode;
+}
+export interface LandingActionsProps {
+  course: LandingCourse;
+  learnHref: string;
+  loginHref?: string;
+  loading: boolean;
+  onEnroll: () => void;
+}
+export interface LandingCurriculumProps {
+  course: LandingCourse;
+  linkComponent?: ElementType;
+  stepHref: (id: string) => string;
+}
 
 // Import these types from the api module to avoid duplication
 import type {
@@ -51,6 +107,7 @@ export interface DelegatedInteractiveAnalyticsProps {
 }
 
 export interface LinkProps extends DelegatedInteractiveAnalyticsProps {
+  "aria-label"?: string;
   children?: ReactNode;
   className?: string;
   href: string;
@@ -402,6 +459,13 @@ export interface CourseHeroContainerProps {
   totalChapters?: number;
   onEnrollSuccess?: () => void;
   startLearningHref?: string;
+  /** Overrides the enroll button text, e.g. "Enroll free to preview" for a Paid Course. */
+  enrollLabel?: string;
+  hasFullAccess?: boolean;
+  /** A Paid Course shows its price instead of the free-course copy. */
+  price?: number | null;
+  featuredCoupon?: FeaturedCoupon | null;
+  compareAtPrice?: number | null;
 }
 
 export interface SheetHeroContainerProps {
@@ -417,6 +481,8 @@ export interface SheetHeroContainerProps {
   theme?: "dark" | "light";
   onEnrollSuccess?: () => void;
   onCustomEnroll?: () => Promise<void> | void;
+  /** Shows a Site Search icon beside the back link, for pages without a navbar. */
+  showSiteSearch?: boolean;
 }
 
 export interface AccordionProps {
@@ -450,7 +516,11 @@ export interface ChapterLinkProps {
   isCompleted: boolean;
   currentChapterId: string;
   handleChapterClick: (content: string, chapterId: string) => void;
+  /** Blocks navigation entirely (e.g. not enrolled). */
   isLocked?: boolean;
+  /** A Locked Step: shows a lock but still opens, so the learner sees how to unlock it. */
+  isStepLocked?: boolean;
+  isFreePreview?: boolean;
 }
 
 export interface QuestionLinkProps {
@@ -521,6 +591,36 @@ export interface LearningChapterListProps {
   onChapterSelect: (content: string, chapterId: string) => void;
   includeIndex?: boolean;
   className?: string;
+  /** Steps whose content this learner can't open yet. */
+  lockedChapterIds?: string[];
+  /** Free Preview steps, badged so learners know they can read them before buying. */
+  previewChapterIds?: string[];
+}
+
+export interface CoursePriceTagProps {
+  featuredCoupon?: FeaturedCoupon | null;
+  /** Whole rupees. Missing or 0 means a Free Course. */
+  price?: number | null;
+  /** Crossed-out original price, whole rupees. */
+  compareAtPrice?: number | null;
+  className?: string;
+}
+
+export interface CourseOfferProps extends CoursePriceTagProps {
+  checkout?: { courseId: string; nextHref: string };
+  /** Inherit the Course Theme's text colours and align to the start, for the landing page. */
+  themed?: boolean;
+}
+
+export interface LockedStepCardProps {
+  featuredCoupon?: FeaturedCoupon | null;
+  courseId: string;
+  stepName?: string;
+  price?: number | null;
+  compareAtPrice?: number | null;
+  /** Where checkout returns the learner after paying: this step's learn URL. */
+  nextHref: string;
+  theme?: "light" | "dark";
 }
 
 export interface CertificateBannerProps {
@@ -1226,7 +1326,9 @@ export interface RoadmapNode {
 }
 
 import type {
+  CodeContributor,
   PatternQuizResult,
+  PublicSuccessStory,
   StudyGuideConfig,
   StudyGuideDivider,
   StudyGuideModel,
@@ -1234,6 +1336,7 @@ import type {
   StudyGuideNavProps,
   StudyGuideReaderProps,
   StudyGuideSection,
+  TbeAppId,
 } from "@tbe/types";
 
 export type {
@@ -1272,4 +1375,61 @@ export interface PatternQuizBannerProps {
   onStart?: () => void;
   className?: string;
   compact?: boolean;
+}
+
+// ================================
+// Hall of Fame
+// ================================
+
+export interface StorytellerAvatarProps {
+  name: string;
+  photoUrl?: string | null;
+  size?: "SM" | "MD";
+  className?: string;
+}
+
+export interface SuccessStoryCardProps {
+  story: PublicSuccessStory;
+}
+
+export interface CodeContributorsGridProps {
+  contributors: CodeContributor[];
+  /** How many show before "Show all". */
+  previewCount?: number;
+}
+
+// ── Site Search ──
+
+export type SiteSearchOpenSource = "trigger" | "shortcut";
+
+export interface SiteSearchProviderProps {
+  /** App the provider is mounted in; results from other apps open on their origin. */
+  app: TbeAppId;
+  /** Current route pattern or path (e.g. Next's `router.pathname`). */
+  pathname?: string;
+  /** Routes where search is unavailable; a trailing `*` matches the prefix (e.g. `/quizzes/quiz/*`). */
+  excludedPaths?: readonly string[];
+  /** Client-side navigation for same-app results (e.g. `router.push`); defaults to a full page load. */
+  onNavigate?: (href: string) => void;
+  /** Palette theme: "page" follows the page's `dark` class; "dark" is for always-dark apps that don't set it. */
+  theme?: SiteSearchPaletteTheme;
+  children: ReactNode;
+}
+
+export type SiteSearchPaletteTheme = "page" | "dark";
+
+export interface SiteSearchTriggerProps {
+  variant?: "BAR" | "ICON";
+  theme?: "light" | "dark";
+  /** BAR placeholder text; narrow placements (e.g. sidebars) pass a shorter one. */
+  label?: string;
+  className?: string;
+}
+
+export interface SiteSearchPaletteProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  app: TbeAppId;
+  onNavigate?: (href: string) => void;
+  theme?: SiteSearchPaletteTheme;
 }

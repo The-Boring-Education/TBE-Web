@@ -1,6 +1,7 @@
 import { routes } from "@tbe/constants";
 import { useGamificationFeedback } from "@tbe/gamification";
-import { sendRequest } from "@tbe/utils";
+import type { StepCompileResult } from "@tbe/interface";
+import { captureException, sendRequest } from "@tbe/utils";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiBookOpen,
@@ -9,19 +10,27 @@ import {
   FiChevronsLeft,
   FiChevronsRight,
   FiList,
+  FiLock,
   FiSearch,
 } from "react-icons/fi";
 
+import LockedStepCard from "../common/Learning/LockedStepCard";
 import MDXRenderer from "../common/MDXRenderer";
+import StepContent from "../stepContent/StepContent";
+import StepContentUnavailable from "../stepContent/StepContentUnavailable";
 import { LearnButton } from "./LearnButton";
 import { PersonalizationLoader } from "./PersonalizationLoader";
 import { getQuizLogo } from "./QuizCatalogSpace";
+import { LEARN_TYPOGRAPHY } from "./typography";
 
 export interface CourseChapter {
   _id: string;
   name: string;
   content: string;
   isCompleted?: boolean;
+  contentFormat?: "MARKDOWN" | "MDX";
+  compiled?: StepCompileResult;
+  isFreePreview?: boolean;
 }
 
 export interface CourseLearningSpaceProps {
@@ -187,6 +196,35 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
     return chapters[activeChapterIndex] || chapters[0] || null;
   }, [chapters, activeChapterIndex]);
 
+  // Locked Steps arrive without content; the learner is offered the Purchase instead.
+  const lockedStepIds = useMemo(
+    () =>
+      new Set((course?.access?.lockedStepIds as string[] | undefined) ?? []),
+    [course?.access?.lockedStepIds],
+  );
+  const showPreviewBadges = Boolean(
+    course?.access?.isPaid && !course?.access?.hasFullAccess,
+  );
+  const isActiveChapterLocked = Boolean(
+    activeChapter && lockedStepIds.has(activeChapter._id.toString()),
+  );
+
+  // MDX steps arrive compiled by the API; Markdown steps keep the existing renderer.
+  const activeCompiled =
+    activeChapter?.contentFormat === "MDX" ? activeChapter.compiled : undefined;
+
+  useEffect(() => {
+    if (!activeCompiled || activeCompiled.ok) return;
+    captureException(new Error("Stored Shiksha step failed to compile"), {
+      tags: { section: "shiksha", flow: "step_content" },
+      extra: {
+        courseId: course?._id,
+        stepId: activeChapter?._id,
+        error: "error" in activeCompiled ? activeCompiled.error : undefined,
+      },
+    });
+  }, [activeChapter?._id, activeCompiled, course?._id]);
+
   const completedCount = useMemo(() => {
     return chapters.filter((c) => c.isCompleted).length;
   }, [chapters]);
@@ -296,7 +334,9 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
   return (
     <div className="space-y-2.5 sm:space-y-3">
       {/* Breadcrumb Navigation: Outside the rectangle card */}
-      <nav className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 flex-wrap px-0.5">
+      <nav
+        className={`flex items-center gap-1.5 ${LEARN_TYPOGRAPHY.meta} flex-wrap px-0.5`}
+      >
         <button
           type="button"
           onClick={onNavigateToDashboard || onBack}
@@ -304,7 +344,7 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
         >
           Learn
         </button>
-        <span className="text-slate-300 dark:text-slate-600">›</span>
+        <span className="text-slate-400 dark:text-slate-500">›</span>
         <button
           type="button"
           onClick={onBack}
@@ -312,7 +352,7 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
         >
           Shiksha Courses
         </button>
-        <span className="text-slate-300 dark:text-slate-600">›</span>
+        <span className="text-slate-400 dark:text-slate-500">›</span>
         <span className="font-bold text-[#FF4D4D] truncate max-w-[240px] sm:max-w-xs">
           {course?.name || "Course Workspace"}
         </span>
@@ -322,10 +362,12 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
       <div className="relative overflow-hidden rounded-2xl border border-[#FED7D7]/80 dark:border-red-950/80 p-3.5 sm:p-4 bg-[#FFF5F4] dark:bg-[#1A1113] flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
         {/* Left Column: Title & Description */}
         <div className="space-y-1 z-10 max-w-xl">
-          <h1 className="text-lg sm:text-xl font-black text-[#101828] dark:text-white tracking-tight leading-snug">
+          <h1 className={LEARN_TYPOGRAPHY.spaceHeading}>
             {course?.name || "Course Workspace"}
           </h1>
-          <p className="text-xs text-[#64748B] dark:text-slate-400 font-medium mt-0.5 line-clamp-2 leading-relaxed">
+          <p
+            className={`${LEARN_TYPOGRAPHY.cardDescription} mt-0.5 line-clamp-2`}
+          >
             {course?.description ||
               "Master core principles and build production-ready engineering skills step by step."}
           </p>
@@ -355,9 +397,9 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
         {/* Right Column: Progress & Reusable LearnButton */}
         <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3.5 z-10 shrink-0">
           <div className="space-y-1.5 w-full sm:w-48 lg:w-52">
-            <div className="flex items-center justify-between text-xs font-black text-[#101828] dark:text-white">
+            <div className="flex items-center justify-between text-[13px] sm:text-sm font-bold text-slate-900 dark:text-white">
               <span>{progressPercentage}% Completed</span>
-              <span className="text-[#64748B] dark:text-slate-400 font-semibold text-[11px]">
+              <span className="text-slate-600 dark:text-slate-400 font-semibold">
                 {completedCount}/{totalCount}
               </span>
             </div>
@@ -373,7 +415,7 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
             isCompleted={Boolean(activeChapter?.isCompleted)}
             isLoading={isUpdatingChapter}
             onClick={handleToggleCompletion}
-            disabled={!activeChapter}
+            disabled={!activeChapter || isActiveChapterLocked}
             completedLabel="Completed"
             incompleteLabel="Mark Chapter Done"
           />
@@ -389,14 +431,14 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
             <div className="flex items-center justify-between px-1.5 pt-0.5 pb-0.5">
               <div className="flex items-center gap-1.5">
                 <FiList className="w-4 h-4 text-[#FF4D4D] shrink-0" />
-                <h2 className="text-xs sm:text-sm font-bold text-[#101828] dark:text-white">
+                <h2 className={LEARN_TYPOGRAPHY.sidebarHeading}>
                   Chapters ({chapters.length})
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setIsChapterNavCollapsed(true)}
-                className="w-6 h-6 rounded-lg border border-slate-200/90 dark:border-[#2A2A32] bg-white dark:bg-[#1E1E24] hover:bg-slate-50 dark:hover:bg-[#26262E] flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                className="w-6 h-6 rounded-lg border border-slate-200/90 dark:border-[#2A2A32] bg-white dark:bg-[#1E1E24] hover:bg-slate-50 dark:hover:bg-[#26262E] flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer shrink-0 shadow-2xs"
                 title="Collapse chapters sidebar"
               >
                 <FiChevronsLeft className="w-3 h-3" />
@@ -405,13 +447,13 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
 
             {/* Quick chapter search */}
             <div className="relative px-0.5">
-              <FiSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 w-3 h-3 pointer-events-none" />
+              <FiSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 w-3.5 h-3.5 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search chapters..."
                 value={filterQuery}
                 onChange={(e) => setFilterQuery(e.target.value)}
-                className="w-full pl-7 pr-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#1E1E24] border border-[#E2E8F0] dark:border-[#2C2C34] rounded-lg text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 text-[#101828] dark:text-white focus:outline-none focus:bg-white dark:focus:bg-[#22222A] focus:border-[#FF4D4D] focus:ring-1 focus:ring-[#FF4D4D]/20 transition-all font-normal"
+                className={`w-full pl-[32px] pr-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#1E1E24] border border-[#E2E8F0] dark:border-[#2C2C34] rounded-lg ${LEARN_TYPOGRAPHY.input} focus:outline-none focus:bg-white dark:focus:bg-[#22222A] focus:border-[#FF4D4D] focus:ring-1 focus:ring-[#FF4D4D]/20 transition-all`}
               />
             </div>
 
@@ -420,6 +462,9 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
               {filteredChapters.map((ch, index) => {
                 const isCurrent = ch._id.toString() === currentChapterId;
                 const isCompleted = ch.isCompleted;
+                const isStepLocked = lockedStepIds.has(ch._id.toString());
+                const isPreview =
+                  showPreviewBadges && Boolean(ch.isFreePreview);
 
                 return (
                   <button
@@ -435,29 +480,42 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
                       {isCurrent ? (
-                        <div className="w-5 h-5 rounded-full bg-[#FF4D4D] text-white flex items-center justify-center text-[10px] font-bold leading-none shrink-0 p-0 shadow-2xs">
+                        <div className="w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center text-[11px] font-bold leading-none shrink-0 p-0 shadow-2xs">
                           {index + 1}
                         </div>
                       ) : isCompleted ? (
-                        <div className="w-5 h-5 rounded-full bg-[#10B981] text-white flex items-center justify-center text-[10px] font-bold leading-none shrink-0 p-0">
+                        <div className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center text-[11px] font-bold leading-none shrink-0 p-0">
                           <FiCheck className="w-2.5 h-2.5 stroke-[2.5]" />
                         </div>
+                      ) : isStepLocked ? (
+                        <div
+                          role="img"
+                          aria-label="Locked"
+                          className="w-5 h-5 rounded-full bg-[#EEF2F6] dark:bg-[#222228] text-slate-400 dark:text-slate-500 flex items-center justify-center shrink-0 p-0"
+                        >
+                          <FiLock className="w-2.5 h-2.5" />
+                        </div>
                       ) : (
-                        <div className="w-5 h-5 rounded-full bg-[#EEF2F6] dark:bg-[#222228] text-[#334155] dark:text-slate-300 flex items-center justify-center text-[10px] font-bold leading-none shrink-0 p-0">
+                        <div className="w-5 h-5 rounded-full bg-[#EEF2F6] dark:bg-[#222228] text-[#334155] dark:text-slate-300 flex items-center justify-center text-[11px] font-bold leading-none shrink-0 p-0">
                           {index + 1}
                         </div>
                       )}
                       <span
-                        className={`text-xs leading-snug break-words flex-1 ${
+                        className={`${LEARN_TYPOGRAPHY.navItem} break-words flex-1 ${
                           isCurrent
-                            ? "font-bold text-[#101828] dark:text-white"
+                            ? LEARN_TYPOGRAPHY.navItemActive
                             : isCompleted
-                              ? "font-medium text-[#101828] dark:text-slate-200"
-                              : "font-normal text-[#334155] dark:text-slate-300 group-hover:text-[#101828] dark:group-hover:text-white"
+                              ? LEARN_TYPOGRAPHY.navItemIdle
+                              : "font-normal text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white"
                         }`}
                       >
                         {ch.name}
                       </span>
+                      {isPreview && (
+                        <span className="shrink-0 rounded-md bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                          Preview
+                        </span>
+                      )}
                     </div>
 
                     <FiChevronRight
@@ -480,46 +538,67 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
         >
           {/* Active Chapter Header */}
           <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#26262C]">
-            <div className="flex items-center gap-2 text-xs font-semibold flex-wrap">
+            <div
+              className={`flex items-center gap-2 ${LEARN_TYPOGRAPHY.meta} flex-wrap min-w-0 flex-1`}
+            >
               {isChapterNavCollapsed && (
                 <button
                   type="button"
                   onClick={() => setIsChapterNavCollapsed(false)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200/90 dark:border-[#2A2A32] bg-[#F8FAFC] dark:bg-[#1E1E24] text-xs font-bold text-[#101828] dark:text-white hover:bg-slate-100 dark:hover:bg-[#26262E] transition-colors shadow-2xs cursor-pointer mr-1"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200/90 dark:border-[#2A2A32] bg-[#F8FAFC] dark:bg-[#1E1E24] text-sm font-bold text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-[#26262E] transition-colors shadow-2xs cursor-pointer mr-1"
                   title="Open chapters list"
                 >
                   <FiList className="w-3.5 h-3.5 text-[#FF4D4D]" />
                   <span>Chapters ({chapters.length})</span>
-                  <FiChevronsRight className="w-3 h-3 text-slate-400" />
+                  <FiChevronsRight className="w-3 h-3 text-slate-500 dark:text-slate-400" />
                 </button>
               )}
-              <span className="text-[#FF4D4D] font-bold">
+              <span className="text-[#FF4D4D] font-bold shrink-0">
                 Chapter {activeChapterIndex + 1}
               </span>
-              <span className="text-slate-300 dark:text-slate-600 font-bold">
+              <span className="text-slate-400 dark:text-slate-500 font-bold shrink-0">
                 ›
               </span>
-              <span className="text-[#64748B] dark:text-slate-400 font-medium truncate max-w-sm">
+              <span className="text-slate-600 dark:text-slate-400 font-medium truncate max-w-[180px] sm:max-w-sm">
                 {course?.name}
               </span>
             </div>
           </div>
 
           <div>
-            <h2 className="text-xl sm:text-2xl md:text-[26px] font-black text-[#101828] dark:text-white tracking-tight leading-snug">
+            <h2 className={LEARN_TYPOGRAPHY.pageHeading}>
               {activeChapter?.name || "Chapter Content"}
             </h2>
           </div>
 
           {/* Render Chapter Body on Pure White Surface */}
-          <div className="text-sm text-[#101828] dark:text-slate-200 leading-relaxed font-sans min-h-[160px]">
-            {cleanContent ? (
+          <div className={`${LEARN_TYPOGRAPHY.readerBody} min-h-[160px]`}>
+            {isActiveChapterLocked && course?._id ? (
+              <LockedStepCard
+                courseId={course._id}
+                stepName={activeChapter?.name}
+                price={course.price}
+                compareAtPrice={course.compareAtPrice}
+                featuredCoupon={course.featuredCoupon}
+                nextHref={`/shiksha/${courseSlug}/learn?chapterId=${activeChapter?._id}`}
+                theme={isDarkMode ? "dark" : "light"}
+              />
+            ) : activeCompiled ? (
+              activeCompiled.ok && activeCompiled.compiled.format === "MDX" ? (
+                <StepContent
+                  compiled={activeCompiled.compiled}
+                  theme={isDarkMode ? "dark" : "light"}
+                />
+              ) : (
+                <StepContentUnavailable />
+              )
+            ) : cleanContent ? (
               <MDXRenderer
                 mdxSource={cleanContent}
                 theme={isDarkMode ? "dark" : "light"}
               />
             ) : (
-              <div className="py-12 text-center text-slate-400 text-sm">
+              <div className={`py-12 text-center ${LEARN_TYPOGRAPHY.meta}`}>
                 No content available for this chapter yet.
               </div>
             )}
@@ -539,7 +618,7 @@ export const CourseLearningSpace: React.FC<CourseLearningSpaceProps> = ({
               isCompleted={Boolean(activeChapter?.isCompleted)}
               isLoading={isUpdatingChapter}
               onClick={handleToggleCompletion}
-              disabled={!activeChapter}
+              disabled={!activeChapter || isActiveChapterLocked}
               completedLabel="Completed"
               incompleteLabel="Mark Chapter Done"
             />

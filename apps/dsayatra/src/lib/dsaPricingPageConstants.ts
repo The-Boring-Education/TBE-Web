@@ -1,40 +1,45 @@
-import type { PricingFaqItem } from "@tbe/components";
-import type { LucideIcon } from "lucide-react";
-import { Shield, Star, Zap } from "lucide-react";
+import type {
+  OneTimePricingStat,
+  OneTimePricingTrustSignal,
+  PricingFaqItem,
+} from "@tbe/components";
+import { BookOpen, Code2, Layers, Shield, Star, Zap } from "lucide-react";
 
 export const DSA_YATRA_PRODUCT_TYPE = "DSA_YATRA" as const;
 
-export const DSA_PRICING_STATS = [
-  { value: "400+", label: "DSA Problems" },
-  { value: "26+", label: "Topics Covered" },
-  { value: "50+", label: "Company Patterns" },
-  { value: "10K+", label: "Learners" },
-] as const;
+/** Plan key whose purchase unlocks DSA Yatra. */
+export const DSA_YATRA_ACCESS_PLAN_KEY = "lifetime";
+
+export const DSA_PRICING_STATS: readonly OneTimePricingStat[] = [
+  { icon: Code2, value: "400+", label: "DSA problems" },
+  { icon: BookOpen, value: "25+", label: "sheets" },
+  { icon: Layers, value: "Company-wise", label: "filters" },
+];
 
 export const DSA_PRICING_FAQS = [
   {
     q: "Is this a one-time payment?",
-    a: "Yes! DSA Yatra is a one-time payment that gives you lifetime access to all DSA content, including all future updates and new problems added.",
+    a: "Yes. You pay once and keep access for life, including problems we add later.",
   },
   {
-    q: "Is my payment secure?",
-    a: "Absolutely. All payments are processed securely via Cashfree, India's leading payment gateway. We support UPI, cards, net banking, and wallets.",
+    q: "How do I pay?",
+    a: "Payments go through Cashfree. You can pay by UPI, card, net banking or wallet.",
   },
   {
     q: "What do free users get?",
-    a: "Free users can access 3 Easy, 2 Medium, 1 Hard, and 1 Real-World problem from each topic. Upgrade to unlock the complete question bank with detailed solutions.",
+    a: "3 easy, 2 medium, 1 hard and 1 real-world problem in every topic. Buying opens the full question bank and the solutions.",
   },
   {
     q: "What happens after payment?",
-    a: "Your DSA Yatra content is unlocked instantly. You'll get access to all questions, detailed solutions, company patterns, and revision tools immediately.",
+    a: "Access opens right away: every question, the solutions, company filters and revision tools.",
   },
   {
-    q: "Can I access on mobile?",
-    a: "Yes, DSA Yatra is fully responsive and works beautifully on any device — desktop, tablet, or mobile.",
+    q: "Does it work on my phone?",
+    a: "Yes. It works on phones, tablets and laptops.",
   },
   {
-    q: "Do I get refund if not satisfied?",
-    a: "We offer a hassle-free refund within 7 days of purchase if you're not satisfied. No questions asked.",
+    q: "Can I get a refund?",
+    a: "Yes. Ask within 7 days of purchase and we refund you, no questions asked.",
   },
 ] as const;
 
@@ -46,11 +51,8 @@ export const DSA_PRICING_FAQ_ITEMS: PricingFaqItem[] = DSA_PRICING_FAQS.map(
   }),
 );
 
-export const DSA_PRICING_TRUST_SIGNALS: ReadonlyArray<{
-  icon: LucideIcon;
-  text: string;
-}> = [
-  { icon: Shield, text: "Secure Payment via Cashfree" },
-  { icon: Star, text: "Lifetime Access Guarantee" },
-  { icon: Zap, text: "Instant Unlock After Payment" },
+export const DSA_PRICING_TRUST_SIGNALS: readonly OneTimePricingTrustSignal[] = [
+  { icon: Shield, text: "Secure payment by Cashfree" },
+  { icon: Star, text: "Lifetime access" },
+  { icon: Zap, text: "Access opens right after payment" },
 ];

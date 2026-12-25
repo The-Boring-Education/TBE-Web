@@ -8,7 +8,10 @@ export const ENV_BASE_URL_MAP: Record<AdminEnv, string> = {
   local:
     (import.meta.env.VITE_BASE_API_URL as string) ||
     "http://localhost:3004/api/v1",
-  dev: "https://tbe-dev-git-development-tbe.vercel.app/api/v1",
+  // Branch alias of the `api` Vercel project; always serves the latest `development` deploy.
+  dev:
+    (import.meta.env.VITE_DEV_API_URL as string) ||
+    "https://api-git-development-tbe.vercel.app/api/v1",
   prod:
     (import.meta.env.VITE_PROD_API_URL as string) ||
     "https://api.theboringeducation.com/api/v1",

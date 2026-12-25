@@ -1,3 +1,4 @@
+import { ANALYTICS_EVENTS, trackEvent } from '@tbe/analytics';
 import {
   ActionBanner,
   Button,
@@ -7,30 +8,31 @@ import {
   LearningChapterList,
   LinerProgressBar,
   LoadingSpinner,
+  LockedStepCard,
   SEO,
   Sheet,
   SheetContent,
   SheetHeroContainer,
   SheetTitle,
   SheetTrigger,
+  StepContent,
+  StepContentUnavailable,
   Text,
   useTrackEnrollment,
 } from '@tbe/components';
 import { routes } from '@tbe/constants';
-import { useGamificationFeedback, useGamifiedAction } from '@tbe/gamification';
-import { useAnalytics, useUser } from '@tbe/hooks';
-import type {
-  AddCertificateRequestPayloadProps,
-  CoursePageProps,
-} from '@tbe/interface';
-import { useMutation } from '@tbe/query';
 import {
-  captureException,
-  formatDate,
-  getCoursePageProps,
-  sendRequest,
-} from '@tbe/utils';
+  toGamificationSummary,
+  useGamificationFeedback,
+  useGamifiedAction,
+} from '@tbe/gamification';
+import { useUser } from '@tbe/hooks';
+import type { CoursePageProps } from '@tbe/interface';
+import { useMutation, useQueryClient } from '@tbe/query';
+import { captureException, getCoursePageProps, sendRequest } from '@tbe/utils';
+import { useReducedMotion } from 'framer-motion';
 import { List } from 'lucide-react';
+import type { GetServerSidePropsContext } from 'next';
 import { useRouter } from 'next/router';
 import {
   Fragment,
@@ -44,14 +46,23 @@ import { FaLock, FaTrophy } from 'react-icons/fa';
 
 import { InterviewSheetMDXRenderer } from '@/components/InterviewSheetMDXRenderer';
 
+import { CourseFinishScreen } from '../../../components/CourseFinishScreen';
+import { MiniProjectForm } from '../../../components/MiniProjectForm';
+import { previewProps } from '../../../lib/courseLanding';
+import { learningPath } from '../../../lib/shiksha/learningPath';
+
 const CourseLearnPage = ({
   course: initialCourse,
   meta,
   slug,
   seoMeta,
   currentChapterId,
+  previewToken,
 }: CoursePageProps) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const reducedMotion = useReducedMotion();
+  const [justFinished, setJustFinished] = useState(false);
   const [course, setCourse] = useState(initialCourse);
   const [isEnrolled, setIsEnrolled] = useState(
     initialCourse?.isEnrolled || false,
@@ -88,14 +99,12 @@ const CourseLearnPage = ({
   const [failedChapterIds, setFailedChapterIds] = useState<string[]>([]);
   const [enrollmentError, setEnrollmentError] = useState(false);
   const [isGeneratingCertificate, setIsGeneratingCertificate] = useState(false);
-  const [isCourseCompleted, setIsCourseCompleted] = useState(
-    initialCourse?.isCompleted ?? false,
-  );
   const [certificateId, setCertificateId] = useState(
     initialCourse?.certificateId,
   );
 
   const [showChapterFeedback, setShowChapterFeedback] = useState(false);
+  const [projectAward, setProjectAward] = useState<number>();
   const [showCourseFeedback, setShowCourseFeedback] = useState(false);
   const contentSectionRef = useRef<HTMLDivElement>(null);
   const mainContentRef = useRef<HTMLElement>(null);
@@ -108,22 +117,73 @@ const CourseLearnPage = ({
   );
   const certificateRequest = useRef<Promise<boolean> | null>(null);
 
-  const { user } = useUser();
+  const { user, loading, isAuth } = useUser();
   const isLocked = !isEnrolled;
+  const isPaidCourse = Boolean(course?.access?.isPaid);
+  const hasFullAccess = Boolean(course?.access?.hasFullAccess);
+  const lockedChapterIds = useMemo(
+    () => course?.access?.lockedStepIds ?? [],
+    [course?.access?.lockedStepIds],
+  );
+  const previewChapterIds = useMemo(
+    () =>
+      isPaidCourse && !hasFullAccess
+        ? chapters
+            .filter((chapter) => chapter.isFreePreview)
+            .map((chapter) => chapter._id.toString())
+        : [],
+    [chapters, isPaidCourse, hasFullAccess],
+  );
+  const isCurrentChapterLocked =
+    isEnrolled && lockedChapterIds.includes(currentChapterIdState);
+
+  // Step content only arrives for steps this learner can open, so after
+  // enrolling the page is re-fetched from the server to receive it.
+  const refreshCourseAccess = useCallback(() => {
+    void router.replace(router.asPath, undefined, { scroll: false });
+  }, [router]);
 
   const rawSlug =
     (router.query.courseSlug as string) || slug || course?.slug || '';
   const cleanSlug = rawSlug.replace(/^\/?(shiksha\/)?/, '');
-  const courseOverviewHref = `/shiksha/${cleanSlug}`;
+  const path = learningPath(cleanSlug, chapters);
+  const { totalRequired: totalChapters, completedRequired: completedChapters } =
+    path;
+  const isCourseCompleted =
+    !previewToken && isEnrolled && path.isCourseComplete;
+  const showFinish =
+    isCourseCompleted && (justFinished || router.query.finish === '1');
+  const courseOverviewHref = previewToken
+    ? routes.coursePreview(course._id, previewToken)
+    : routes.courseLanding(cleanSlug);
   const getChapterHref = (chapterId: string) =>
-    `/shiksha/${cleanSlug}/learn?chapterId=${chapterId}`;
-  const totalChapters = chapters.length;
-  const completedChapters = chapters.filter((c) => c.isCompleted).length;
+    `${routes.courseLearn(cleanSlug)}?chapterId=${encodeURIComponent(chapterId)}${previewToken ? `&preview=${encodeURIComponent(previewToken)}` : ''}`;
   const isDataLoading = !course || chapters.length === 0;
 
   const currentChapter = chapters.find(
     (c) => c._id.toString() === currentChapterIdState,
   );
+
+  // MDX steps arrive compiled by the API; Markdown steps keep today's renderer.
+  const currentCompiled =
+    currentChapter?.contentFormat === 'MDX'
+      ? currentChapter.compiled
+      : undefined;
+  const reportedCompileFailures = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!currentCompiled || currentCompiled.ok) return;
+    if (reportedCompileFailures.current.has(currentChapterIdState)) return;
+    reportedCompileFailures.current.add(currentChapterIdState);
+    captureException(new Error('Stored Shiksha step failed to compile'), {
+      tags: { section: 'shiksha', flow: 'step_content' },
+      extra: {
+        courseId: course?._id,
+        stepId: currentChapterIdState,
+        error: 'error' in currentCompiled ? currentCompiled.error : undefined,
+      },
+    });
+  }, [course?._id, currentChapterIdState, currentCompiled]);
 
   // Pending and failed state belong to the chapter being saved, so an in-flight
   // save on one chapter never disables the control on another.
@@ -149,29 +209,30 @@ const CourseLearnPage = ({
     }
   }, [router.query.chapterId, chapters, firstChapterId]);
 
-  // Check if all chapters are completed
-  const checkCourseCompletion = useCallback(() => {
-    const allChaptersCompleted =
-      chapters.length > 0 && chapters.every((chapter) => chapter.isCompleted);
-    if (allChaptersCompleted && !isCourseCompleted) {
-      setIsCourseCompleted(true);
-    }
-  }, [chapters, isCourseCompleted]);
-
   const { mutateAsync: makeRequest } = useMutation({
     mutationFn: (params: Parameters<typeof sendRequest>[0]) =>
       sendRequest(params),
+    onSuccess: (response) => {
+      if (response?.status !== true) return;
+      void queryClient.invalidateQueries({ queryKey: ['shiksha'] });
+      if (reducedMotion || response.data?.type === 'SHIKSHA') {
+        void queryClient.invalidateQueries({ queryKey: ['gamification'] });
+      }
+    },
   });
-  const { trackEvent } = useAnalytics();
   const { triggerGamifiedAction } = useGamifiedAction();
   const { celebrate } = useGamificationFeedback();
 
   // Generate certificate if needed
   const generateCertificateIfNeeded =
     useCallback(async (): Promise<boolean> => {
-      const allChaptersCompleted =
-        chapters.length > 0 && chapters.every((chapter) => chapter.isCompleted);
-      if (!allChaptersCompleted || certificateId || !user?.id) {
+      if (
+        !isCourseCompleted ||
+        certificateId ||
+        loading ||
+        !isAuth ||
+        !user?.id
+      ) {
         return false;
       }
 
@@ -184,18 +245,8 @@ const CourseLearnPage = ({
         url: routes.api.certificate,
         body: {
           type: 'SHIKSHA',
-          userId: user.id,
-          userName: user.name,
           programId: course._id,
-          programName: course.name,
-          date: formatDate({
-            dateFormat: {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            },
-          }).date,
-        } as AddCertificateRequestPayloadProps,
+        },
       })
         .then((response) => {
           const { status, data, message } = response || {};
@@ -232,13 +283,13 @@ const CourseLearnPage = ({
       certificateRequest.current = request;
       return request;
     }, [
-      chapters,
+      isCourseCompleted,
       certificateId,
+      loading,
+      isAuth,
       course._id,
-      course.name,
       makeRequest,
       user?.id,
-      user?.name,
     ]);
 
   useEffect(() => {
@@ -251,15 +302,12 @@ const CourseLearnPage = ({
       setChapterContent(targetChapter.content);
     }
 
-    checkCourseCompletion();
-
-    const allCompleted =
-      chapters.length > 0 && chapters.every((c) => c.isCompleted);
-
-    if (allCompleted) {
+    if (isCourseCompleted) {
       if (!courseCompletionFeedbackShown.current) {
         courseCompletionFeedbackShown.current = true;
         setShowChapterFeedback(true);
+        setJustFinished(true);
+        mainContentRef.current?.focus();
       }
 
       void generateCertificateIfNeeded().then((certificateWasCreated) => {
@@ -272,49 +320,49 @@ const CourseLearnPage = ({
 
         courseCompletionCelebrationShown.current = true;
         void triggerGamifiedAction({
-          gamificationAction: 'COMPLETE_COURSE_CERTIFICATE',
+          gamificationAction: reducedMotion
+            ? undefined
+            : 'COMPLETE_COURSE_CERTIFICATE',
           analytics: {
-            action: 'CERTIFICATE_GENERATED',
-            category: 'Achievement',
-            label: 'Certificate Generated',
+            event: ANALYTICS_EVENTS.COURSE_COMPLETE,
+            params: {
+              course_id: course._id,
+              course_name: course.name,
+              total_chapters: chapters.length,
+              source: 'shiksha_learn',
+            },
           },
           celebrationType: 'achievement',
           customMessage: 'Congratulations! Course completed!',
-          metadata: {
-            courseId: course._id,
-            courseName: course.name,
-            totalChapters: chapters.length,
-          },
         });
       });
     } else {
       setShowChapterFeedback(false);
+      setJustFinished(false);
     }
   }, [
-    checkCourseCompletion,
+    isCourseCompleted,
     chapters,
     course._id,
     course.name,
     currentChapterIdState,
     generateCertificateIfNeeded,
+    reducedMotion,
     triggerGamifiedAction,
   ]);
 
   const handleChapterClick = (content: string, chapterId: string) => {
     if (!isLocked) {
+      setProjectAward(undefined);
+      setJustFinished(false);
       setChapterContent(content);
       setCurrentChapterIdState(chapterId);
       setIsMobileSidebarOpen(false);
 
-      trackEvent({
-        action: 'COURSE_CHAPTER_START',
-        category: 'Learning',
-        label: 'Chapter Started',
-        value: {
-          userId: user?.id,
-          courseId: course._id,
-          chapterId,
-        },
+      trackEvent(ANALYTICS_EVENTS.COURSE_CHAPTER_START, {
+        course_id: course._id,
+        chapter_id: chapterId,
+        source: 'shiksha_learn',
       });
     }
   };
@@ -361,18 +409,14 @@ const CourseLearnPage = ({
         }
 
         if (newCompletionStatus) {
-          celebrate(response?.gamification, {
-            message: 'Chapter completed! Keep learning!',
-          });
-          trackEvent({
-            action: 'COURSE_CHAPTER_COMPLETE',
-            category: 'Learning',
-            label: 'Chapter Completed',
-            value: {
-              userId: user?.id,
-              courseId: course._id,
-              chapterId,
-            },
+          if (!reducedMotion)
+            celebrate(response?.gamification, {
+              message: 'Chapter completed! Keep learning!',
+            });
+          trackEvent(ANALYTICS_EVENTS.COURSE_CHAPTER_COMPLETE, {
+            course_id: course._id,
+            chapter_id: chapterId,
+            source: 'shiksha_learn',
           });
         }
 
@@ -410,7 +454,7 @@ const CourseLearnPage = ({
       course._id,
       isEnrolled,
       makeRequest,
-      trackEvent,
+      reducedMotion,
       user?.id,
     ],
   );
@@ -431,7 +475,8 @@ const CourseLearnPage = ({
     }
 
     setIsEnrolled(true);
-  }, [enroll]);
+    refreshCourseAccess();
+  }, [enroll, refreshCourseAccess]);
 
   // Strip leading # heading from markdown if present to prevent double duplicate title
   const displayContent = useMemo(() => {
@@ -443,7 +488,12 @@ const CourseLearnPage = ({
 
   return (
     <Fragment>
-      <SEO seoMeta={seoMeta} />
+      <SEO seoMeta={seoMeta} appId='platform' />
+      {previewToken && (
+        <p className='bg-amber-100 p-3 text-center text-amber-950'>
+          Preview, not published
+        </p>
+      )}
       <div className='bg-background min-h-screen font-body text-foreground'>
         {/* Practice Hero Section */}
         <SheetHeroContainer
@@ -454,7 +504,11 @@ const CourseLearnPage = ({
           trackType='course'
           backHref={courseOverviewHref}
           backText='Back to Overview'
-          onEnrollSuccess={() => setIsEnrolled(true)}
+          showSiteSearch
+          onEnrollSuccess={() => {
+            setIsEnrolled(true);
+            refreshCourseAccess();
+          }}
         />
 
         {isDataLoading && (
@@ -518,10 +572,14 @@ const CourseLearnPage = ({
 
                 {!isLocked && (
                   <div className='pb-2 bg-white'>
-                    <LinerProgressBar
-                      completedChapters={completedChapters}
-                      totalChapters={totalChapters}
-                    />
+                    {totalChapters === 0 ? (
+                      <p>No required steps</p>
+                    ) : (
+                      <LinerProgressBar
+                        completedChapters={completedChapters}
+                        totalChapters={totalChapters}
+                      />
+                    )}
                   </div>
                 )}
 
@@ -529,6 +587,8 @@ const CourseLearnPage = ({
                   chapters={chapters}
                   currentChapterId={currentChapterIdState}
                   isLocked={isLocked}
+                  lockedChapterIds={lockedChapterIds}
+                  previewChapterIds={previewChapterIds}
                   href={({ _id }) => getChapterHref(_id?.toString() ?? '')}
                   onChapterSelect={(content, chapterId) => {
                     handleChapterClick(content, chapterId);
@@ -552,12 +612,15 @@ const CourseLearnPage = ({
                       {chapters.length} chapters
                     </span>
                   </div>
-                  {!isLocked && (
-                    <LinerProgressBar
-                      completedChapters={completedChapters}
-                      totalChapters={totalChapters}
-                    />
-                  )}
+                  {!isLocked &&
+                    (totalChapters === 0 ? (
+                      <p>No required steps</p>
+                    ) : (
+                      <LinerProgressBar
+                        completedChapters={completedChapters}
+                        totalChapters={totalChapters}
+                      />
+                    ))}
                 </div>
 
                 {/* Chapter List */}
@@ -565,13 +628,15 @@ const CourseLearnPage = ({
                   chapters={chapters}
                   currentChapterId={currentChapterIdState}
                   isLocked={isLocked}
+                  lockedChapterIds={lockedChapterIds}
+                  previewChapterIds={previewChapterIds}
                   href={({ _id }) => getChapterHref(_id?.toString() ?? '')}
                   onChapterSelect={handleChapterClick}
                   className='gap-1.5 flex-1 overflow-y-auto pt-1 pr-1 custom-scrollbar scroll-smooth'
                 />
 
                 {/* Bottom Banners */}
-                {!isLocked && (
+                {!isLocked && !previewToken && (
                   <div className='pt-3 border-t border-border/60 space-y-2'>
                     <CertificateBanner
                       backgroundColor={
@@ -581,7 +646,7 @@ const CourseLearnPage = ({
                         isGeneratingCertificate
                           ? 'Generating Certificate...'
                           : isCourseCompleted
-                            ? 'View Certificate'
+                            ? 'Your certificate'
                             : 'Certificate Locked'
                       }
                       icon={isCourseCompleted ? FaTrophy : FaLock}
@@ -591,16 +656,11 @@ const CourseLearnPage = ({
                           ? 'Generating your verified certificate...'
                           : isCourseCompleted
                             ? 'Download your course certificate'
-                            : 'Complete all chapters to unlock'
+                            : 'Complete all required steps to unlock'
                       }
                       onClick={() => {
-                        if (
-                          isCourseCompleted &&
-                          certificateId &&
-                          !isGeneratingCertificate
-                        ) {
-                          router.push(`/certificate/${certificateId}`);
-                        }
+                        if (isCourseCompleted)
+                          void router.push(path.finishHref);
                       }}
                     />
 
@@ -627,7 +687,23 @@ const CourseLearnPage = ({
                 tabIndex={-1}
                 className='flex-1 w-full bg-transparent lg:bg-card border-none lg:border lg:border-border/70 rounded-none lg:rounded-2xl p-0 sm:p-4 lg:p-10 shadow-none lg:shadow-xs min-h-[500px] focus:outline-none'
               >
-                {isLocked ? (
+                {showFinish && projectAward && (
+                  <p
+                    role='status'
+                    className='mb-3 font-semibold text-emerald-700'
+                  >
+                    Mini Project completed! +{projectAward} points
+                  </p>
+                )}
+                {showFinish ? (
+                  <CourseFinishScreen
+                    name={course.name ?? ''}
+                    path={path}
+                    certificateId={certificateId}
+                    generating={isGeneratingCertificate || loading}
+                    retry={() => void generateCertificateIfNeeded()}
+                  />
+                ) : isLocked ? (
                   <div className='w-full space-y-5'>
                     <div>
                       <h2 className='font-headings font-bold text-2xl text-foreground mb-3'>
@@ -647,11 +723,18 @@ const CourseLearnPage = ({
                         <span>🚀 Unlock Full Course Access</span>
                       </div>
                       <p className='text-xs sm:text-sm text-muted-foreground leading-relaxed'>
-                        This course is completely free. Click below to enroll
-                        and track your chapter completions.
+                        {isPaidCourse
+                          ? 'Enroll for free to read the preview chapters. Unlock the full course whenever you are ready.'
+                          : 'This course is completely free. Click below to enroll and track your chapter completions.'}
                       </p>
                       <Button
-                        text={isEnrolling ? 'Enrolling...' : 'Enroll in Course'}
+                        text={
+                          isEnrolling
+                            ? 'Enrolling...'
+                            : isPaidCourse
+                              ? 'Enroll free to preview'
+                              : 'Enroll in Course'
+                        }
                         variant='PRIMARY'
                         className='w-fit px-6 py-2.5 rounded-lg font-semibold shadow-xs mt-2'
                         isLoading={isEnrolling}
@@ -669,12 +752,23 @@ const CourseLearnPage = ({
                       )}
                     </div>
                   </div>
+                ) : isCurrentChapterLocked ? (
+                  <LockedStepCard
+                    courseId={course._id}
+                    stepName={currentChapter?.name}
+                    price={course.price}
+                    compareAtPrice={course.compareAtPrice}
+                    featuredCoupon={course.featuredCoupon}
+                    nextHref={getChapterHref(currentChapterIdState)}
+                  />
                 ) : (
                   <div className='w-full space-y-4 font-primary'>
                     {currentChapter && (
                       <div className='pb-3.5 border-b border-border/80 mb-4'>
                         <span className='text-[11px] font-bold text-primary uppercase tracking-wider bg-primary/10 px-2.5 py-0.5 rounded-md'>
-                          CHAPTER{' '}
+                          {currentChapter.type === 'MINI_PROJECT'
+                            ? 'Mini Project'
+                            : 'CHAPTER'}{' '}
                           {chapters.findIndex(
                             (c) => c._id.toString() === currentChapterIdState,
                           ) + 1}
@@ -686,38 +780,98 @@ const CourseLearnPage = ({
                     )}
 
                     <div className='w-full'>
-                      <InterviewSheetMDXRenderer
-                        mdxSource={displayContent}
-                        theme='light'
-                      />
+                      {currentCompiled ? (
+                        currentCompiled.ok &&
+                        currentCompiled.compiled.format === 'MDX' ? (
+                          <StepContent compiled={currentCompiled.compiled} />
+                        ) : (
+                          <StepContentUnavailable />
+                        )
+                      ) : (
+                        <InterviewSheetMDXRenderer
+                          mdxSource={displayContent}
+                          theme='light'
+                        />
+                      )}
                     </div>
 
-                    <div className='mt-5 pt-4 border-t border-border/80 w-full flex flex-wrap items-center gap-3'>
-                      <Button
-                        className='w-auto self-start py-2.5 px-6 rounded-xl font-semibold text-xs sm:text-sm text-white bg-primary hover:bg-primary/90 shadow-xs cursor-pointer'
-                        isLoading={isCurrentChapterPending}
-                        active={isEnrolled}
-                        text={
-                          isCurrentChapterPending
-                            ? 'Marking...'
-                            : !isEnrolled
-                              ? 'Enroll to Mark Complete'
-                              : isChapterCompleted
-                                ? 'Completed'
-                                : 'Mark As Completed'
-                        }
-                        variant={
-                          isChapterCompleted
-                            ? 'SUCCESS'
-                            : !isEnrolled
-                              ? 'SECONDARY'
-                              : isCurrentChapterPending
-                                ? 'SECONDARY'
-                                : 'PRIMARY'
-                        }
-                        onClick={() => toggleCompletion(currentChapterIdState)}
-                      />
-                    </div>
+                    {!previewToken &&
+                      (currentChapter?.type === 'MINI_PROJECT' ? (
+                        <MiniProjectForm
+                          key={currentChapterIdState}
+                          step={currentChapter}
+                          onSave={async (repoUrl, liveUrl) => {
+                            const stepId = currentChapterIdState;
+                            const response = await makeRequest({
+                              method: 'PUT',
+                              url: routes.api.submitMiniProject,
+                              body: {
+                                courseId: course._id,
+                                stepId,
+                                repoUrl,
+                                liveUrl,
+                              },
+                            });
+                            if (!response?.status || !response.data?.submission)
+                              throw new Error('Submission rejected');
+                            const { submission, solutionUrl } = response.data;
+                            const earned = toGamificationSummary(
+                              response.gamification,
+                            )?.pointsEarned;
+                            if (
+                              response.data.isCompleted &&
+                              earned &&
+                              earned > 0
+                            )
+                              setProjectAward(earned);
+                            setChapters((previous) =>
+                              previous.map((step) =>
+                                step._id.toString() === stepId
+                                  ? {
+                                      ...step,
+                                      submission,
+                                      solutionUrl,
+                                      isCompleted: true,
+                                    }
+                                  : step,
+                              ),
+                            );
+                            if (response.gamification && !reducedMotion)
+                              celebrate(response.gamification, {
+                                message: 'Mini Project completed!',
+                              });
+                          }}
+                        />
+                      ) : (
+                        <div className='mt-5 pt-4 border-t border-border/80 w-full flex flex-wrap items-center gap-3'>
+                          <Button
+                            className='w-auto self-start py-2.5 px-6 rounded-xl font-semibold text-xs sm:text-sm text-white bg-primary hover:bg-primary/90 shadow-xs cursor-pointer'
+                            isLoading={isCurrentChapterPending}
+                            active={isEnrolled}
+                            text={
+                              isCurrentChapterPending
+                                ? 'Marking...'
+                                : !isEnrolled
+                                  ? 'Enroll to Mark Complete'
+                                  : isChapterCompleted
+                                    ? 'Completed'
+                                    : 'Mark As Completed'
+                            }
+                            variant={
+                              isChapterCompleted
+                                ? 'SUCCESS'
+                                : !isEnrolled
+                                  ? 'SECONDARY'
+                                  : isCurrentChapterPending
+                                    ? 'SECONDARY'
+                                    : 'PRIMARY'
+                            }
+                            onClick={() =>
+                              toggleCompletion(currentChapterIdState)
+                            }
+                          />
+                        </div>
+                      ))}
 
                     {hasCurrentChapterFailed && (
                       <div
@@ -760,27 +914,48 @@ const CourseLearnPage = ({
         )}
 
         {/* Per-chapter feedback widget */}
-        {currentChapterIdState && isEnrolled && (
-          <ContentFeedbackWidget
-            contentType='SHIKSHA_CHAPTER'
-            contentId={currentChapterIdState}
-            title='Rate this chapter'
-            meta={{
-              courseId: course._id.toString(),
-              courseName: course.name || course.title || '',
-              chapterId: currentChapterIdState,
-              chapterName:
-                chapters.find((c) => c._id.toString() === currentChapterIdState)
-                  ?.name || '',
-            }}
-            theme='light'
-          />
-        )}
+        {currentChapterIdState &&
+          isEnrolled &&
+          !showFinish &&
+          !previewToken && (
+            <ContentFeedbackWidget
+              contentType='SHIKSHA_CHAPTER'
+              contentId={currentChapterIdState}
+              title='Rate this chapter'
+              meta={{
+                courseId: course._id.toString(),
+                courseName: course.name || course.title || '',
+                chapterId: currentChapterIdState,
+                chapterName:
+                  chapters.find(
+                    (c) => c._id.toString() === currentChapterIdState,
+                  )?.name || '',
+              }}
+              theme='light'
+            />
+          )}
       </div>
     </Fragment>
   );
 };
 
-export const getServerSideProps = getCoursePageProps;
+export const getServerSideProps = (context: GetServerSidePropsContext) =>
+  context.query.preview === undefined
+    ? getCoursePageProps(context)
+    : previewProps(context, 'learn');
 
-export default CourseLearnPage;
+// Client-side navigation to another course (e.g. a Site Search result) reuses this route's
+// component, so key it by the course, and by what the learner can open, to reset the state
+// seeded from props when either changes (e.g. after enrolling).
+const CourseLearnRoute = (props: CoursePageProps) => {
+  const access = props.course?.access;
+  const accessKey = `${access?.isEnrolled ?? false}:${access?.lockedStepIds?.length ?? 0}`;
+  return (
+    <CourseLearnPage
+      key={`${props.slug}:${accessKey}:${Boolean(props.previewToken)}`}
+      {...props}
+    />
+  );
+};
+
+export default CourseLearnRoute;

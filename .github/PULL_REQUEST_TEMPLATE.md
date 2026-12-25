@@ -23,6 +23,8 @@
 
 ## Screenshots / Recordings
 
+<!-- UI changes: show each changed screen before and after at 390×844 and 1440×900. TBE QA (.github/skills/tbe-qa) adds this gallery automatically. -->
+
 ---
 
 ## Testing

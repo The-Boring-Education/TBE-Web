@@ -15,8 +15,8 @@ export interface APIResponse<T = any> {
 
 export type APIMethodTypes = "GET" | "POST" | "PATCH" | "PUT";
 
-export type DatabaseQueryResponseType = {
-  data?: any;
+export type DatabaseQueryResponseType<T = APIResponse["data"]> = {
+  data?: T;
   error?: any;
   details?: any;
 };
@@ -97,6 +97,7 @@ export type UserPointsActionType =
   | "ENROLL_SHEET"
   | "ENROLL_PROJECT"
   | "COMPLETE_COURSE_CHAPTER"
+  | "COMPLETE_COURSE_MINI_PROJECT"
   | "COMPLETE_PROJECT_CHAPTER"
   | "COMPLETE_QUESTION"
   | "COMPLETE_COURSE_CERTIFICATE"
@@ -154,7 +155,12 @@ export type FeedbackType =
   | "PREP_CHALLENGE"
   | "CERTIFICATE";
 
-export type { PaymentStatusType, ProductType } from "@/lib/constants/database";
+export type {
+  AccessRecordSource,
+  PaymentFulfillmentStatusType,
+  PaymentStatusType,
+  ProductType,
+} from "@/lib/constants/database";
 
 export type InterestEventType =
   "SUBSCRIPTION_INTEREST" | "FEATURE_REQUEST" | "BETA_ACCESS";
@@ -233,13 +239,6 @@ export interface PutDsaYatraProgressMergeProps {
 export interface UpdateCompanyTypePayload {
   questionIds: string[];
   companyTypes: CompanyType[];
-}
-
-export interface CreateSubscriptionPayload {
-  userId: string;
-  type: SubscriptionType;
-  amount: number;
-  duration: number;
 }
 
 export type LeaderboardType = "DAILY" | "WEEKLY" | "MONTHLY";

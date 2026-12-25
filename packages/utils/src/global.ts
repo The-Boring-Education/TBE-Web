@@ -15,12 +15,14 @@ import type {
 import {
   fetchAPIData,
   formatDate,
+  getAccessTokenFromRequest,
   getSelectedProjectChapterMeta,
   getSelectedSheetQuestionMeta,
   getYoufocusSkillName,
   isProgramActive,
   isUserAuthenticated,
 } from ".";
+import { encodeInterviewQuestionTitleForUrl } from "./interviewSheetUrl";
 
 /**
  * Get pre-fetch props for Next.js pages with SEO support
@@ -233,10 +235,11 @@ const getCoursePageProps = async (context: any) => {
 
   if (courseSlug) {
     try {
-      const user = await isUserAuthenticated(req);
-
+      // The API decides what this learner may see from their token, so it is
+      // forwarded instead of a userId (Locked Steps arrive without content).
       const { status, data } = await fetchAPIData(
-        routes.api.courseBySlugWithUser(courseSlug, user?.id),
+        routes.api.courseBySlugWithUser(courseSlug),
+        getAccessTokenFromRequest(req),
       );
 
       // If the course data is not found, return the message
@@ -290,7 +293,7 @@ const getCoursePageProps = async (context: any) => {
 
       if (firstChapter) {
         currentChapterId = firstChapter._id.toString();
-        meta = firstChapter.content;
+        meta = firstChapter.content ?? "";
       }
 
       if (isLearnRoute && requestedChapterId) {
@@ -300,7 +303,7 @@ const getCoursePageProps = async (context: any) => {
 
         if (requestedChapter) {
           currentChapterId = requestedChapter._id.toString();
-          meta = requestedChapter.content;
+          meta = requestedChapter.content ?? "";
         } else {
           // Unrecognised chapter id: redirect to the canonical first chapter so
           // the mismatched heading/body is never rendered. The destination
@@ -343,14 +346,6 @@ const getCoursePageProps = async (context: any) => {
   };
 };
 
-const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/[\s_-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
 const getSheetPageProps = async (context: any) => {
   const { req, query } = context;
   const { sheetSlug: rawSheetSlug, topic, question: questionParams } = query;
@@ -371,8 +366,10 @@ const getSheetPageProps = async (context: any) => {
     try {
       const user = await isUserAuthenticated(req);
 
+      // The API unlocks paid answers only for a verified token, so forward the viewer's.
       const { status, data } = await fetchAPIData(
         routes.api.sheetByIdWithUser(sheetSlug as string, user?.id),
+        getAccessTokenFromRequest(req),
       );
 
       if (!status) {
@@ -394,7 +391,8 @@ const getSheetPageProps = async (context: any) => {
       // Resolve currentQuestionId based on URL slug or default to first question
       if (urlQuestionSlug) {
         const found = sheet.questions?.find(
-          (q) => slugify(q.title) === urlQuestionSlug,
+          (q) =>
+            encodeInterviewQuestionTitleForUrl(q.title) === urlQuestionSlug,
         );
         if (found) {
           currentQuestionId = found._id.toString();

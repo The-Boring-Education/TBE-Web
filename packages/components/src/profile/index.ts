@@ -1,6 +1,7 @@
 export { default as AboutMeCard } from "./AboutMeCard";
 export { default as CodingProfilesCard } from "./CodingProfilesCard";
 export { default as EditProfileModal } from "./EditProfileModal";
+export { default as EmailPreferencesSettings } from "./EmailPreferencesSettings";
 export { default as InterestsCard } from "./InterestsCard";
 export { default as PlatformUsageCard } from "./PlatformUsageCard";
 export { default as ProfileHeroCard } from "./ProfileHeroCard";

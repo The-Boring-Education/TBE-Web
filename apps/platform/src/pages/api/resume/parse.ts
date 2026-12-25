@@ -70,6 +70,8 @@ const parseDOCX = async (filePath: string): Promise<string> => {
   return result.value;
 };
 
+class UnsupportedFileTypeError extends Error {}
+
 /**
  * Parse resume file based on type
  */
@@ -86,7 +88,9 @@ const parseResumeFile = async (file: formidable.File): Promise<string> => {
   ) {
     return await parseDOCX(filePath);
   } else {
-    throw new Error('Unsupported file type. Please upload PDF or DOCX.');
+    throw new UnsupportedFileTypeError(
+      'Unsupported file type. Please upload PDF or DOCX.',
+    );
   }
 };
 
@@ -104,6 +108,8 @@ export default async function handler(
     });
   }
 
+  let resumeFile: formidable.File | undefined;
+
   try {
     // Parse multipart form data
     const form = formidable({
@@ -112,7 +118,7 @@ export default async function handler(
     });
 
     const [_fields, files] = await form.parse(req);
-    const resumeFile = files.resume?.[0];
+    resumeFile = files.resume?.[0];
 
     if (!resumeFile) {
       return res.status(400).json({
@@ -127,13 +133,6 @@ export default async function handler(
     // Extract skills using normalizer
     const skills = extractSkillsFromText(resumeText);
 
-    // Clean up temporary file
-    try {
-      fs.unlinkSync(resumeFile.filepath);
-    } catch (err) {
-      console.error('Error deleting temp file:', err);
-    }
-
     return res.status(200).json({
       status: true,
       message: 'Resume parsed successfully',
@@ -141,13 +140,20 @@ export default async function handler(
         skills,
       },
     });
-  } catch (error: any) {
+  } catch (error) {
+    if (error instanceof UnsupportedFileTypeError) {
+      return res.status(400).json({ status: false, message: error.message });
+    }
     console.error('Error parsing resume:', error);
-    console.error('Error stack:', error.stack);
     return res.status(500).json({
       status: false,
-      message: error.message || 'Failed to parse resume',
-      error: error.stack || error.toString(),
+      message: 'Failed to parse resume',
     });
+  } finally {
+    if (resumeFile) {
+      await fs.promises.unlink(resumeFile.filepath).catch((err) => {
+        console.error('Error deleting temp file:', err);
+      });
+    }
   }
 }

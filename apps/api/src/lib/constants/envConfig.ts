@@ -20,6 +20,8 @@ const OPTIONAL_VARS = [
   "FROM_EMAIL",
   "GOOGLE_AUTH_CLIENT_ID",
   "GOOGLE_AUTH_CLIENT_SECRET",
+  "GITHUB_API_TOKEN",
+  "LEARNER_EMAIL_RECIPIENTS",
 ] as const;
 
 const missing = REQUIRED_VARS.filter((key) => !process.env[key]);
@@ -59,6 +61,10 @@ const envConfig = {
   QUIZ_APP_URL: process.env.QUIZ_APP_URL || "",
   GOOGLE_AUTH_CLIENT_ID: process.env.GOOGLE_AUTH_CLIENT_ID || "",
   GOOGLE_AUTH_CLIENT_SECRET: process.env.GOOGLE_AUTH_CLIENT_SECRET || "",
+  /** Optional; raises GitHub's rate limit for the Code Contributors refresh. Needs no scopes. */
+  GITHUB_API_TOKEN: process.env.GITHUB_API_TOKEN || "",
+  /** Who may receive Learner Emails: "*" (Production only), a comma-separated list, or unset for nobody. */
+  LEARNER_EMAIL_RECIPIENTS: process.env.LEARNER_EMAIL_RECIPIENTS || "",
 };
 
 export { envConfig };

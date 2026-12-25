@@ -24,7 +24,53 @@
       "sortOrder": 1
     },
     {
+      "productType": "DSA_YATRA",
+      "planKey": "3months",
+      "displayName": "3 Months",
+      "amountInr": 499,
+      "originalAmountInr": 999,
+      "accessType": "SUBSCRIPTION",
+      "durationMonths": 3,
+      "isActive": false,
+      "sortOrder": 2
+    },
+    {
+      "productType": "DSA_YATRA",
+      "planKey": "6months",
+      "displayName": "6 Months",
+      "amountInr": 999,
+      "originalAmountInr": 1999,
+      "accessType": "SUBSCRIPTION",
+      "durationMonths": 6,
+      "isActive": false,
+      "sortOrder": 3
+    },
+    {
+      "productType": "ONCAMPUS",
+      "planKey": "oncampus",
+      "displayName": "Lifetime Access",
+      "description": "One-time payment for permanent access to everything in On Campus and all future updates",
+      "amountInr": 1199,
+      "originalAmountInr": 4788,
+      "accessType": "ONE_TIME",
+      "durationMonths": 0,
+      "features": [
+        "Aptitude prep modules",
+        "Core CS fundamentals",
+        "Interview preparation",
+        "Mock test series",
+        "Company-specific prep",
+        "Priority doubt resolution",
+        "Career guidance sessions",
+        "All future content updates included"
+      ],
+      "isPopular": true,
+      "isActive": true,
+      "sortOrder": 1
+    },
+    {
       "planUuid": "334b76ba-d316-50cc-91c3-1564ae63542e",
+      "isActive": false,
       "productType": "ONCAMPUS",
       "planKey": "1months",
       "displayName": "1 Month",
@@ -43,6 +89,7 @@
     },
     {
       "planUuid": "2f7f3b43-92f2-5882-8ebb-b04f7b05d94a",
+      "isActive": false,
       "productType": "ONCAMPUS",
       "planKey": "3months",
       "displayName": "3 Months",
@@ -63,6 +110,7 @@
     },
     {
       "planUuid": "aa36e0e9-17a6-5a1f-ac5c-c50bc25e08d9",
+      "isActive": false,
       "productType": "ONCAMPUS",
       "planKey": "6months",
       "displayName": "6 Months",
@@ -81,6 +129,7 @@
     },
     {
       "planUuid": "fdb558ba-9d78-56ba-8cc5-5438296854a6",
+      "isActive": false,
       "productType": "ONCAMPUS",
       "planKey": "12months",
       "displayName": "12 Months",

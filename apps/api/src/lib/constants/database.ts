@@ -48,6 +48,10 @@ const DATABASE_MODELS = {
   PERIOD_CLOSE: "PeriodClose",
   CONTRIBUTOR: "Contributor",
   CONTRIBUTION: "Contribution",
+  SITE_SETTING: "SiteSetting",
+  SUCCESS_STORY: "SuccessStory",
+  REFERRAL: "Referral",
+  LEARNER_EMAIL_DELIVERY: "LearnerEmailDelivery",
 };
 
 export {
@@ -100,6 +104,24 @@ export const PAYMENT_STATUS = [
 ] as const;
 export type PaymentStatusType = (typeof PAYMENT_STATUS)[number];
 
+export const PAYMENT_FULFILLMENT_STATUS = [
+  "PENDING",
+  "DONE",
+  "FAILED",
+] as const;
+export type PaymentFulfillmentStatusType =
+  (typeof PAYMENT_FULFILLMENT_STATUS)[number];
+
+export const ACCESS_RECORD_SOURCES = [
+  "PURCHASE",
+  "ADMIN_GRANT",
+  "BACKFILL",
+] as const;
+export type AccessRecordSource = (typeof ACCESS_RECORD_SOURCES)[number];
+
+/** End date stored on Access Records that never end. */
+export const LIFETIME_EXPIRY = new Date("2099-12-31T00:00:00.000Z");
+
 export const APPLICATION_STATUS = [
   "Screening",
   "Interviewing",
@@ -124,7 +146,7 @@ export type InterestEventType = (typeof INTEREST_EVENT_TYPES)[number];
 
 const modelSelectParams = {
   coursePreview:
-    "_id name slug coverImageURL description liveOn isPremium roadmap price discountPercentage status difficultyLevel chapters._id chapters.name chapters.key chapters.isOptional",
+    "_id name slug coverImageURL description liveOn isPremium roadmap price discountPercentage status difficultyLevel chapters._id chapters.name chapters.key chapters.isOptional chapters.type",
   projectPreview: "_id name slug coverImageURL description isActive",
 };
 

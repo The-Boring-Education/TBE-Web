@@ -6,6 +6,9 @@ import type {
   PaymentStatusType,
   ProductType,
 } from "@tbe/constants";
+import type { CouponDiscount } from "@tbe/types";
+import type { CourseStepFields, ProjectSubmission } from "@tbe/types";
+import type { CourseLandingFields } from "@tbe/types";
 import type { Document, Schema, Types } from "mongoose";
 
 import type {
@@ -115,7 +118,7 @@ export interface UserProjectChapterModel {
   isCompleted?: boolean;
 }
 
-export interface CourseModel extends Document {
+export interface CourseModel extends Document, CourseLandingFields {
   name: string;
   meta: string;
   slug: string;
@@ -169,9 +172,8 @@ export interface InterviewSheetQuestionModel {
   resources?: QuestionResourcesModel;
 }
 
-export interface CouponModel extends Document {
+export interface CouponModel extends Document, CouponDiscount {
   code: string;
-  discountPercentage: number;
   description: string;
   isActive: boolean;
   expiryDate: Date;
@@ -199,12 +201,16 @@ export interface UserSheetQuestionModel {
   isStarred?: boolean;
 }
 
-export interface CourseChapterModel {
+export interface CourseChapterModel extends CourseStepFields {
   _id: typeof Schema.Types.ObjectId;
   key: string;
   name: string;
   content: string;
   isOptional?: boolean;
+  /** Open to every enrolled learner of a Paid Course, before buying. */
+  isFreePreview?: boolean;
+  /** Missing means MARKDOWN (every chapter written before MDX). */
+  contentFormat?: "MARKDOWN" | "MDX";
   toObject: () => UserCourseModel;
 }
 
@@ -215,9 +221,12 @@ export interface UserCourseModel {
   chapters: UserCourseChapterModel[];
   isCompleted: boolean;
   certificateId: string;
+  /** Set once at enrollment. Missing (enrollments before paid courses) counts as true. */
+  enrolledWhileFree?: boolean;
 }
 
 export interface UserCourseChapterModel {
+  submission?: ProjectSubmission<string>;
   chapterId: string;
   isCompleted?: boolean;
 }

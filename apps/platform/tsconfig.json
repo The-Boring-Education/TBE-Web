@@ -16,6 +16,7 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
+      "@tbe/analytics/*": ["../../packages/analytics/src/*"],
       "@tbe/components/*": ["../../packages/components/src/*"],
       "@tbe/hooks/*": ["../../packages/hooks/src/*"],
       "@tbe/constants/*": ["../../packages/constants/src/*"],

@@ -10,6 +10,30 @@ const getSecret = (): string => {
   return secret;
 };
 
+export const signCoursePreview = (courseId: string) =>
+  jwt.sign({ type: "course_preview", courseId }, getSecret(), {
+    algorithm: "HS256",
+    expiresIn: "15m",
+    audience: "shiksha-preview",
+  });
+
+export function verifyCoursePreview(token: string, courseId: string): boolean {
+  try {
+    const payload = jwt.verify(token, getSecret(), {
+      algorithms: ["HS256"],
+      audience: "shiksha-preview",
+      maxAge: "15m",
+    });
+    return (
+      typeof payload !== "string" &&
+      payload.type === "course_preview" &&
+      payload.courseId === courseId
+    );
+  } catch {
+    return false;
+  }
+}
+
 export interface AccessTokenPayload {
   sub: string;
   email: string;
@@ -87,7 +111,28 @@ export const signOAuthState = (
 };
 
 export const verifyToken = <T = Record<string, unknown>>(token: string): T => {
-  return jwt.verify(token, getSecret()) as T;
+  return jwt.verify(token, getSecret(), { algorithms: ["HS256"] }) as T;
+};
+
+/**
+ * Verifies an OAuth state's signature even after it has expired, so the
+ * callback can still send the learner back to the app they started from.
+ */
+export const verifyOAuthStateAllowExpired = (
+  token: string,
+): OAuthStatePayload | null => {
+  try {
+    const payload = jwt.verify(token, getSecret(), {
+      algorithms: ["HS256"],
+      ignoreExpiration: true,
+    });
+    if (typeof payload === "string" || payload.type !== "oauth_state") {
+      return null;
+    }
+    return payload as unknown as OAuthStatePayload;
+  } catch {
+    return null;
+  }
 };
 
 /**

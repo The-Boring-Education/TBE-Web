@@ -6,13 +6,18 @@ import {
   BookOpenCheck,
   Briefcase,
   FileText,
+  Gift,
   Heart,
   Home,
+  IndianRupee,
   ListChecks,
   LogOut,
   Mail,
   Medal,
+  Receipt,
   Shield,
+  SlidersHorizontal,
+  Sparkles,
   Target,
   Ticket,
   Trophy,
@@ -41,6 +46,11 @@ const Sidebar = () => {
       icon: <Award size={20} />,
     },
     {
+      name: "Success Stories",
+      path: "/success-stories",
+      icon: <Sparkles size={20} />,
+    },
+    {
       name: "User Interests",
       path: "/user-interests",
       icon: <Heart size={20} />,
@@ -59,9 +69,12 @@ const Sidebar = () => {
       icon: <BookOpenCheck size={20} />,
     },
     { name: "Leaderboard", path: "/leaderboard", icon: <Medal size={20} /> },
+    { name: "Referrals", path: "/referrals", icon: <Gift size={20} /> },
     { name: "Challenges", path: "/challenges", icon: <Target size={20} /> },
     { name: "Mentorship", path: "/mentorship", icon: <Trophy size={20} /> },
     { name: "Coupons", path: "/coupon", icon: <Ticket size={20} /> },
+    { name: "Pricing", path: "/pricing", icon: <IndianRupee size={20} /> },
+    { name: "Purchases", path: "/purchases", icon: <Receipt size={20} /> },
     { name: "Admins", path: "/admins", icon: <Shield size={20} /> },
     {
       name: "Email Management",
@@ -69,6 +82,11 @@ const Sidebar = () => {
       icon: <Mail size={20} />,
     },
     { name: "Agents", path: "/agents", icon: <Activity size={20} /> },
+    {
+      name: "Site Settings",
+      path: "/site-settings",
+      icon: <SlidersHorizontal size={20} />,
+    },
   ];
 
   return (

@@ -19,6 +19,10 @@
       "@test-utils/*": ["./src/test-utils/*"],
       "@/lib/*": ["../api/src/lib/*"],
       "@/middleware/*": ["../api/src/middleware/*"],
+      "@/components/InterviewSheetMDXRenderer": [
+        "../platform/src/components/InterviewSheetMDXRenderer.tsx"
+      ],
+      "@/components/dashboard/*": ["../dsayatra/src/components/dashboard/*"],
       "@api/*": ["../api/src/*"],
       "@tbe/onboarding/*": ["../onboarding/src/*"],
       "@dsayatra/*": ["../dsayatra/src/*"]

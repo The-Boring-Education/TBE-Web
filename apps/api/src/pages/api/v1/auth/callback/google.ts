@@ -1,3 +1,4 @@
+import { TokenExpiredError } from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 import {
@@ -5,10 +6,12 @@ import {
   fetchGoogleUserInfo,
   type OAuthStatePayload,
   signAuthCode,
+  verifyOAuthStateAllowExpired,
   verifyToken,
 } from "@/lib/auth";
 import { createUserInDB, getUserByEmailFromDB } from "@/lib/database";
 import { sendAPIResponse } from "@/lib/utils";
+import { isAllowedTbeUrl } from "@/lib/utils/allowed-origins";
 import { logger } from "@/lib/utils/logger";
 import { connectDB } from "@/middleware/api";
 
@@ -20,18 +23,13 @@ function redirectWithError(
   state: string | undefined,
   errorCode: string,
 ) {
-  // Only trust redirect_uri from a verified state token — never raw-decode
-  if (state) {
-    try {
-      const payload = verifyToken<OAuthStatePayload>(state);
-      if (payload.redirect_uri) {
-        const redirectUrl = new URL(payload.redirect_uri);
-        redirectUrl.searchParams.set("error", errorCode);
-        return res.redirect(302, redirectUrl.toString());
-      }
-    } catch {
-      // State signature invalid — fall through to safe default
-    }
+  // Only trust redirect_uri from a signed state token — never raw-decode.
+  // An expired state is still ours, so the learner can go back and retry.
+  const payload = state ? verifyOAuthStateAllowExpired(state) : null;
+  if (payload?.redirect_uri && isAllowedTbeUrl(payload.redirect_uri)) {
+    const redirectUrl = new URL(payload.redirect_uri);
+    redirectUrl.searchParams.set("error", errorCode);
+    return res.redirect(302, redirectUrl.toString());
   }
   // Redirect to fixed safe URL when state cannot be trusted
   const safeUrl = new URL(DEFAULT_ERROR_URL);
@@ -70,12 +68,26 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     );
   }
 
+  let statePayload: OAuthStatePayload;
   try {
-    const statePayload = verifyToken<OAuthStatePayload>(state);
-    if (statePayload.type !== "oauth_state") {
-      return redirectWithError(res, state, "invalid_state");
+    statePayload = verifyToken<OAuthStatePayload>(state);
+  } catch (err) {
+    if (err instanceof TokenExpiredError) {
+      logger.warn("OAuth state expired before callback", {
+        expiredAt: err.expiredAt.toISOString(),
+      });
+      return redirectWithError(res, state, "state_expired");
     }
+    logger.warn("OAuth state invalid", {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return redirectWithError(res, state, "invalid_state");
+  }
+  if (statePayload.type !== "oauth_state") {
+    return redirectWithError(res, state, "invalid_state");
+  }
 
+  try {
     const googleTokens = await exchangeCodeForTokens(code);
     const userInfo = await fetchGoogleUserInfo(googleTokens.access_token);
 

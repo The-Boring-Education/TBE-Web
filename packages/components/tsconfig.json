@@ -31,7 +31,6 @@
       "@/gamification/*": ["src/prepyatra/gamification/*"],
       "@/layout/*": ["src/prepyatra/layout/*"],
       "@/modals/*": ["src/prepyatra/modals/*"],
-      "@/onboarding/*": ["src/prepyatra/onboarding/*"],
       "@/popovers/*": ["src/prepyatra/popovers/*"]
     }
   },

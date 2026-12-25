@@ -2,6 +2,7 @@ import { cn } from "@tbe/utils";
 import {
   Binary,
   BookOpen,
+  BrainCircuit,
   Code2,
   Cpu,
   Database,
@@ -9,6 +10,7 @@ import {
   Layers,
   Network,
   Server,
+  Sparkles,
   Terminal,
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
@@ -57,7 +59,10 @@ type TechKey =
   | "dsa"
   | "os"
   | "networks"
-  | "systemDesign";
+  | "systemDesign"
+  | "csharp"
+  | "aiEngineering"
+  | "mlEngineering";
 
 const TECH_BRANDING_MAP: Record<TechKey, TechBranding> = {
   java: {
@@ -222,6 +227,46 @@ const TECH_BRANDING_MAP: Record<TechKey, TechBranding> = {
     watermark: "HLD",
     tagline: "Scalability, Caching, Sharding & Queues",
   },
+  csharp: {
+    title: "C# & .NET",
+    subtitle: "Interview Questions",
+    logoUrl:
+      "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/csharp/csharp-original.svg",
+    fallbackIcon: Code2,
+    brandColor: "#512BD4",
+    accentGradient: "from-violet-500 via-purple-500 to-indigo-600",
+    ambientGlow:
+      "radial-gradient(circle, rgba(81,43,212,0.28) 0%, rgba(104,33,122,0.08) 60%, transparent 100%)",
+    codeSnippet: "public async Task<IActionResult> Get()",
+    watermark: "C#",
+    tagline: "CLR, LINQ, async/await & ASP.NET Core",
+  },
+  aiEngineering: {
+    title: "AI Engineering",
+    subtitle: "Interview Questions",
+    fallbackIcon: Sparkles,
+    brandColor: "#8B5CF6",
+    accentGradient: "from-fuchsia-500 via-violet-500 to-indigo-500",
+    ambientGlow:
+      "radial-gradient(circle, rgba(139,92,246,0.26) 0%, rgba(217,70,239,0.08) 60%, transparent 100%)",
+    codeSnippet: "const reply = await llm.chat(messages)",
+    watermark: "AI",
+    tagline: "LLMs, RAG, Agents & Evals",
+  },
+  mlEngineering: {
+    title: "ML Engineering",
+    subtitle: "Interview Questions",
+    logoUrl:
+      "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pytorch/pytorch-original.svg",
+    fallbackIcon: BrainCircuit,
+    brandColor: "#EE4C2C",
+    accentGradient: "from-orange-500 via-rose-500 to-red-600",
+    ambientGlow:
+      "radial-gradient(circle, rgba(238,76,44,0.24) 0%, rgba(244,63,94,0.08) 60%, transparent 100%)",
+    codeSnippet: "model.fit(X_train, y_train)",
+    watermark: "ML",
+    tagline: "Models, Features, Training & MLOps",
+  },
 };
 
 /**
@@ -268,6 +313,33 @@ export const resolveTechBranding = (
   }
   if (text.includes("c++") || text.includes("cpp")) {
     return TECH_BRANDING_MAP.cpp;
+  }
+  // Before networks, so ".net" names never fall through to Computer Networks
+  if (
+    text.includes("c#") ||
+    text.includes("csharp") ||
+    text.includes("c-sharp") ||
+    text.includes(".net") ||
+    text.includes("dotnet")
+  ) {
+    return TECH_BRANDING_MAP.csharp;
+  }
+  // Whole-word "ml" only, so "html" never matches
+  if (
+    text.includes("machine learning") ||
+    text.includes("machine-learning") ||
+    text.includes("mlops") ||
+    /\bml\b/.test(text)
+  ) {
+    return TECH_BRANDING_MAP.mlEngineering;
+  }
+  if (
+    text.includes("generative ai") ||
+    text.includes("genai") ||
+    text.includes("llm") ||
+    /\bai\b/.test(text)
+  ) {
+    return TECH_BRANDING_MAP.aiEngineering;
   }
   if (text.includes("python") || /\bpy\b/.test(text)) {
     return TECH_BRANDING_MAP.python;

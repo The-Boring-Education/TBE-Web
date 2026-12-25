@@ -51,7 +51,12 @@ const { mockFind, mockFindOne, mockFindById, mockFindByIdAndUpdate, models } =
 
     const MockUserCourse = {
       findOne: vi.fn().mockResolvedValue(null),
-      create: vi.fn(async (doc: any) => doc),
+      findOneAndUpdate: vi.fn(
+        async (key: object, update: { $setOnInsert: object }) => ({
+          value: { ...key, ...update.$setOnInsert },
+          lastErrorObject: { upserted: "enrollment_1" },
+        }),
+      ),
     };
 
     return {
@@ -106,6 +111,7 @@ const buildCourseDoc = (overrides: Record<string, any> = {}) => {
     difficultyLevel: "Beginner",
     status: "PUBLISHED",
     chapters: [{ _id: "chapter_1", name: "Intro", content: "..." }],
+    $inc: vi.fn(),
     save: vi.fn(async () => doc),
     toObject: () => ({ ...doc }),
     ...overrides,

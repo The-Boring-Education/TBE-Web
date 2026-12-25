@@ -1,11 +1,11 @@
+import { ANALYTICS_EVENTS, trackEvent } from '@tbe/analytics';
 import { ProtectedRoute, useAuth } from '@tbe/auth';
 import { ContentFeedbackWidget, LoadingSpinner } from '@tbe/components';
 import { MarkdownRenderer } from '@tbe/components/quizes';
-import { ANALYTICS_EVENTS } from '@tbe/constants';
 import { useQuery } from '@tbe/query';
 import { quizApi } from '@tbe/services';
 import type { Question } from '@tbe/types';
-import { cleanOptionText, trackEvent } from '@tbe/utils';
+import { cleanOptionText } from '@tbe/utils';
 import {
   AlertCircle,
   ArrowLeft,
@@ -66,15 +66,12 @@ function ResultsContent() {
     })) || [];
 
   useEffect(() => {
-    try {
-      trackEvent(ANALYTICS_EVENTS.QUIZ_RESULTS_VIEW, {
-        category: 'quiz',
-        quizId: id,
-        timeTaken,
-        answeredCount: answers.filter((a) => a !== null).length,
-      });
-    } catch {}
-  }, [id, timeTaken, answers]);
+    if (!id) return;
+    trackEvent(ANALYTICS_EVENTS.QUIZ_RESULTS_VIEW, {
+      quiz_id: id,
+      source: 'quiz_results_page',
+    });
+  }, [id]);
 
   if (!router.isReady || isLoading || !id) {
     return (

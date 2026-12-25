@@ -4,6 +4,12 @@
  * TBE Vercel previews use `{project}-git-{branch}-tbe.vercel.app` (the trailing
  * `-tbe` is the team slug). We require a known project slug so a hobby project
  * like `evil-tbe.vercel.app` cannot be used as an OAuth redirect target.
+ *
+ * Previews are trusted only on an API whose own Vercel production URL
+ * (`VERCEL_PROJECT_PRODUCTION_URL`) is a `*.vercel.app` host, i.e. the dev API
+ * (tbe-api-dev.vercel.app) that previews sign in through. An API served from
+ * theboringeducation.com, or one without the variable (local), trusts only
+ * localhost and theboringeducation.com.
  */
 
 const TBE_VERCEL_PROJECT_SLUGS = [
@@ -43,10 +49,21 @@ const isTbeVercelPreviewHost = (hostname: string): boolean => {
   );
 };
 
+const arePreviewsTrusted = (): boolean => {
+  const ownUrl =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim().toLowerCase();
+  if (!ownUrl) {
+    return false;
+  }
+
+  const ownHost = ownUrl.replace(/^https?:\/\//, "").split("/")[0] ?? "";
+  return ownHost.endsWith(".vercel.app");
+};
+
 export const isAllowedTbeHostname = (hostname: string): boolean =>
   isLocalhost(hostname) ||
   isTbeProductionHost(hostname) ||
-  isTbeVercelPreviewHost(hostname);
+  (arePreviewsTrusted() && isTbeVercelPreviewHost(hostname));
 
 export const isAllowedTbeUrl = (url: string): boolean => {
   try {

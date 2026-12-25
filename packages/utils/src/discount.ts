@@ -1,3 +1,4 @@
+import { couponDiscountLabel, priceAfterCoupon } from "@tbe/constants";
 import type { CouponModel, InterviewSheetModel } from "@tbe/interface";
 
 export interface PriceBreakdown {
@@ -47,7 +48,8 @@ export const calculatePriceBreakdown = (
 
     if (isApplicable && meetsMinimum) {
       couponDiscountAmount =
-        (priceAfterSheetDiscount * appliedCoupon.discountPercentage) / 100;
+        priceAfterSheetDiscount -
+        priceAfterCoupon(priceAfterSheetDiscount, appliedCoupon);
     }
   }
 
@@ -88,7 +90,7 @@ export const getDiscountDisplayInfo = (
   }
 
   if (hasCouponDiscount && appliedCoupon) {
-    couponText = `Extra ${appliedCoupon.discountPercentage}% off with ${appliedCoupon.code}`;
+    couponText = `Extra ${couponDiscountLabel(appliedCoupon, "offer")} with ${appliedCoupon.code}`;
   }
 
   return {

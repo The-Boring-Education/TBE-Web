@@ -9,6 +9,9 @@ declare global {
 }
 
 const CASHFREE_SCRIPT_URL = "https://sdk.cashfree.com/js/v3/cashfree.js";
+const fakeCheckout =
+  process.env.NODE_ENV === "development" &&
+  process.env.NEXT_PUBLIC_PAYMENT_GATEWAY === "fake";
 
 const useCashfreePayment = () => {
   const [isCashfreeLoaded, setIsCashfreeLoaded] = useState(false);
@@ -47,6 +50,10 @@ const useCashfreePayment = () => {
   };
 
   useEffect(() => {
+    if (fakeCheckout) {
+      setIsCashfreeLoaded(true);
+      return;
+    }
     if (!window.Cashfree && !window.CFPaymentSDK) {
       loadCashfreeSDK();
     } else {
@@ -73,6 +80,22 @@ const useCashfreePayment = () => {
     returnUrlAfterPayment?: string,
     paymentLink?: string,
   ) => {
+    if (fakeCheckout) {
+      const url = new URL(paymentLink ?? "");
+      if (
+        url.origin !== new URL(process.env.NEXT_PUBLIC_API_URL ?? "").origin ||
+        !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+        url.pathname !== "/api/v1/payment/fake/checkout"
+      ) {
+        throw new Error("Expected local test checkout");
+      }
+      const next =
+        returnUrlAfterPayment &&
+        new URL(returnUrlAfterPayment).searchParams.get("next");
+      if (next) url.searchParams.set("next", next);
+      window.location.assign(url.href);
+      return;
+    }
     const PaymentSDK = window.Cashfree || window.CFPaymentSDK;
     if (!PaymentSDK) {
       throw new Error(

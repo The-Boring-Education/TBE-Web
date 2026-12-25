@@ -5,10 +5,15 @@ const routes = {
   login: "/login",
   onboarding: "/onboarding",
   learn: "/learn",
+  referrals: "/referrals",
   // Topmate Sessions
   topmateSessions: "/topmate-sessions",
   // Shiksha
   shiksha: "/shiksha",
+  courseLanding: (slug: string) => `/shiksha/${encodeURIComponent(slug)}`,
+  courseLearn: (slug: string) => `/shiksha/${encodeURIComponent(slug)}/learn`,
+  coursePreview: (id: string, token: string) =>
+    `/shiksha/preview/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`,
   shikshaExplore: "/shiksha/explore",
   allCourses: {
     logicBuildingForEveryone: "/shiksha/logic-building-for-everyone",
@@ -84,7 +89,7 @@ const routes = {
     pricing: "/pricing",
     baseUrl: "https://resumeyatra.theboringeducation.com",
   },
-  devRels: "https://devrel.theboringeducation.com/",
+  devRels: "https://contributor.theboringeducation.com/",
 
   certificate: "/certificate",
   contactUs: "/contact",
@@ -92,6 +97,8 @@ const routes = {
   termsAndConditions: "/terms-and-conditions",
   contribute: "/contribute",
   leaderboard: "/leaderboard",
+  hallOfFame: "/hall-of-fame",
+  hallOfFameShare: "/hall-of-fame/share",
   user: {
     profile: "/user/profile",
     dashboard: "/dashboard",
@@ -153,14 +160,16 @@ const routes = {
     interviewPrep: "/interview-prep",
     coreSubjects: "/interview-prep/core-subjects",
     dsaSheet: "/interview-prep/dsa-sheet",
-    dsaSync: "/interview-prep/dsa-sheet/sync",
     dsaQuestionNote: "/interview-prep/dsa-sheet/question/note",
     studyGuide: (topicId: string) =>
       `/interview-prep/dsa-sheet/study-guide?topic=${encodeURIComponent(topicId)}`,
     enrollCourse: "/user/shiksha/enroll",
+    coursePreviewToken: (id: string) =>
+      `/admin/shiksha/${encodeURIComponent(id)}/preview-token`,
     enrollProject: "/user/projects/enroll",
     enrollSheet: "/user/interview-prep/enroll",
     markCourseChapterAsCompleted: "/user/shiksha/course",
+    submitMiniProject: "/user/shiksha/course/submission",
     markProjectChapterAsCompleted: "/user/projects/project",
     markSheetQuestionAsCompleted: "/user/interview-prep/sheet",
     markAptitudeQuestionProgress: "/user/interview-prep/aptitude/progress",
@@ -237,9 +246,16 @@ const routes = {
     leaderboardPublic: "/leaderboard/public",
     leaderboardChampions: "/leaderboard/champions",
     leaderboardPreferences: "/user/leaderboard-preferences",
+    emailPreferences: "/user/email-preferences",
     adminLeaderboard: "/admin/leaderboard",
     adminLeaderboardExclusion: "/admin/leaderboard/exclusion",
     closeLeaderboardPeriod: "/leaderboard/close-period",
+    hallOfFameStories: "/hall-of-fame/stories",
+    hallOfFameCodeContributors: "/hall-of-fame/code-contributors",
+    siteSettings: "/site-settings",
+    siteSearch: "/search",
+    referralsMe: "/referrals/me",
+    referralsValidate: "/referrals/validate",
   },
 };
 

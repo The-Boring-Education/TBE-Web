@@ -12,10 +12,14 @@ const mapQuoteData = (data: Record<string, unknown>): CheckoutQuote => {
     finalAmount: data.finalAmount as number,
     couponCode: data.couponCode as string | undefined,
     couponDescription: data.couponDescription as string | undefined,
+    discountType: data.discountType === 'FLAT' ? 'FLAT' : 'PERCENT',
+    discountAmount: data.discountAmount as number | undefined,
+    discountPercentage: (data.discountPercentage ??
+      data.couponDiscountPercentage) as number | undefined,
     couponDiscountPercentage: data.couponDiscountPercentage as
-      | number
-      | undefined,
+      number | undefined,
     couponMinimumAmount: data.couponMinimumAmount as number | undefined,
+    gatewayFee: data.gatewayFee as number | undefined,
   };
 };
 
@@ -37,6 +41,8 @@ export const useCheckoutPricing = ({
   enabled,
 }: UseCheckoutPricingArgs) => {
   const [quote, setQuote] = useState<CheckoutQuote | null>(null);
+  /** The signed-in buyer already owns this one-time product. */
+  const [alreadyOwned, setAlreadyOwned] = useState(false);
   /** Blocks checkout UI entirely (e.g. plan missing). */
   const [quoteError, setQuoteError] = useState<string | null>(null);
   /** Shown under coupon field; list price still loads. */
@@ -72,6 +78,14 @@ export const useCheckoutPricing = ({
     };
 
     const res = await runRequest(true);
+
+    if (res.status && res.data?.alreadyOwned === true) {
+      setIsQuoting(false);
+      setAlreadyOwned(true);
+      setQuote(null);
+      return;
+    }
+    setAlreadyOwned(false);
 
     if (res.status && res.data) {
       setIsQuoting(false);
@@ -156,6 +170,7 @@ export const useCheckoutPricing = ({
 
   return {
     quote,
+    alreadyOwned,
     quoteError,
     couponApplyError,
     isQuoting,

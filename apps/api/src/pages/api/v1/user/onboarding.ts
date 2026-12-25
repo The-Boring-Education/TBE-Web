@@ -1,14 +1,20 @@
+import mongoose from "mongoose";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 import { apiStatusCodes } from "@/lib/constants";
 import {
+  createJoinedReferralInDB,
+  ensureUserReferralCode,
   getUserByUserNameFromDB,
+  isReferralSystemEnabledInDB,
   onboardPrepYatraUserTODB,
   onboardUserToDB,
+  resolveReferralAttachmentForUser,
 } from "@/lib/database";
 import { User } from "@/lib/database/models";
 import type { AddPrepYatraOnboardingPayloadProps } from "@/lib/interfaces";
 import { emailTriggerService } from "@/lib/services";
+import { runAfterResponse } from "@/lib/services/runAfterResponse";
 import { sendAPIResponse } from "@/lib/utils";
 import { logger } from "@/lib/utils/logger";
 import { isMongoObjectIdString } from "@/lib/validation/mongodb";
@@ -117,7 +123,9 @@ const handleUserOnboarding = async (
       );
     }
 
-    const existingUser = await User.findById(userId);
+    const existingUser = await User.findById(
+      new mongoose.Types.ObjectId(userId),
+    );
     const alreadyOnboarded = existingUser?.isOnboarded;
 
     const userName =
@@ -127,6 +135,11 @@ const handleUserOnboarding = async (
     const purpose = req.body?.purpose || existingUser?.purpose || ["web_dev"];
     const contactNo = req.body?.contactNo || existingUser?.contactNo || "+91";
     const from = req.body?.from;
+    const rawReferralCode = req.body?.referralCode;
+    const hasReferralCode =
+      typeof rawReferralCode === "string"
+        ? rawReferralCode.trim() !== ""
+        : rawReferralCode !== undefined && rawReferralCode !== null;
 
     if (!userId || !userName || !occupation || !purpose) {
       return res.status(apiStatusCodes.BAD_REQUEST).json(
@@ -136,6 +149,55 @@ const handleUserOnboarding = async (
           message: "Please provide all required fields",
         }),
       );
+    }
+
+    let resolvedReferral:
+      { attached: true; referrerId: string; referralCode: string } | undefined;
+
+    if (hasReferralCode) {
+      // This route also onboards without a token (product handoffs), but a
+      // Referral Code is permanent, so only the signed-in learner can apply one.
+      const caller = (req as { user?: { sub?: string; email?: string } }).user;
+      if (!caller?.sub || caller.sub !== userId) {
+        return res.status(apiStatusCodes.UNAUTHORIZED).json(
+          sendAPIResponse({
+            status: false,
+            error: "AUTH_REQUIRED",
+            message: "Sign in to use a referral code",
+          }),
+        );
+      }
+
+      const resolution = await resolveReferralAttachmentForUser({
+        code: rawReferralCode,
+        userId,
+        email: caller.email || existingUser?.email,
+        alreadyOnboarded,
+      });
+
+      if (resolution.error !== undefined || !resolution.data) {
+        return res.status(apiStatusCodes.INTERNAL_SERVER_ERROR).json(
+          sendAPIResponse({
+            status: false,
+            error: resolution.error || "Failed to validate referral code",
+            message: "Error while validating referral code",
+          }),
+        );
+      }
+
+      if ("rejection" in resolution.data) {
+        return res.status(apiStatusCodes.BAD_REQUEST).json(
+          sendAPIResponse({
+            status: false,
+            error: resolution.data.rejection.reason,
+            message: resolution.data.rejection.message,
+          }),
+        );
+      }
+
+      if (resolution.data.attached) {
+        resolvedReferral = resolution.data;
+      }
     }
 
     const { data, error: updateUserError } = await onboardUserToDB(
@@ -158,25 +220,48 @@ const handleUserOnboarding = async (
       );
     }
 
-    if (data && !alreadyOnboarded) {
-      emailTriggerService
-        .sendExternalEmail({
-          emailType: "ONBOARDING",
-          userData: {
-            email: data.email,
-            name: data.name,
-            id: data._id.toString(),
-          },
-          additionalData: {
-            app: "platform",
-            subject: "Your tech education is now unlocked! 🛠️",
-          },
-        })
-        .catch((err) => {
-          logger.error("Failed to send platform onboarding email", {
-            error: err,
-          });
+    if (resolvedReferral) {
+      const joinedResult = await createJoinedReferralInDB({
+        referrerId: resolvedReferral.referrerId,
+        refereeId: userId,
+        referralCode: resolvedReferral.referralCode,
+      });
+      if (joinedResult.error) {
+        logger.error("Onboarding: failed to create Joined referral", {
+          userId,
+          error: joinedResult.error,
         });
+      }
+    }
+
+    if (!alreadyOnboarded) {
+      const referralEnabled = await isReferralSystemEnabledInDB();
+      if (referralEnabled.data) {
+        await ensureUserReferralCode(userId);
+      }
+    }
+
+    if (data && !alreadyOnboarded) {
+      runAfterResponse(
+        emailTriggerService
+          .sendExternalEmail({
+            emailType: "ONBOARDING",
+            userData: {
+              email: data.email,
+              name: data.name,
+              id: data._id.toString(),
+            },
+            additionalData: {
+              app: "platform",
+              subject: "Your tech education is now unlocked! 🛠️",
+            },
+          })
+          .catch((err) => {
+            logger.error("Failed to send platform onboarding email", {
+              error: err,
+            });
+          }),
+      );
     }
 
     return res.status(apiStatusCodes.OKAY).json(
@@ -248,24 +333,26 @@ const handlePrepYatraOnboarding = async (
     }
 
     if (data && !alreadyOnboarded) {
-      emailTriggerService
-        .sendExternalEmail({
-          emailType: "ONBOARDING",
-          userData: {
-            email: data.email,
-            name: data.name,
-            id: data._id.toString(),
-          },
-          additionalData: {
-            app: "prepyatra",
-            subject: "PrepYatra Onboarding Completed! 🚀",
-          },
-        })
-        .catch((err) => {
-          logger.error("Failed to send PrepYatra onboarding email", {
-            error: err,
-          });
-        });
+      runAfterResponse(
+        emailTriggerService
+          .sendExternalEmail({
+            emailType: "ONBOARDING",
+            userData: {
+              email: data.email,
+              name: data.name,
+              id: data._id.toString(),
+            },
+            additionalData: {
+              app: "prepyatra",
+              subject: "PrepYatra Onboarding Completed! 🚀",
+            },
+          })
+          .catch((err) => {
+            logger.error("Failed to send PrepYatra onboarding email", {
+              error: err,
+            });
+          }),
+      );
     }
 
     return res.status(apiStatusCodes.OKAY).json(

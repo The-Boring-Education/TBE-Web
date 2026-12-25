@@ -32,6 +32,46 @@ describe("InterviewSheetCover & resolveTechBranding", () => {
       expect(branding.logoUrl).toContain("cplusplus");
     });
 
+    it("resolves C# & .NET branding and never falls through to Networks", () => {
+      for (const [slug, name] of [
+        ["csharp-dotnet-interview-questions", undefined],
+        [undefined, "C# & .Net Interview Questions"],
+      ]) {
+        const branding = resolveTechBranding(slug, name);
+        expect(branding.title).toBe("C# & .NET");
+        expect(branding.watermark).toBe("C#");
+        expect(branding.logoUrl).toContain("csharp");
+      }
+    });
+
+    it("resolves AI Engineering branding", () => {
+      const branding = resolveTechBranding(
+        "ai-engineering-interview-questions",
+        "AI Engineering Interview Questions",
+      );
+      expect(branding.title).toBe("AI Engineering");
+      expect(branding.watermark).toBe("AI");
+    });
+
+    it("resolves ML Engineering branding for ML and Machine Learning", () => {
+      for (const name of [
+        "ML Engineering Interview Questions",
+        "Machine Learning",
+      ]) {
+        const branding = resolveTechBranding(undefined, name);
+        expect(branding.title).toBe("ML Engineering");
+        expect(branding.watermark).toBe("ML");
+      }
+    });
+
+    it("does not treat html or email as ML or AI", () => {
+      for (const name of ["HTML", "Email"]) {
+        const { watermark } = resolveTechBranding(undefined, name);
+        expect(watermark).not.toBe("ML");
+        expect(watermark).not.toBe("AI");
+      }
+    });
+
     it("resolves JavaScript branding correctly without confusing with Java", () => {
       const branding = resolveTechBranding(
         "javascript-interview-questions",

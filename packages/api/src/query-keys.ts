@@ -108,6 +108,8 @@ export const queryKeys = {
     /** Authenticated full user record for onboarding redirect gates */
     onboardingGate: (userId: string) =>
       [...queryKeys.user.all, "onboarding-gate", userId] as const,
+    emailPreferences: (userId: string) =>
+      [...queryKeys.user.all, "email-preferences", userId] as const,
   },
 
   // ── Gamification ──
@@ -175,6 +177,8 @@ export const queryKeys = {
     all: ["payment"] as const,
     status: (userId: string, productId: string) =>
       [...queryKeys.payment.all, "status", userId, productId] as const,
+    plans: (productType: string) =>
+      [...queryKeys.payment.all, "plans", productType] as const,
   },
 
   // ── Challenges ──
@@ -202,5 +206,17 @@ export const queryKeys = {
       typeGroup: string;
       page: number;
     }) => [...queryKeys.contributor.all, "submissions", filters] as const,
+  },
+
+  // ── Site Settings (public, per-environment switches) ──
+  siteSettings: {
+    all: ["site-settings"] as const,
+  },
+
+  // ── Site Search ──
+  siteSearch: {
+    all: ["site-search"] as const,
+    results: (query: string) =>
+      [...queryKeys.siteSearch.all, "results", query] as const,
   },
 } as const;
