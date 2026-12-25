@@ -22,13 +22,13 @@ import {
   Lightbulb,
   Linkedin,
   PenLine,
-  Play,
   Target,
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/router";
 import { Fragment, useEffect, useMemo, useState } from "react";
+
+import DsaUpNextCard from "@/components/dashboard/DsaUpNextCard";
 
 /* -------------------------------------------------------------------------- */
 /* Circular Progress Component for Overall Progress Card                      */
@@ -142,14 +142,14 @@ function WeeklyActivityChart() {
 /* Main DsaClient Component Matching Design Exactly                           */
 /* -------------------------------------------------------------------------- */
 const DsaClient = () => {
-  const router = useRouter();
   const { user } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
-  const { completedIds, solvedToday } = useDsaCompletedQuestions({
-    userId: user?.id,
-  });
+  const { completedIds, solvedToday, isProgressLoading } =
+    useDsaCompletedQuestions({
+      userId: user?.id,
+    });
 
   const { questions } = useDsaQuestions({ productType: "DSA_YATRA" });
 
@@ -223,7 +223,7 @@ const DsaClient = () => {
         <div className="hidden md:block absolute -top-8 right-12 lg:right-24 w-[320px] h-[320px] rounded-full bg-[#FF4D4D]/10 blur-[90px] pointer-events-none z-0" />
 
         {/* Top Header Row with Welcome text, Edit Goal CTA & Tilted Laptop Illustration */}
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 relative z-10 min-h-[140px] md:min-h-[160px] lg:min-h-[175px]">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 relative z-10 xl:min-h-[175px]">
           {/* Left Column: Welcome greetings */}
           <div className="space-y-1.5 max-w-sm sm:max-w-md lg:max-w-lg z-10">
             <p className="text-[11px] font-bold tracking-[0.16em] text-slate-400 dark:text-[#9CA3AF] uppercase">
@@ -296,14 +296,21 @@ const DsaClient = () => {
             </button>
           </div>
 
-          {/* Tilted & Centered Laptop Illustration (Right Half) */}
-          <div className="w-full md:w-auto md:absolute md:top-1 lg:-top-1 md:right-12 lg:right-24 xl:right-32 z-0 flex justify-center pointer-events-none select-none">
+          {/* Decorative; shown only where it fits beside the Up next card */}
+          <div className="hidden xl:flex xl:absolute xl:-top-1 xl:right-24 2xl:right-32 z-0 justify-center pointer-events-none select-none">
             <img
               src="https://ik.imagekit.io/riufvimprm/TBE/dsayatra-dashboard-laptop.png"
-              alt="DSA Yatra Laptop"
-              className="w-[280px] sm:w-[340px] md:w-[390px] lg:w-[450px] xl:w-[480px] h-auto object-contain transform -rotate-6 transition-transform duration-500 drop-shadow-[0_15px_35px_rgba(255,77,77,0.15)]"
+              alt=""
+              className="xl:w-[440px] 2xl:w-[480px] h-auto object-contain transform -rotate-6 transition-transform duration-500 drop-shadow-[0_15px_35px_rgba(255,77,77,0.15)]"
             />
           </div>
+        </div>
+
+        <div className="relative z-10 mt-5">
+          <DsaUpNextCard
+            completedIds={validCompletedIds}
+            isProgressLoading={!user?.id || isProgressLoading}
+          />
         </div>
 
         {/* Bottom Row inside Hero: 4 Goal Stat Cards */}
@@ -409,14 +416,13 @@ const DsaClient = () => {
           </div>
 
           {/* Bottom CTA Button */}
-          <button
-            type="button"
-            onClick={() => router.push("/sheets")}
-            className="w-full mt-3.5 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#FF4D4D] hover:bg-[#FF3333] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-red-500/20 active:scale-[0.99]"
+          <Link
+            href="/sheets"
+            className="w-full mt-3.5 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-[#2C2C36] bg-slate-50 dark:bg-[#18181D] hover:bg-slate-100 dark:hover:bg-[#202026] flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D4D]"
           >
-            <span>Start Solving</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+            <span>Browse all topics</span>
+            <ArrowRight className="w-4 h-4" aria-hidden />
+          </Link>
         </div>
 
         {/* Right Column: Stacked Today's Activity & Total Solved Cards */}
@@ -553,27 +559,8 @@ const DsaClient = () => {
         </div>
 
         {/* 3 Action Cards (Icons have no border/bg box) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3 mt-4">
-          {/* Card 1: Continue Solving */}
-          <Link
-            href="/sheets"
-            className="p-3.5 sm:p-4 rounded-xl bg-slate-50 dark:bg-[#18181D] hover:bg-slate-100 dark:hover:bg-[#1E1E24] border border-slate-200/90 dark:border-[#26262E] hover:border-slate-300 dark:hover:border-slate-700/80 transition-all flex flex-col justify-between group cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
-              <Play className="w-5 h-5 fill-current text-[#FF4D4D] shrink-0" />
-              <ArrowRight className="w-4 h-4 text-[#FF4D4D] group-hover:translate-x-0.5 transition-transform" />
-            </div>
-            <div className="mt-3.5">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#FF4D4D] transition-colors">
-                Continue Solving
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                Pick up where you left off.
-              </p>
-            </div>
-          </Link>
-
-          {/* Card 2: Explore Sheets */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 mt-4">
+          {/* Card 1: Explore Sheets */}
           <Link
             href="/sheets"
             className="p-3.5 sm:p-4 rounded-xl bg-slate-50 dark:bg-[#18181D] hover:bg-slate-100 dark:hover:bg-[#1E1E24] border border-slate-200/90 dark:border-[#26262E] hover:border-slate-300 dark:hover:border-slate-700/80 transition-all flex flex-col justify-between group cursor-pointer"
@@ -592,7 +579,7 @@ const DsaClient = () => {
             </div>
           </Link>
 
-          {/* Card 3: Revise Mistakes */}
+          {/* Card 2: Revise Mistakes */}
           <Link
             href="/revisions"
             className="p-3.5 sm:p-4 rounded-xl bg-slate-50 dark:bg-[#18181D] hover:bg-slate-100 dark:hover:bg-[#1E1E24] border border-slate-200/90 dark:border-[#26262E] hover:border-slate-300 dark:hover:border-slate-700/80 transition-all flex flex-col justify-between group cursor-pointer"

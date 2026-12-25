@@ -124,6 +124,11 @@ export default defineConfig({
         __dirname,
         "../platform/src/components/InterviewSheetMDXRenderer.tsx",
       ),
+      // DSA Yatra's dashboard page imports its local components through `@/`.
+      "@/components/dashboard": path.resolve(
+        __dirname,
+        "../dsayatra/src/components/dashboard",
+      ),
       "@test-utils": path.resolve(__dirname, "./src/test-utils"),
       // Map workspace packages to their source
       // Package subpath export (must precede the directory alias below).
