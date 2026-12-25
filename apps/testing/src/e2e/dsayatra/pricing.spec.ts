@@ -50,7 +50,7 @@ test.describe("DSA Yatra pricing page", () => {
 
     // Verify hero section
     await expect(
-      page.getByRole("heading", { name: /invest in your/i }),
+      page.getByRole("heading", { name: /one payment for/i }),
     ).toBeVisible();
   });
 

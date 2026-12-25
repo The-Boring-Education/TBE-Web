@@ -65,7 +65,7 @@ export const ONCAMPUS_PRICING_FAQ_ITEMS: PricingFaqItem[] =
 
 export const ONCAMPUS_PRICING_TRUST_SIGNALS: readonly OneTimePricingTrustSignal[] =
   [
-    { icon: Shield, text: "Secure Payment via Cashfree" },
-    { icon: Star, text: "Lifetime Access" },
-    { icon: Zap, text: "Instant Unlock After Payment" },
+    { icon: Shield, text: "Secure payment by Cashfree" },
+    { icon: Star, text: "Lifetime access" },
+    { icon: Zap, text: "Access opens right after payment" },
   ];
