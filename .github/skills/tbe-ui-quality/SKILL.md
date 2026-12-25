@@ -8,6 +8,8 @@ description: Improves TBE screens, shared components and UI copy without flatten
 For a named UI task, implement the smallest improvement and verify it locally.
 For a plan, audit or review, report findings without editing. If the work changes
 behavior or a shared contract, also follow [TBE safe change](../tbe-safe-change/SKILL.md).
+For a new feature, flow or redesign, start with [TBE UX design](../tbe-ux-design/SKILL.md)
+and build from its approved `design.md`.
 
 ## Before editing
 

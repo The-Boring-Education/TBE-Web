@@ -44,7 +44,7 @@ Check the target app's `package.json`, entry point, Tailwind config and a siblin
 | `api`                                                                                                            | `src/pages/api/v1/`                           | Backend routes, MongoDB and business logic.                                                                                   |
 | `testing`                                                                                                        | `src/`, `playwright.config.ts`                | Vitest and Playwright. Check available projects before selecting a browser suite.                                             |
 
-For UI work, follow [TBE UI quality](skills/tbe-ui-quality/SKILL.md). For fixes, refactors and sensitive behavior, follow [TBE safe change](skills/tbe-safe-change/SKILL.md). Combine them when behavior and presentation both change.
+To design or rethink a feature, flow or screen, start with [TBE UX design](skills/tbe-ux-design/SKILL.md). For UI work, follow [TBE UI quality](skills/tbe-ui-quality/SKILL.md). For fixes, refactors and sensitive behavior, follow [TBE safe change](skills/tbe-safe-change/SKILL.md). Combine them when behavior and presentation both change.
 
 ```
 TBE-Web/

@@ -30,6 +30,10 @@ Implement and verify the requested fix locally by default. **Plans, reviews,
 audits and dry runs are read-only.** For those, explain the user impact, cite
 the evidence and recommend a scoped change without editing or publishing.
 
+- **Design, redesign or UX review of a feature or flow:** follow
+  [TBE UX design](../skills/tbe-ux-design/SKILL.md). Frame the user and job,
+  map flows and states, compare options and get the `design.md` approved
+  before building it.
 - **Build, polish or unslop UI:** follow [TBE UI quality](../skills/tbe-ui-quality/SKILL.md).
   Compare a related screen, keep the app's identity and verify the result in a
   local browser. Visual changes alone do not need backend checks.
