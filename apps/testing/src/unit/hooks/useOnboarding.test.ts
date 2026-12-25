@@ -14,7 +14,7 @@ vi.mock("@tbe/config", () => ({
     mockIsValidOnboardingProduct(productId),
 }));
 
-vi.mock("@tbe/utils", () => ({
+vi.mock("@tbe/utils/api", () => ({
   sendRequest: (...args: unknown[]) => mockSendRequest(...args),
 }));
 
