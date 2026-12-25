@@ -16,6 +16,7 @@ export * from "./shiksha";
 // Do not export them from the shared bundle to avoid client build errors.
 export * from "./discount";
 export * from "./dsaHelpers";
+export * from "./dsaNextStep";
 export * from "./dsaUrlParams";
 export * from "./functions";
 export * from "./gatewayFee";

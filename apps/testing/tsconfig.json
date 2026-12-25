@@ -22,6 +22,7 @@
       "@/components/InterviewSheetMDXRenderer": [
         "../platform/src/components/InterviewSheetMDXRenderer.tsx"
       ],
+      "@/components/dashboard/*": ["../dsayatra/src/components/dashboard/*"],
       "@api/*": ["../api/src/*"],
       "@tbe/onboarding/*": ["../onboarding/src/*"],
       "@dsayatra/*": ["../dsayatra/src/*"]
