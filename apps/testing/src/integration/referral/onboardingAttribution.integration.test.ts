@@ -37,9 +37,11 @@ vi.mock("@api/lib/services", () => ({
 
 vi.mock("@api/middleware/admin", () => ({
   withUserAuth:
-    (fn: NextApiHandler) => (req: NextApiRequest, res: NextApiResponse) => {
+    (fn: NextApiHandler, options?: { allowUnauthenticated?: boolean }) =>
+    (req: NextApiRequest, res: NextApiResponse) => {
       const raw = req.headers["x-test-user"];
       if (typeof raw !== "string") {
+        if (options?.allowUnauthenticated) return fn(req, res);
         res.status(401).json({ status: false, message: "Unauthorized" });
         return;
       }
@@ -58,21 +60,27 @@ const setReferralSystem = (value: boolean) =>
 const createUser = (fields: Record<string, unknown>) =>
   User.create({ provider: "google", ...fields });
 
+type Learner = { _id: unknown; email: string; name?: string };
+
 const postOnboarding = async (
-  user: { _id: unknown; email: string; name?: string },
+  user: Learner,
   body: Record<string, unknown>,
+  // Who the access token belongs to; null sends no token at all.
+  caller: Learner | null = user,
 ) => {
   const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
     method: "POST",
     query: { userId: String(user._id) },
-    headers: {
-      "x-test-user": JSON.stringify({
-        sub: String(user._id),
-        email: user.email,
-        name: user.name ?? "Learner",
-        type: "access",
-      }),
-    },
+    headers: caller
+      ? {
+          "x-test-user": JSON.stringify({
+            sub: String(caller._id),
+            email: caller.email,
+            name: caller.name ?? "Learner",
+            type: "access",
+          }),
+        }
+      : {},
     body: {
       userId: String(user._id),
       userName: `user_${String(user._id).slice(-6)}`,
@@ -266,5 +274,62 @@ describe("onboarding referral attribution (integration)", () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("NOT_FOUND");
     expect((await User.findById(newbie._id).lean())?.isOnboarded).toBe(false);
+  });
+
+  describe("without a signed-in learner", () => {
+    const seed = async () => {
+      await setReferralSystem(true);
+      const referrer = await createUser({
+        name: "Aarav Kumar",
+        email: "aarav@example.com",
+        referralCode: "TBE-7K2M",
+        isOnboarded: true,
+      });
+      const newbie = await createUser({
+        name: "Riya",
+        email: "riya@example.com",
+        isOnboarded: false,
+      });
+      return { referrer, newbie };
+    };
+
+    it("refuses a referralCode sent with no token and leaves the learner untouched", async () => {
+      const { newbie } = await seed();
+
+      const res = await postOnboarding(
+        newbie,
+        { referralCode: "TBE-7K2M" },
+        null,
+      );
+
+      expect(res.status).toBe(401);
+      expect(res.body.error).toBe("AUTH_REQUIRED");
+      expect((await User.findById(newbie._id).lean())?.isOnboarded).toBe(false);
+      expect(await Referral.countDocuments({ refereeId: newbie._id })).toBe(0);
+    });
+
+    it("still onboards a learner with no token when no referralCode is sent", async () => {
+      const { newbie } = await seed();
+
+      const res = await postOnboarding(newbie, {}, null);
+
+      expect(res.status).toBe(200);
+      expect((await User.findById(newbie._id).lean())?.isOnboarded).toBe(true);
+      expect(await Referral.countDocuments({ refereeId: newbie._id })).toBe(0);
+    });
+
+    it("refuses a referralCode for another learner's account", async () => {
+      const { referrer, newbie } = await seed();
+
+      const res = await postOnboarding(
+        newbie,
+        { userId: String(newbie._id), referralCode: "TBE-7K2M" },
+        referrer,
+      );
+
+      expect([401, 403]).toContain(res.status);
+      expect((await User.findById(newbie._id).lean())?.isOnboarded).toBe(false);
+      expect(await Referral.countDocuments({ refereeId: newbie._id })).toBe(0);
+    });
   });
 });

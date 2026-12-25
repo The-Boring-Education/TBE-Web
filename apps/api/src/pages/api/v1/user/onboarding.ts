@@ -155,11 +155,23 @@ const handleUserOnboarding = async (
       { attached: true; referrerId: string; referralCode: string } | undefined;
 
     if (hasReferralCode) {
-      const callerEmail = (req as { user?: { email?: string } }).user?.email;
+      // This route also onboards without a token (product handoffs), but a
+      // Referral Code is permanent, so only the signed-in learner can apply one.
+      const caller = (req as { user?: { sub?: string; email?: string } }).user;
+      if (!caller?.sub || caller.sub !== userId) {
+        return res.status(apiStatusCodes.UNAUTHORIZED).json(
+          sendAPIResponse({
+            status: false,
+            error: "AUTH_REQUIRED",
+            message: "Sign in to use a referral code",
+          }),
+        );
+      }
+
       const resolution = await resolveReferralAttachmentForUser({
         code: rawReferralCode,
         userId,
-        email: callerEmail || existingUser?.email,
+        email: caller.email || existingUser?.email,
         alreadyOnboarded,
       });
 
