@@ -8,8 +8,9 @@ import {
 import { useDsaCompletedQuestions, useDsaQuestions, useUser } from "@tbe/hooks";
 import type { DsaQuestion, PageProps } from "@tbe/interface";
 import { cn, getPreFetchProps } from "@tbe/utils";
-import { Check, ChevronRight, Info, Link, Lock, Target } from "lucide-react";
+import { Check, ChevronRight, Lock } from "lucide-react";
 import Head from "next/head";
+import Link from "next/link";
 import { useRouter } from "next/router";
 import { Fragment, useEffect, useState } from "react";
 
@@ -192,40 +193,37 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
         </Head>
         <div className="w-full h-full overflow-y-auto px-3 sm:px-6 py-2 sm:py-3 space-y-3 font-sans scrollbar-thin-grey">
           {/* Breadcrumb Navigation on Top */}
-          <nav className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400"
+          >
             <Link
               href="/dashboard"
               className="hover:text-slate-800 dark:hover:text-white transition-colors"
             >
               DSA Yatra
             </Link>
-            <span className="text-slate-300 dark:text-slate-600">›</span>
-            <span className="font-bold text-[#FF4D4D]">Weekly Revisions</span>
+            <span aria-hidden className="text-slate-300 dark:text-slate-600">
+              ›
+            </span>
+            <span aria-current="page" className="font-bold text-[#FF4D4D]">
+              Weekly revisions
+            </span>
           </nav>
 
           <header className="space-y-1">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-              Weekly <span className="text-[#FF4D4D]">Revisions</span>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
+              Weekly revisions
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium max-w-2xl leading-normal">
-              Unlock a new revision week for every 10 questions you complete in
-              the sheet! Master the forgetting curve.
+            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl leading-normal">
+              Every 10 questions you solve opens a new week: 7 of your solved
+              questions to go over again before you forget them.
             </p>
-            <div className="pt-1 flex flex-wrap items-center gap-2">
-              <span className="text-[10px] bg-red-50 dark:bg-red-950/40 text-[#FF4D4D] border border-red-100 dark:border-red-900/30 px-2.5 py-0.5 rounded-md font-bold uppercase tracking-wider">
-                Total Completed: {globalCompleted.length} Qs
-              </span>
-              <span className="text-[10px] bg-slate-100 dark:bg-[#1E1E24] text-slate-600 dark:text-slate-400 border border-slate-200/90 dark:border-[#2C2C36] px-2.5 py-0.5 rounded-md font-bold uppercase tracking-wider">
-                Progress:{" "}
-                {Math.min(
-                  100,
-                  Math.round(
-                    (globalCompleted.length / (totalWeeks * 10)) * 100,
-                  ),
-                )}
-                % Unlocked
-              </span>
-            </div>
+            <p className="pt-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+              {globalCompleted.length} solved,{" "}
+              {Math.min(numUnlockedWeeks, totalWeeks)} of {totalWeeks} weeks
+              open
+            </p>
           </header>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-3.5">
@@ -240,23 +238,25 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
                 weekDone.length === weekQuestions.length;
 
               return (
-                <div
+                <button
+                  type="button"
                   key={i}
-                  onClick={() => isUnlocked && handleSelectWeek(i)}
+                  disabled={!isUnlocked}
+                  onClick={() => handleSelectWeek(i)}
                   className={cn(
-                    "w-full rounded-xl border p-4 flex items-center justify-between transition-all duration-200 relative overflow-hidden group shadow-2xs",
+                    "w-full text-left rounded-xl border p-4 flex items-center justify-between transition-all duration-200 relative overflow-hidden group shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D4D]",
                     isUnlocked
                       ? "cursor-pointer border-slate-200/90 dark:border-[#24242A] bg-white dark:bg-[#131316] hover:dark:bg-[#18181D] hover:border-[#FF4D4D]/50 dark:hover:border-[#FF4D4D]/50 hover:-translate-y-0.5"
-                      : "cursor-not-allowed border-slate-100 dark:border-[#1E1E24] bg-slate-50/50 dark:bg-[#0E0E12] opacity-40",
+                      : "cursor-not-allowed border-slate-100 dark:border-[#1E1E24] bg-slate-50/50 dark:bg-[#0E0E12] opacity-60",
                     isCompleted &&
                       "border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20 hover:border-emerald-500/50",
                   )}
                 >
                   <div className="flex flex-col gap-1 z-10">
                     <div className="flex items-center gap-2">
-                      <h3
+                      <span
                         className={cn(
-                          "text-base sm:text-lg font-black tracking-tight",
+                          "text-base sm:text-lg font-bold tracking-tight",
                           isUnlocked
                             ? "text-slate-900 dark:text-white"
                             : "text-slate-500",
@@ -264,9 +264,12 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
                         )}
                       >
                         Week {i + 1}
-                      </h3>
+                      </span>
                       {!isUnlocked && (
-                        <Lock className="w-3.5 h-3.5 text-slate-500" />
+                        <Lock
+                          className="w-3.5 h-3.5 text-slate-500"
+                          aria-hidden
+                        />
                       )}
                       {isCompleted && (
                         <div className="p-0.5 bg-emerald-500 rounded-full">
@@ -274,16 +277,19 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
                         </div>
                       )}
                     </div>
-                    <p className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {isUnlocked
                         ? weekQuestions.length > 0
-                          ? `${weekDone.length} / ${weekQuestions.length} COMPLETED`
-                          : "READY TO START"
-                        : `UNLOCKS AT ${(i + 1) * 10} Qs`}
-                    </p>
+                          ? `${weekDone.length} of ${weekQuestions.length} done`
+                          : "Ready to start"
+                        : `Opens at ${(i + 1) * 10} solved`}
+                    </span>
                   </div>
                   {isUnlocked ? (
-                    <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-[#FF4D4D] transition-colors" />
+                    <ChevronRight
+                      className="w-5 h-5 text-slate-400 group-hover:text-[#FF4D4D] transition-colors"
+                      aria-hidden
+                    />
                   ) : null}
 
                   {/* Progress bar background on the card */}
@@ -300,7 +306,7 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
                       />
                     </div>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -381,23 +387,33 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
 
         {/* Top bar with Breadcrumb and Back */}
         <div className="flex items-center justify-between gap-2">
-          <nav className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-500 dark:text-slate-400"
+          >
             <Link
               href="/dashboard"
-              className="hover:text-slate-800 dark:hover:text-white transition-colors"
+              className="hidden sm:inline hover:text-slate-800 dark:hover:text-white transition-colors"
             >
               DSA Yatra
             </Link>
-            <span className="text-slate-300 dark:text-slate-600">›</span>
+            <span
+              aria-hidden
+              className="hidden sm:inline text-slate-300 dark:text-slate-600"
+            >
+              ›
+            </span>
             <button
               type="button"
               onClick={handleBack}
               className="hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
             >
-              Weekly Revisions
+              Weekly revisions
             </button>
-            <span className="text-slate-300 dark:text-slate-600">›</span>
-            <span className="font-bold text-[#FF4D4D]">
+            <span aria-hidden className="text-slate-300 dark:text-slate-600">
+              ›
+            </span>
+            <span aria-current="page" className="font-bold text-[#FF4D4D]">
               Week {selectedWeek + 1}
             </span>
           </nav>
@@ -418,7 +434,7 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
               Week {selectedWeek + 1} Revision
             </h1>
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Commit these problems to your long-term memory.
+              Go over these again so they stick.
             </p>
           </div>
         </div>
@@ -430,16 +446,12 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
               <div className="flip-card-front rounded-xl sm:rounded-2xl p-5 relative overflow-hidden flex flex-col items-start justify-start border border-slate-200/90 dark:border-[#24242A] bg-white dark:bg-[#131316] hover:border-[#FF4D4D]/40 transition-all duration-300">
                 <div className="w-full flex justify-between items-start z-10 mb-2">
                   <div className="text-left">
-                    <h3 className="text-xs font-black text-[#FF4D4D] uppercase tracking-wider">
-                      Memory Retention
+                    <h3 className="text-sm font-bold text-[#FF4D4D]">
+                      How memory fades
                     </h3>
-                    <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-0.5">
-                      Ebbinghaus Curve Visualization
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      The Ebbinghaus forgetting curve
                     </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 bg-[#FF4D4D]/10 border border-[#FF4D4D]/20 px-2.5 py-1 rounded-full text-[9px] font-black text-[#FF4D4D] uppercase tracking-wider">
-                    <Info className="w-3 h-3" />
-                    <span>The Forgetting Curve</span>
                   </div>
                 </div>
 
@@ -512,36 +524,31 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
                   </svg>
                 </div>
 
-                <p className="absolute bottom-3 left-5 text-[9px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">
-                  Hover to understand why you forget
+                <p className="absolute bottom-3 left-5 text-xs text-slate-500 dark:text-slate-400">
+                  Hover to see why reviewing helps
                 </p>
               </div>
 
               <div className="flip-card-back text-left bg-white dark:bg-[#131316] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-[#24242A] hover:border-[#FF4D4D]/40 transition-all duration-300">
                 <div>
-                  <h3 className="text-lg font-black text-[#FF4D4D] mb-3 flex items-center gap-2.5 tracking-tight">
-                    <div className="p-1.5 bg-[#FF4D4D]/10 rounded-lg">
-                      <Info className="w-4 h-4" />
-                    </div>
-                    Brain Hack: Spaced Repetition
+                  <h3 className="text-base font-bold text-[#FF4D4D] mb-3">
+                    Why spaced repetition works
                   </h3>
                   <div className="space-y-3 text-slate-600 dark:text-slate-400 text-xs leading-relaxed font-medium">
                     <p>
-                      The human brain is optimized to forget information it
-                      doesn't use. The{" "}
+                      You forget what you don't use. The{" "}
                       <span className="text-slate-900 dark:text-white font-bold">
                         Ebbinghaus Forgetting Curve
                       </span>{" "}
-                      shows we forget 50-80% of new knowledge within days.
+                      shows most new material is gone within a few days.
                     </p>
                     <p>
                       By reviewing these{" "}
                       <span className="text-[#FF4D4D] font-bold">
                         {currentQuestions.length} problems
                       </span>{" "}
-                      now, you're "flattening the curve." Each revision session
-                      signals to your brain that this data is critical, moving
-                      it from short-term to{" "}
+                      now resets that drop. Each review makes the next one
+                      easier and moves the problems into{" "}
                       <span className="text-slate-900 dark:text-white font-bold underline decoration-[#FF4D4D] underline-offset-4">
                         long-term memory
                       </span>
@@ -557,36 +564,30 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
           <div className="md:col-span-4 flex flex-col gap-3 h-full">
             <div className="bg-white dark:bg-[#131316] rounded-xl sm:rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-[#24242A] flex items-center justify-between hover:border-[#FF4D4D]/40 transition-all duration-300">
               <div className="flex flex-col">
-                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">
-                  Completed
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-0.5">
+                  Done
                 </span>
                 <span className="text-2xl font-black text-emerald-500">
                   {completedWeekIds.length}
                 </span>
               </div>
-              <div className="p-2.5 bg-emerald-500/10 rounded-xl">
-                <Check className="w-5 h-5 text-emerald-500" />
-              </div>
             </div>
 
             <div className="bg-white dark:bg-[#131316] rounded-xl sm:rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-[#24242A] flex items-center justify-between hover:border-[#FF4D4D]/40 transition-all duration-300">
               <div className="flex flex-col">
-                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">
-                  Pending
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-0.5">
+                  Left
                 </span>
                 <span className="text-2xl font-black text-slate-800 dark:text-slate-200">
                   {remaining}
                 </span>
               </div>
-              <div className="p-2.5 bg-slate-100 dark:bg-[#1C1C22] rounded-xl text-slate-400 dark:text-slate-500">
-                <Target className="w-5 h-5" />
-              </div>
             </div>
 
             <div className="bg-white dark:bg-[#131316] rounded-xl sm:rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-[#24242A] flex flex-col justify-center hover:border-[#FF4D4D]/40 transition-all duration-300 flex-1">
               <div className="flex justify-between items-end mb-2">
-                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                  Retention Progress
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  Reviewed this week
                 </span>
                 <span className="text-base font-black text-[#FF4D4D]">
                   {Math.round(progress)}%
@@ -603,11 +604,8 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
         </section>
 
         <section className="animate-fadeUp space-y-2.5">
-          <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2 tracking-tight">
-            <div className="p-1 bg-[#FF4D4D]/10 rounded-md">
-              <Target className="w-4 h-4 text-[#FF4D4D]" />
-            </div>
-            Assigned Problems
+          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+            This week&apos;s problems
           </h2>
 
           <div className="grid grid-cols-1 gap-2">
@@ -619,12 +617,23 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
                 <div
                   key={qIdStr}
                   className={cn(
-                    "group flex items-center gap-3.5 p-3 sm:p-3.5 rounded-xl border transition-all duration-300 cursor-pointer",
+                    "group flex items-center gap-3.5 p-3 sm:p-3.5 rounded-xl border transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D4D]",
                     isChecked
                       ? "bg-emerald-500/5 border-emerald-500/20 hover:border-emerald-500/40"
                       : "bg-white dark:bg-[#131316] border-slate-200/90 dark:border-[#24242A] hover:border-[#FF4D4D]/40 hover:dark:bg-[#18181D]",
                   )}
+                  role="checkbox"
+                  aria-checked={isChecked}
+                  aria-label={q.name}
+                  tabIndex={0}
                   onClick={() => toggleRevisionQuestion(qIdStr)}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === " " || e.key === "Enter") {
+                      e.preventDefault();
+                      toggleRevisionQuestion(qIdStr);
+                    }
+                  }}
                 >
                   <div className="flex-shrink-0">
                     <div
@@ -656,7 +665,7 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
                       {q.topics?.slice(0, 2).map((topic, i) => (
                         <span
                           key={i}
-                          className="bg-slate-100 dark:bg-[#1C1C22] border border-slate-200 dark:border-[#282830] px-1.5 py-0.5 text-[9px] font-bold text-slate-500 dark:text-slate-400 rounded uppercase tracking-wider"
+                          className="bg-slate-100 dark:bg-[#1C1C22] border border-slate-200 dark:border-[#282830] px-1.5 py-0.5 text-xs font-medium text-slate-500 dark:text-slate-400 rounded"
                         >
                           {topic}
                         </span>
@@ -672,7 +681,8 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
                         rel="noopener noreferrer"
                         className="p-1.5 bg-slate-100 dark:bg-[#1C1C22] hover:bg-amber-500/10 rounded-lg transition-all border border-slate-200 dark:border-[#282830] hover:border-amber-500/30 group/icon"
                         onClick={(e) => e.stopPropagation()}
-                        title="LeetCode Problem"
+                        title="Open on LeetCode"
+                        aria-label={`Open ${q.name} on LeetCode`}
                       >
                         <LeetCodeIcon className="w-3.5 h-3.5 opacity-70 group-hover/icon:opacity-100 transition-all" />
                       </a>
@@ -684,7 +694,8 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
                         rel="noopener noreferrer"
                         className="p-1.5 bg-slate-100 dark:bg-[#1C1C22] hover:bg-red-500/10 rounded-lg transition-all border border-slate-200 dark:border-[#282830] hover:border-red-500/30 group/icon"
                         onClick={(e) => e.stopPropagation()}
-                        title="YouTube Solution"
+                        title="Watch the solution on YouTube"
+                        aria-label={`Watch the ${q.name} solution on YouTube`}
                       >
                         <YouTubeIcon className="w-3.5 h-3.5 opacity-70 group-hover/icon:opacity-100 transition-all" />
                       </a>
@@ -696,8 +707,8 @@ export default function RevisionsUI({ seoMeta }: PageProps) {
 
             {currentQuestions.length === 0 && (
               <div className="text-center p-10 bg-white dark:bg-[#131316] rounded-xl border border-dashed border-slate-200 dark:border-[#24242A]">
-                <p className="text-slate-500 dark:text-slate-400 font-semibold text-xs uppercase tracking-wider">
-                  No revision questions mapped for this week yet.
+                <p className="text-slate-500 dark:text-slate-400 font-medium text-sm">
+                  No questions for this week yet.
                 </p>
               </div>
             )}

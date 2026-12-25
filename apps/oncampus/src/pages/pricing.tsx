@@ -17,12 +17,12 @@ const OnCampusPricingPage = () => (
     accessPlanKey={ONCAMPUS_ACCESS_PLAN_KEY}
     dashboardHref={routes.oncampus.dashboard}
     seo={{
-      title: "Pricing — On Campus | The Boring Education",
+      title: "Pricing | On Campus | The Boring Education",
       description:
         "Placement-focused aptitude, DSA, interview sheets, and quizzes. One-time payment, lifetime access.",
     }}
     hero={{
-      badge: "ON CAMPUS PRICING",
+      badge: "On Campus",
       title: (
         <>
           One price for your{" "}
