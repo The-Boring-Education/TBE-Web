@@ -1,3 +1,4 @@
+"use client";
 import { FlexContainer, Link, Logo, Text } from "@tbe/components";
 import type { FooterVariantConfig } from "@tbe/constants";
 import {
@@ -8,10 +9,15 @@ import {
   toPlatformUrl,
 } from "@tbe/constants";
 import type { FooterProps } from "@tbe/interface";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { FaGithub, FaInstagram, FaLinkedin, FaYoutube } from "react-icons/fa";
 
 const Footer = ({ variant = "default", isMini = false }: FooterProps = {}) => {
+  const [openSection, setOpenSection] = useState<string | null>(null);
+  const toggleSection = (key: string) => {
+    setOpenSection((prev) => (prev === key ? null : key));
+  };
+
   const currentYear = new Date().getFullYear();
 
   // Get variant configuration - memoized for performance
@@ -74,6 +80,12 @@ const Footer = ({ variant = "default", isMini = false }: FooterProps = {}) => {
         description: "Resume Builder",
         external: true,
       },
+      {
+        name: "Resources",
+        href: products.resources?.slug,
+        description: "Free Resources",
+        external: true,
+      },
     ],
     company: [
       {
@@ -104,6 +116,12 @@ const Footer = ({ variant = "default", isMini = false }: FooterProps = {}) => {
     ],
   };
 
+  const sections = [
+    { key: "products", title: "Products", items: footerSections.products },
+    { key: "tools", title: "Tools", items: footerSections.tools },
+    { key: "company", title: "Company", items: footerSections.company },
+  ];
+
   const socialLinks = [
     { icon: FaYoutube, href: LINKS.youtube, label: "YouTube" },
     { icon: FaInstagram, href: LINKS.instagram, label: "Instagram" },
@@ -116,183 +134,191 @@ const Footer = ({ variant = "default", isMini = false }: FooterProps = {}) => {
   ];
 
   return (
-    <footer className="bg-dark w-full border-t border-gray-800">
-      <div className={`max-w-7xl mx-auto px-4 ${isMini ? "py-6" : "py-12"}`}>
+    <footer className="bg-[#f8f9f9] dark:bg-dark w-full border-t border-gray-200 dark:border-gray-800">
+      <div
+        className={`max-w-7xl mx-auto px-4 ${isMini ? "py-6" : "py-12 pb-4"}`}
+      >
         {/* Main Footer Content */}
         {!isMini && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2 mb-4">
             {/* Brand Section */}
             <div className="lg:col-span-2">
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex md:inline-flex items-center mb-4 rounded-xl border border-gray-200 bg-white px-3 py-2 dark:border-white/[0.12] dark:bg-white/[0.05] dark:backdrop-blur-md">
                 {variantConfig.branding}
               </div>
-              <Text className="text-gray-300 mb-4 max-w-md" level="p">
+              <Text
+                className="text-gray-700 dark:text-gray-400 mb-4 max-w-md hidden md:block"
+                level="p"
+              >
                 {variantConfig.subtitle}
               </Text>
-              <FlexContainer className="gap-4" justifyCenter={false}>
+              <FlexContainer
+                className="justify-center md:justify-start gap-3 md:gap-2"
+                justifyCenter={false}
+              >
                 {socialLinks.map(({ icon: Icon, href, label }) => (
                   <Link
                     key={label}
                     href={href}
                     target="_blank"
-                    className="p-2 rounded-full bg-gray-800 hover:bg-gray-700 transition-colors"
+                    className="rounded-xl border border-gray-300 bg-gray-100/90 p-2.5 transition-colors duration-200 hover:border-gray-400 hover:bg-gray-200 shadow-[inset_0_0_12px_rgba(255,255,255,0.06),inset_0_0_0_1px_rgba(255,255,255,0.04)] dark:border-white/[0.14] dark:bg-white/[0.08] dark:text-white dark:shadow-[inset_0_0_12px_rgba(255,255,255,0.06),inset_0_0_0_1px_rgba(255,255,255,0.04)] dark:backdrop-blur-md dark:hover:border-white/[0.24] dark:hover:bg-white/[0.12]"
                     aria-label={label}
                   >
-                    <Icon color="white" size="1.5em" />
+                    <Icon
+                      className="text-gray-700 hover:text-black dark:text-white"
+                      size="1.5em"
+                    />
                   </Link>
                 ))}
               </FlexContainer>
             </div>
 
-            {/* Products */}
-            <div>
-              <Text className="text-white font-semibold mb-4" level="h2">
-                Products
-              </Text>
-              <ul className="space-y-2">
-                {footerSections.products.map(({ name, href, description }) => (
-                  <li key={name}>
-                    {href ? (
-                      <Link
-                        href={href}
-                        className="text-gray-300 hover:text-white transition-colors group"
-                      >
-                        <div>
-                          <Text
-                            className="group-hover:text-primary"
-                            level="span"
-                          >
-                            {name}
-                          </Text>
-                          <br />
-                          <Text className="text-xs text-gray-400" level="span">
-                            {description}
-                          </Text>
-                        </div>
-                      </Link>
-                    ) : (
-                      <div className="text-gray-300">
-                        <Text level="span">{name}</Text>
-                        <br />
-                        <Text className="text-xs text-gray-400" level="span">
-                          {description}
-                        </Text>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {sections.map(({ key, title, items }) => {
+              const isOpen = openSection === key;
+              return (
+                <div
+                  key={key}
+                  className="border border-gray-200 dark:border-[#2d2a31] bg-white dark:bg-[#16151a] rounded-xl p-2 md:p-3"
+                >
+                  {/* Mobile accordion trigger (hidden on md and up) */}
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(key)}
+                    aria-expanded={isOpen}
+                    aria-controls={`footer-section-${key}`}
+                    className="flex w-full items-center justify-between text-left md:hidden"
+                  >
+                    <Text
+                      className="text-black dark:text-white font-semibold"
+                      level="h2"
+                    >
+                      {title}
+                    </Text>
+                    <svg
+                      className={`h-3 w-3 text-gray-400 transition-transform duration-200 ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M5 7.5L10 12.5L15 7.5"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
 
-            {/* Tools */}
-            <div>
-              <Text className="text-white font-semibold mb-4" level="h2">
-                Tools
-              </Text>
-              <ul className="space-y-2">
-                {footerSections.tools.map((item: any) => (
-                  <li key={item.name}>
-                    {item.href ? (
-                      <Link
-                        href={item.href}
-                        target={item.external ? "_blank" : undefined}
-                        className="text-gray-300 hover:text-white transition-colors group"
-                      >
-                        <div>
-                          <Text
-                            className="group-hover:text-primary"
-                            level="span"
-                          >
-                            {item.name}
-                            {item.external && " ↗"}
-                          </Text>
-                          <br />
-                          <Text className="text-xs text-gray-400" level="span">
-                            {item.description}
-                          </Text>
-                        </div>
-                      </Link>
-                    ) : (
-                      <div className="text-gray-300">
-                        <Text level="span">{item.name}</Text>
-                        <br />
-                        <Text className="text-xs text-gray-400" level="span">
-                          {item.description}
-                        </Text>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
+                  {/* Tablet/Desktop static heading (hidden on mobile) */}
+                  <Text
+                    className="hidden md:block text-black dark:text-white font-semibold mb-3"
+                    level="h2"
+                  >
+                    {title}
+                  </Text>
 
-            {/* Company */}
-            <div>
-              <Text className="text-white font-semibold mb-4" level="h2">
-                Company
-              </Text>
-              <ul className="space-y-2">
-                {footerSections.company.map((item: any) => (
-                  <li key={item.name}>
-                    {item.href ? (
-                      <Link
-                        href={item.href}
-                        target={item.external ? "_blank" : undefined}
-                        className="text-gray-300 hover:text-white transition-colors group"
-                      >
-                        <div>
-                          <Text
-                            className="group-hover:text-primary"
-                            level="span"
-                          >
-                            {item.name}
-                            {item.external && " ↗"}
-                          </Text>
-                          <br />
-                          <Text className="text-xs text-gray-400" level="span">
-                            {item.description}
-                          </Text>
-                        </div>
-                      </Link>
-                    ) : (
-                      <div className="text-gray-300">
-                        <Text level="span">{item.name}</Text>
-                        <br />
-                        <Text className="text-xs text-gray-400" level="span">
-                          {item.description}
-                        </Text>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
+                  {/* Smooth collapsible body on mobile, always open on md+ */}
+                  <div
+                    id={`footer-section-${key}`}
+                    className={`grid transition-[grid-template-rows] duration-200 ease-out md:grid-rows-[1fr] ${
+                      isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                    }`}
+                  >
+                    <div
+                      className={`overflow-hidden ${
+                        isOpen ? "visible" : "invisible md:visible"
+                      }`}
+                    >
+                      <ul className="space-y-2 pt-3 md:pt-0">
+                        {items.map((item: any) => (
+                          <li key={item.name}>
+                            {item.href ? (
+                              <Link
+                                href={item.href}
+                                target={item.external ? "_blank" : undefined}
+                                className="text-black dark:text-gray-300 hover:text-white transition-colors group"
+                              >
+                                <div>
+                                  <Text
+                                    className="group-hover:text-primary font-semibold"
+                                    level="span"
+                                  >
+                                    {item.name}
+                                    {item.external && " ↗"}
+                                  </Text>
+                                  <br />
+                                  <Text
+                                    className="text-xs text-gray-500 dark:text-gray-400"
+                                    level="span"
+                                  >
+                                    {item.description}
+                                  </Text>
+                                </div>
+                              </Link>
+                            ) : (
+                              <div className="text-gray-800 dark:text-gray-300">
+                                <Text className="font-semibold" level="span">
+                                  {item.name}
+                                </Text>
+                                <br />
+                                <Text
+                                  className="text-xs text-gray-500 dark:text-gray-400"
+                                  level="span"
+                                >
+                                  {item.description}
+                                </Text>
+                              </div>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 
         {/* Bottom Section */}
-        <div className={isMini ? "" : "border-t border-gray-800 pt-8"}>
+        <div
+          className={
+            isMini ? "" : "border-t border-gray-300 dark:border-gray-800 pt-4"
+          }
+        >
           <FlexContainer
-            className="flex-col md:flex-row justify-between items-center gap-4"
+            className="flex-col md:flex-row justify-between items-center gap-2 md:gap-4"
             justifyCenter={false}
           >
-            <div className="flex flex-col md:flex-row items-center gap-4">
+            <div className="flex flex-col md:flex-row items-center gap-2 md:gap-4">
               <Text
-                className="text-gray-400 text-center md:text-left"
+                className="text-gray-600 dark:text-gray-400 text-center md:text-left text-sm md:text-base"
                 level="p"
               >
                 © {currentYear} The Boring Education. All rights reserved.
               </Text>
-              <Text className="text-gray-400 hidden md:block" level="span">
+              <Text
+                className="text-gray-600 dark:text-gray-400 hidden md:block"
+                level="span"
+              >
                 |
               </Text>
-              <Text className="text-gray-400" level="p">
+              <Text
+                className="text-gray-600 dark:text-gray-400 text-sm md:text-base"
+                level="p"
+              >
                 Built with ❤️ in 🇮🇳
               </Text>
             </div>
 
             <div className="flex items-center gap-4">
-              <Text className="text-gray-400 text-xs" level="span">
+              <Text
+                className="text-gray-600 dark:text-gray-400 text-xs"
+                level="span"
+              >
                 Made for developers, by developers
               </Text>
             </div>

@@ -341,10 +341,10 @@ export const getFooterVariantConfig = (
   prepyatra: {
     branding: (
       <div className="flex flex-col gap-0">
-        <span className="text-2xl font-bold text-primary leading-tight">
+        <span className="text-2xl font-bold text-black dark:text-primary leading-tight">
           PrepYatra
         </span>
-        <span className="text-[10px] text-greyDark -mt-0.5">
+        <span className="text-[10px] text-gray-500 dark:text-greyDark -mt-0.5">
           By The Boring Education
         </span>
       </div>
@@ -383,10 +383,10 @@ export const getFooterVariantConfig = (
   dsayatra: {
     branding: (
       <div className="flex flex-col gap-0">
-        <span className="text-2xl font-bold text-primary leading-tight">
+        <span className="text-2xl font-bold text-black dark:text-primary leading-tight">
           DSAYatra
         </span>
-        <span className="text-[10px] text-greyDark -mt-0.5">
+        <span className="text-[10px] text-gray-500 dark:text-greyDark -mt-0.5">
           By The Boring Education
         </span>
       </div>
@@ -416,10 +416,10 @@ export const getFooterVariantConfig = (
   oncampus: {
     branding: (
       <div className="flex flex-col gap-0">
-        <span className="text-2xl font-bold text-white leading-tight">
+        <span className="text-2xl font-bold text-black dark:text-white leading-tight">
           OnCampus
         </span>
-        <span className="text-[10px] text-gray-400 -mt-0.5">
+        <span className="text-[10px] text-gray-500 dark:text-gray-400 -mt-0.5">
           By The Boring Education
         </span>
       </div>
